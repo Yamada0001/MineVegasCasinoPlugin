@@ -24,7 +24,7 @@ public final class Msg {
       for (int index = 0; index + 1 < characters.length; index++) {
          char code = Character.toLowerCase(characters[index + 1]);
          if (characters[index] == '&' && COLOR_CODES.indexOf(characters[index + 1]) >= 0) {
-            characters[index] = '\u00a7';
+            characters[index] = '§';
             characters[index + 1] = code;
          }
       }
