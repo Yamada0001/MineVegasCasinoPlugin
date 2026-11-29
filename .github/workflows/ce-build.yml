@@ -1,4 +1,11 @@
-# CE 自动构建：ceres 分支每次提交 → 打包资源包 → 更新滚动 Release（ce-latest）
+# CE 自动构建：ceres 分支每次提交 → 打包 CraftEngine 资源包 → 更新滚动 Release（ce-latest）
+#
+# 产物是给 CraftEngine（XiaoMoMi 的自定义方块/物品/家具插件）用的资源包，
+# 解压到服务器的 CraftEngine/resources/ 目录，结构如下：
+#   MineVegasCasino-CE-<构建号>.zip
+#   └─ MineVegasCasinoPlugin/
+#      ├─ pack.yml
+#      └─ resourcepack/
 #
 # 与 main 分支的正式发布流程刻意区分：
 #   正式发布：tag = v<版本>-<commit7>，Release 标题 MineVegasCasino-<版本>-<commit7>，stable 发布
@@ -41,22 +48,39 @@ jobs:
           test -f resourcepack/pack.mcmeta ||
             echo "::warning::resourcepack/pack.mcmeta 不存在，客户端可能无法识别这个资源包"
 
-      - name: Build zip
+      - name: Build CraftEngine pack zip
         id: build
         run: |
           set -euo pipefail
           NAME="${ASSET_PREFIX}-${{ github.run_number }}.zip"
           OUT_DIR="${RUNNER_TEMP}/artifacts"
+          STAGE="${RUNNER_TEMP}/stage"
           mkdir -p "$OUT_DIR"
+          rm -rf "$STAGE"
+          mkdir -p "${STAGE}/MineVegasCasinoPlugin"
 
-          # 平铺打包：zip 根目录直接是 pack.yml + resourcepack/，不套额外顶层文件夹，
-          # 解压后即可作为资源包根目录使用。
-          zip -r -q "${OUT_DIR}/${NAME}" pack.yml resourcepack \
-            -x '*.DS_Store' '*/.DS_Store' '*/Thumbs.db'
+          # 嵌套一层 MineVegasCasinoPlugin/：解压到 CraftEngine/resources/ 后正好得到
+          # CraftEngine/resources/MineVegasCasinoPlugin/{pack.yml, resourcepack/}
+          cp -R pack.yml resourcepack "${STAGE}/MineVegasCasinoPlugin/"
+
+          (
+            cd "$STAGE"
+            zip -r -q "${OUT_DIR}/${NAME}" MineVegasCasinoPlugin \
+              -x '*.DS_Store' '*/.DS_Store' '*/Thumbs.db'
+          )
+
+          # 断言压缩包内结构确实是 CraftEngine 期望的样子，避免打包层级写错却悄悄发布
+          LISTING=$(zipinfo -1 "${OUT_DIR}/${NAME}")
+          for expected in \
+            'MineVegasCasinoPlugin/pack.yml' \
+            'MineVegasCasinoPlugin/resourcepack/pack.mcmeta'; do
+            echo "$LISTING" | grep -qx "$expected" ||
+              { echo "::error::压缩包缺少 ${expected}，打包层级不正确"; exit 1; }
+          done
 
           SIZE=$(du -h "${OUT_DIR}/${NAME}" | cut -f1)
           SHA=$(sha256sum "${OUT_DIR}/${NAME}" | cut -d' ' -f1)
-          COUNT=$(zipinfo -t "${OUT_DIR}/${NAME}" | awk '{print $1}')
+          COUNT=$(echo "$LISTING" | grep -vc '/$' || true)
 
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
           echo "path=${OUT_DIR}/${NAME}" >> "$GITHUB_OUTPUT"
@@ -78,6 +102,23 @@ jobs:
 
           > **这不是正式版本。** 本 Release 由 \`ceres\` 分支每次提交自动生成并覆盖更新，
           > 正式版本请看带 \`v*\` 标签的那批发布，两者互不影响。
+
+          #### 📦 这是 CraftEngine 资源包
+
+          本产物专供 **CraftEngine**（XiaoMoMi 的自定义方块 / 物品 / 家具插件）加载使用。
+          它**不是**原版 Minecraft 资源包，也不是 ItemsAdder / Oraxen 工程。
+
+          **安装方式**：把压缩包内的内容解压到服务器的 \`CraftEngine/resources/\` 目录，
+          解压后应当得到：
+
+              CraftEngine/resources/
+              └─ MineVegasCasinoPlugin/
+                 ├─ pack.yml
+                 └─ resourcepack/
+                    ├─ pack.mcmeta
+                    └─ assets/
+
+          然后执行 CraftEngine 的重载命令（\`/craftengine reload\`）让这个包生效。
 
           | 项目 | 内容 |
           | --- | --- |
@@ -161,7 +202,10 @@ jobs:
           ASSET_SHA: ${{ steps.build.outputs.sha256 }}
         run: |
           {
-            echo "### CE 资源包构建"
+            echo "### CE 资源包构建（CraftEngine）"
+            echo ""
+            echo "> 产物是 **CraftEngine** 资源包，不是原版资源包。"
+            echo "> 解压到服务器的 \`CraftEngine/resources/\` 后执行 \`/craftengine reload\`。"
             echo ""
             echo "| 项目 | 内容 |"
             echo "| --- | --- |"
