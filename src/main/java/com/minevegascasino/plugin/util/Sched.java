@@ -1,11 +1,13 @@
 package com.minevegascasino.plugin.util;
 
 import com.minevegascasino.plugin.i18n.Lang;
+import com.minevegascasino.plugin.i18n.Msg;
 
 import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Server;
@@ -15,6 +17,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 public final class Sched {
+   private static final Logger LOGGER = Logger.getLogger(Sched.class.getName());
    public static final Sched.Handle NONE = () -> {};
    private static final boolean FOLIA = hasClass("io.papermc.paper.threadedregions.RegionizedServer");
    private static Object regionScheduler;
@@ -140,10 +143,10 @@ public final class Sched {
 
    public static void broadcast(Plugin var0, String var1) {
       if (!folia()) {
-         Bukkit.getServer().broadcastMessage(var1);
+         var0.getServer().broadcast(Msg.component(var1), "bukkit.broadcast.user");
       } else {
          for (Player var3 : Bukkit.getOnlinePlayers()) {
-            player(var0, var3, () -> var3.sendMessage(var1));
+            player(var0, var3, () -> var3.sendMessage(Msg.component(var1)));
          }
       }
    }
@@ -153,7 +156,7 @@ public final class Sched {
          try {
             var0.cancel();
          } catch (Throwable var2) {
-            Bukkit.getLogger().log(Level.FINE, Lang.text("service.scheduler.failed", var2), var2);
+            LOGGER.log(Level.FINE, Lang.text("service.scheduler.failed", var2), var2);
          }
       }
    }
@@ -182,7 +185,7 @@ public final class Sched {
          Object var3 = var0.invoke(var1, var2);
          return handleOf(var3);
       } catch (Throwable var4) {
-         Bukkit.getLogger().warning(Lang.text("service.scheduler.failed", var4));
+         LOGGER.warning(Lang.text("service.scheduler.failed", var4));
          return NONE;
       }
    }
@@ -210,7 +213,7 @@ public final class Sched {
          try {
             var2.invoke(var0);
          } catch (Throwable var3x) {
-            Bukkit.getLogger().log(Level.FINE, Lang.text("service.scheduler.failed", var3x), var3x);
+            LOGGER.log(Level.FINE, Lang.text("service.scheduler.failed", var3x), var3x);
          }
       };
    }
@@ -239,7 +242,7 @@ public final class Sched {
             entityRun = entitySchedulerType.getMethod("run", Plugin.class, Consumer.class, Runnable.class);
             entityDelayed = entitySchedulerType.getMethod("runDelayed", Plugin.class, Consumer.class, Runnable.class, long.class);
          } catch (Throwable var6) {
-            Bukkit.getLogger().warning(Lang.text("service.scheduler.folia-fallback", var6));
+            LOGGER.warning(Lang.text("service.scheduler.folia-fallback", var6));
          }
       }
 
@@ -247,7 +250,7 @@ public final class Sched {
          try {
             scheduledCancel = Class.forName("io.papermc.paper.threadedregions.scheduler.ScheduledTask").getMethod("cancel");
          } catch (Throwable var5) {
-            Bukkit.getLogger().log(Level.FINE, Lang.text("service.scheduler.failed", var5), var5);
+            LOGGER.log(Level.FINE, Lang.text("service.scheduler.failed", var5), var5);
          }
       }
    }

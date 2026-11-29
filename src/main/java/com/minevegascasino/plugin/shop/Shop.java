@@ -335,36 +335,29 @@ public final class Shop {
       }
    }
 
-   static ItemStack view(ItemStack var0, String var1, List<String> var2) {
-      if (var0 == null) {
+   static ItemStack view(ItemStack original, String name, List<String> lore) {
+      if (original == null) {
          return new ItemStack(Material.PAPER);
       }
-
-      ItemStack var3 = var0.clone();
-      ItemMeta var4 = var3.getItemMeta();
-      if (var4 != null) {
-         if (var1 != null && !var1.isBlank()) {
-            var4.setDisplayName(Msg.c(var1));
+      ItemStack item = original.clone();
+      ItemMeta meta = item.getItemMeta();
+      if (meta != null) {
+         if (name != null && !name.isBlank()) {
+            meta.displayName(Msg.itemText(name));
          }
-
-         if (var2 != null && !var2.isEmpty()) {
-            List<String> existingLore = var4.getLore();
-            ArrayList<String> var5 = existingLore == null ? new ArrayList<>() : new ArrayList<>(existingLore);
-            if (!var5.isEmpty()) {
-               var5.add("");
+         if (lore != null && !lore.isEmpty()) {
+            List<net.kyori.adventure.text.Component> originalLore = meta.lore();
+            ArrayList<net.kyori.adventure.text.Component> displayLore = originalLore == null
+               ? new ArrayList<>() : new ArrayList<>(originalLore);
+            if (!displayLore.isEmpty()) {
+               displayLore.add(net.kyori.adventure.text.Component.empty());
             }
-
-            for (String var7 : var2) {
-               var5.add(Msg.c(var7));
-            }
-
-            var4.setLore(var5);
+            lore.stream().map(Msg::itemText).forEach(displayLore::add);
+            meta.lore(displayLore);
          }
-
-         var3.setItemMeta(var4);
+         item.setItemMeta(meta);
       }
-
-      return var3;
+      return item;
    }
 
    static ItemStack icon(Shop.Item var0, List<String> var1) {
@@ -380,7 +373,7 @@ public final class Shop {
          ItemStack var0 = new ItemStack(Material.PAPER, 3);
          ItemMeta var1 = var0.getItemMeta();
          if (var1 != null) {
-            var1.setDisplayName(Lang.text("shop.self-test"));
+            var1.displayName(Msg.itemText(Lang.text("shop.self-test")));
             var0.setItemMeta(var1);
          }
 
@@ -462,7 +455,8 @@ public final class Shop {
             return this.displayName();
          } else if (this.stack != null) {
             ItemMeta var1 = this.stack.getItemMeta();
-            return var1 != null && var1.hasDisplayName() ? var1.getDisplayName() : this.stack.getType().name();
+            net.kyori.adventure.text.Component customName = var1 == null ? null : var1.displayName();
+            return customName == null ? this.stack.getType().name() : Msg.legacy(customName);
          } else {
             return this.id;
          }

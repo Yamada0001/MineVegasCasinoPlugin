@@ -52,7 +52,7 @@ public final class WheelGui {
    public static void openPanel(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       WheelGui.Holder var4 = new WheelGui.Holder(WheelGui.Kind.PANEL, var2);
-      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.c(Lang.text("game.wheel.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.wheel.title", var2.name)));
       var4.bind(var5);
       fillDark(var5);
       double var6 = var0.eco().balance(var1);
@@ -91,7 +91,7 @@ public final class WheelGui {
    public static void openPaytable(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       WheelGui.Holder var4 = new WheelGui.Holder(WheelGui.Kind.PAYTABLE, var2);
-      Inventory var5 = Bukkit.createInventory(var4, 54, Msg.c(Lang.text("game.wheel.odds-title")));
+      Inventory var5 = Bukkit.createInventory(var4, 54, Msg.component(Lang.text("game.wheel.odds-title")));
       var4.bind(var5);
       fillDark(var5);
       var5.setItem(
@@ -150,22 +150,15 @@ public final class WheelGui {
       return var0;
    }
 
-   public static ItemStack item(Material var0, String var1, List<String> var2) {
-      ItemStack var3 = new ItemStack(var0);
-      ItemMeta var4 = var3.getItemMeta();
-      if (var4 != null) {
-         var4.setDisplayName(Msg.c(var1));
-         ArrayList<String> var5 = new ArrayList<>(var2.size());
-
-         for (String var7 : var2) {
-            var5.add(Msg.c(var7));
-         }
-
-         var4.setLore(var5);
-         var3.setItemMeta(var4);
+   public static ItemStack item(Material material, String name, List<String> lore) {
+      ItemStack item = new ItemStack(material);
+      ItemMeta meta = item.getItemMeta();
+      if (meta != null) {
+         meta.displayName(Msg.itemText(name));
+         meta.lore(lore.stream().map(Msg::itemText).toList());
+         item.setItemMeta(meta);
       }
-
-      return var3;
+      return item;
    }
 
    public static ItemStack item(Material var0, String var1, List<String> var2, int var3) {

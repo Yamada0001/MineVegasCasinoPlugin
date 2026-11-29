@@ -174,7 +174,7 @@ public final class PokerLobby {
       PokerLobby var3 = var0.lobby(var2);
       var3.prune();
       PokerLobby.Holder var4 = new PokerLobby.Holder(var2);
-      Inventory var5 = Bukkit.createInventory(var4, 45, Msg.c(Lang.text("poker.lobby.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 45, Msg.component(Lang.text("poker.lobby.title", var2.name)));
       var4.bind(var5);
       ItemStack var6 = WheelGui.item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
 
@@ -311,15 +311,14 @@ public final class PokerLobby {
             }
 
             if (var8 >= 0) {
-               int var12 = var8;
                if (var5.busy) {
                   var0.msg().send(var1, Lang.text("poker.lobby.message.round_in_progress"));
                } else {
-                  if (var6.seatOf(var1.getUniqueId()) == var12) {
+                  if (var6.seatOf(var1.getUniqueId()) == var8) {
                      var6.leave(var1.getUniqueId());
-                     var0.msg().send(var1, Lang.text("poker.lobby.message.left", var12 + 1));
+                     var0.msg().send(var1, Lang.text("poker.lobby.message.left", var8 + 1));
                   } else {
-                     if (var6.seat(var12) != null) {
+                     if (var6.seat(var8) != null) {
                         var0.msg().send(var1, Lang.text("poker.lobby.message.seat_taken"));
                         return;
                      }

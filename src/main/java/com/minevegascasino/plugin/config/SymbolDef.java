@@ -1,12 +1,12 @@
 package com.minevegascasino.plugin.config;
 
-import org.bukkit.ChatColor;
+import com.minevegascasino.plugin.i18n.Msg;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
 public record SymbolDef(String id, Material material, String name, int weight, double pair, double triple, int face) {
    public String coloredName() {
-      return ChatColor.translateAlternateColorCodes('&', this.name);
+      return Msg.c(this.name);
    }
 
    public ItemStack icon() {

@@ -139,8 +139,8 @@ public final class Lang {
     }
 
     private static final class Template {
-        static final Pattern POSITIONAL = Pattern.compile("\\{(\\d+)\\}");
-        static final Pattern NAMED = Pattern.compile("\\{([^{}]+)\\}");
+        static final Pattern POSITIONAL = Pattern.compile("\\{(\\d+)}");
+        static final Pattern NAMED = Pattern.compile("\\{([^{}]+)}");
 
         static String replace(String template, Pattern pattern, Map<String, String> values) {
             if (values.isEmpty()) {

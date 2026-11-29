@@ -28,7 +28,7 @@ public final class SlotGui {
    public static void openPanel(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       SlotGui.Holder var4 = new SlotGui.Holder(SlotGui.Kind.PANEL, var2);
-      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.c(Lang.text("game.slot.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.slot.title", var2.name)));
       var4.bind(var5);
       WheelGui.fillDark(var5);
       double var6 = var0.eco().balance(var1);
@@ -75,7 +75,7 @@ public final class SlotGui {
       SlotConfig var3 = var0.cfg();
       Odds var4 = var3.odds;
       SlotGui.Holder var5 = new SlotGui.Holder(SlotGui.Kind.PAYTABLE, var2);
-      Inventory var6 = Bukkit.createInventory(var5, 45, Msg.c(Lang.text("game.slot.paytable-title", var2.name)));
+      Inventory var6 = Bukkit.createInventory(var5, 45, Msg.component(Lang.text("game.slot.paytable-title", var2.name)));
       var5.bind(var6);
       ItemStack var7 = item(Material.BLACK_STAINED_GLASS_PANE, " ", List.of());
 
@@ -137,25 +137,17 @@ public final class SlotGui {
       return var0 == Math.rint(var0) ? String.valueOf((long)var0) : String.valueOf(var0);
    }
 
-   private static ItemStack item(Material var0, String var1, List<String> var2) {
-      ItemStack var3 = new ItemStack(var0);
-      ItemMeta var4 = var3.getItemMeta();
-      if (var4 != null) {
-         var4.setDisplayName(Msg.c(var1));
-         if (!var2.isEmpty()) {
-            ArrayList<String> var5 = new ArrayList<>(var2.size());
-
-            for (String var7 : var2) {
-               var5.add(Msg.c(var7));
-            }
-
-            var4.setLore(var5);
+   private static ItemStack item(Material material, String name, List<String> lore) {
+      ItemStack item = new ItemStack(material);
+      ItemMeta meta = item.getItemMeta();
+      if (meta != null) {
+         meta.displayName(Msg.itemText(name));
+         if (!lore.isEmpty()) {
+            meta.lore(lore.stream().map(Msg::itemText).toList());
          }
-
-         var3.setItemMeta(var4);
+         item.setItemMeta(meta);
       }
-
-      return var3;
+      return item;
    }
 
    public static final class Holder implements InventoryHolder {

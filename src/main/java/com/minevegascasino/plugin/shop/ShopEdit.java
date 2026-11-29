@@ -80,7 +80,7 @@ public final class ShopEdit {
    }
 
    private static Inventory makeInventory(View holder, String title) {
-      Inventory inventory = Bukkit.createInventory(holder, 54, Msg.c(title));
+      Inventory inventory = Bukkit.createInventory(holder, 54, Msg.component(title));
       holder.inventory = inventory;
       WheelGui.fillDark(inventory);
       return inventory;

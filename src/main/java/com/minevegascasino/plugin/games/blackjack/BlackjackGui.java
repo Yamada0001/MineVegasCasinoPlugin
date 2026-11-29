@@ -25,7 +25,7 @@ public final class BlackjackGui {
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       BlackjackGui.Holder var4 = new BlackjackGui.Holder(var2, null);
-      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.c(Lang.text("game.blackjack.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.blackjack.title", var2.name)));
       var4.bind(var5);
       WheelGui.fillDark(var5);
       int var6 = var0.betOf(var1);
@@ -77,7 +77,7 @@ public final class BlackjackGui {
 
    public static void openTurn(MineVegasCasinoPlugin var0, Player var1, BlackjackTask var2) {
       BlackjackGui.Holder var3 = new BlackjackGui.Holder(var2.machine(), var2);
-      Inventory var4 = Bukkit.createInventory(var3, 27, Msg.c(Lang.text("game.blackjack.turn-title", var2.machine().name)));
+      Inventory var4 = Bukkit.createInventory(var3, 27, Msg.component(Lang.text("game.blackjack.turn-title", var2.machine().name)));
       var3.bind(var4);
       WheelGui.fillDark(var4);
       ArrayList<String> var5 = new ArrayList<>();

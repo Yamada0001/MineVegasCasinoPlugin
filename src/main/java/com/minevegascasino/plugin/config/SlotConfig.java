@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.logging.Logger;
-import org.bukkit.ChatColor;
+import com.minevegascasino.plugin.i18n.Msg;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -214,7 +214,7 @@ public final class SlotConfig {
    }
 
    public String coloredLabel() {
-      return ChatColor.translateAlternateColorCodes('&', this.label);
+      return Msg.c(this.label);
    }
 
    public String labelFor(Machine.Kind var1) {
@@ -227,7 +227,7 @@ public final class SlotConfig {
          case POKER -> this.labelPoker;
          default -> this.label;
       };
-      return ChatColor.translateAlternateColorCodes('&', var2);
+      return Msg.c(var2);
    }
 
    public boolean ready() {

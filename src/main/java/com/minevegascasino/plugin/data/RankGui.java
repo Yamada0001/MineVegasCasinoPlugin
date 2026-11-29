@@ -61,7 +61,7 @@ public final class RankGui {
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       RankGui.Holder var4 = new RankGui.Holder(var2);
-      Inventory var5 = Bukkit.createInventory(var4, 54, Msg.c(Lang.text("game.rank.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 54, Msg.component(Lang.text("game.rank.title", var2.name)));
       var4.bind(var5);
       WheelGui.fillDark(var5);
       long var6 = Math.round(var2.moneyIn);

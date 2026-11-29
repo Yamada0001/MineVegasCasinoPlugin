@@ -26,6 +26,7 @@ CHECKS = {
     "HardeningChecks.java": "com.minevegascasino.plugin.economy.HardeningChecks",
     "ShopChecks.java": "com.minevegascasino.plugin.shop.ShopChecks",
     "QodanaChecks.java": "QodanaChecks",
+    "TextApiChecks.java": "TextApiChecks",
 }
 
 
@@ -111,7 +112,7 @@ def verify_java(jar: Path) -> None:
     lint_output = ROOT / "target/lint-checks"
     lint_output.mkdir(parents=True, exist_ok=True)
     production_sources = [str(path) for path in (ROOT / "src/main/java").rglob("*.java")]
-    command(["javac", "--release", "21", "-encoding", "UTF-8", "-Xlint:rawtypes,unchecked,cast", "-Werror",
+    command(["javac", "--release", "21", "-encoding", "UTF-8", "-Xlint:rawtypes,unchecked,cast,deprecation", "-Werror",
              "-cp", dependencies, "-d", str(lint_output), *production_sources])
     output = ROOT / "target/standalone-checks"
     output.mkdir(parents=True, exist_ok=True)

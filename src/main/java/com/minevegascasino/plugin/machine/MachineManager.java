@@ -1078,13 +1078,12 @@ public final class MachineManager {
       Location var4 = var1.base(var2);
 
       for (int var5 = 0; var5 < 3; var5++) {
-         int var6 = var5;
          ItemDisplay var7 = this.item(
             var1,
             var2,
             var4,
-            Rig.bodyKey(var6),
-            Rig.part(var3, Rig.point(8.0, 8 + 16 * var6, 8.0), new Quaternionf(), 1.0F),
+            Rig.bodyKey(var5),
+            Rig.part(var3, Rig.point(8.0, 8 + 16 * var5, 8.0), new Quaternionf(), 1.0F),
             2.4F,
             3.6F,
             this.viewRange(),
@@ -1094,23 +1093,22 @@ public final class MachineManager {
       }
 
       for (int var10 = 0; var10 < 3; var10++) {
-         int var12 = var10;
-         int var14 = Math.max(var1.reelFace[var12], 0);
-         int var8 = Math.max(var1.reelLevel[var12], 0);
+         int var14 = Math.max(var1.reelFace[var10], 0);
+         int var8 = Math.max(var1.reelLevel[var10], 0);
          ItemDisplay var9 = this.item(
             var1,
             var2,
             var4,
-            Rig.drumKey(var12, var8, var14),
-            Rig.part(var3, Rig.point(Rig.drumCentreX(var12), 25.75, 4.497182503956605), new Quaternionf(), 1.0F),
+            Rig.drumKey(var10, var8, var14),
+            Rig.part(var3, Rig.point(Rig.drumCentreX(var10), 25.75, 4.497182503956605), new Quaternionf(), 1.0F),
             0.8F,
             0.8F,
             this.viewRange(),
             true
          );
-         var1.reelIds[var12] = var9.getUniqueId();
-         var1.reelFace[var12] = var14;
-         var1.reelLevel[var12] = var8;
+         var1.reelIds[var10] = var9.getUniqueId();
+         var1.reelFace[var10] = var14;
+         var1.reelLevel[var10] = var8;
       }
 
       ItemDisplay var11 = this.item(

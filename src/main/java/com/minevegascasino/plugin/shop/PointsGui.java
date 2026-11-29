@@ -16,7 +16,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -56,7 +55,7 @@ public final class PointsGui {
       }
       Shop var2 = var0.shop();
       PointsGui.Holder var3 = new PointsGui.Holder(var1.getUniqueId(), var2);
-      Inventory var4 = Bukkit.createInventory(var3, 54, Msg.c(var2.title()));
+      Inventory var4 = Bukkit.createInventory(var3, 54, Msg.component(var2.title()));
       var3.bind(var4);
       WheelGui.fillDark(var4);
       var4.setItem(4, balance(var0, var1));
@@ -262,7 +261,7 @@ public final class PointsGui {
    }
 
    static String plain(String var0) {
-      return var0 == null ? "" : ChatColor.stripColor(Msg.c(var0));
+      return var0 == null ? "" : Msg.plain(var0);
    }
 
    public static final class Holder implements InventoryHolder {

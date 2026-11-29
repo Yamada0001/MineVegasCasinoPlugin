@@ -36,7 +36,7 @@ public final class DerbyGui {
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       DerbyGui.Holder var4 = new DerbyGui.Holder(var2);
-      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.c(Lang.text("game.derby.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.derby.title", var2.name)));
       var4.bind(var5);
       WheelGui.fillDark(var5);
       int var6 = var0.betOf(var1);

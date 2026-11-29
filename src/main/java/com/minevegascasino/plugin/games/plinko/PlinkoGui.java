@@ -25,7 +25,7 @@ public final class PlinkoGui {
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       SlotConfig var3 = var0.cfg();
       PlinkoGui.Holder var4 = new PlinkoGui.Holder(var2);
-      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.c(Lang.text("game.plinko.title", var2.name)));
+      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.plinko.title", var2.name)));
       var4.bind(var5);
       WheelGui.fillDark(var5);
       int var6 = var0.betOf(var1);

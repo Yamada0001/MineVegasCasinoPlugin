@@ -1,6 +1,6 @@
 package com.minevegascasino.plugin.games.plinko;
 
-public final class PlinkoPlan {
+public record PlinkoPlan(int path, int pocket, int landTick, int resultTick, int endTick) {
    public static final int ROWS = 8;
    public static final double CENTRE_X = 24.0;
    public static final double CHUTE_Y = 38.5;
@@ -18,53 +18,35 @@ public final class PlinkoPlan {
    public static final int POINTS = 10;
    private static final double[] PX = new double[10];
    private static final double[] PY = new double[10];
-   private final int path;
-   private final int pocket;
-   private final int landTick;
-   private final int resultTick;
-   private final int endTick;
 
    public PlinkoPlan(long var1) {
       this(var1, -1);
    }
 
-   public PlinkoPlan(long var1, int var3) {
-      PlinkoPlan.Rng var4 = new PlinkoPlan.Rng(var1);
-      if (var3 >= 0 && var3 < 9) {
-         this.path = var3 == 0 ? 0 : (1 << var3) - 1;
-         this.pocket = var3;
-      } else {
-         this.path = var4.below(256);
-         this.pocket = Math.min(Integer.bitCount(this.path), 8);
+   public PlinkoPlan(long seed, int forcedPocket) {
+      this(pathFor(seed, forcedPocket));
+   }
+
+   private PlinkoPlan(int selectedPath) {
+      this(selectedPath, Integer.bitCount(selectedPath), 55, 61, 91);
+   }
+
+   public PlinkoPlan {
+      if (path < 0 || path > 255 || pocket != Integer.bitCount(path)
+         || landTick != 55 || resultTick != 61 || endTick != 91) {
+         throw new IllegalArgumentException("Inconsistent Plinko plan state");
       }
-
-      this.landTick = 55;
-      this.resultTick = this.landTick + 6;
-      this.endTick = this.resultTick + 30;
    }
 
-   public int path() {
-      return this.path;
-   }
-
-   public int pocket() {
-      return this.pocket;
+   private static int pathFor(long seed, int forcedPocket) {
+      Rng random = new Rng(seed);
+      return forcedPocket >= 0 && forcedPocket < 9
+         ? forcedPocket == 0 ? 0 : (1 << forcedPocket) - 1
+         : random.below(256);
    }
 
    public boolean right(int var1) {
       return (this.path >> var1 & 1) != 0;
-   }
-
-   public int landTick() {
-      return this.landTick;
-   }
-
-   public int resultTick() {
-      return this.resultTick;
-   }
-
-   public int endTick() {
-      return this.endTick;
    }
 
    public static int pinsInRow(int var0) {

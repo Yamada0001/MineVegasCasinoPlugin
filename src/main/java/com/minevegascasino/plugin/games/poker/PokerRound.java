@@ -637,7 +637,7 @@ public final class PokerRound implements Runnable, GameTask {
 
    public static void openTurn(MineVegasCasinoPlugin var0, Player var1, PokerRound var2, PokerRound.Seat var3) {
       PokerRound.Holder var4 = new PokerRound.Holder(var2, var3.id);
-      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.c(Lang.text("poker.gui.hand_title", var2.machine().name)));
+      Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("poker.gui.hand_title", var2.machine().name)));
       var4.bind(var5);
       ItemStack var6 = WheelGui.item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
 
@@ -805,9 +805,8 @@ public final class PokerRound implements Runnable, GameTask {
                      .warning(var3 ? Lang.text("poker.round.log.refund", var2.name, this.machine.name, var2.paid) : Lang.text("poker.round.log.refund_failed", var2.name, this.machine.name, var2.paid));
                   Player var4 = var2.online();
                   if (var4 != null) {
-                     boolean var5 = var3;
                      Sched.player(this.plugin, var4, () -> {
-                        this.plugin.msg().send(var4, var5 ? Lang.text("poker.message.maintenance_refunded", var2.paid) : Lang.text("poker.message.maintenance_refund_failed"));
+                        this.plugin.msg().send(var4, var3 ? Lang.text("poker.message.maintenance_refunded", var2.paid) : Lang.text("poker.message.maintenance_refund_failed"));
                         this.closeGuiFor(var4);
                      });
                   }
