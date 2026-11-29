@@ -1,23 +1,26 @@
 name: MineVegasCasinoPlugin
-version: 1.1.3
+version: '${project.version}'
 main: com.minevegascasino.plugin.MineVegasCasinoPlugin
 api-version: '1.21'
 # 支持 Folia 系多线程核心（区域调度，见 Sched.java）
 folia-supported: true
 author: 星冕服务器,Tayama0001
-description: MineVegas Casino 的 Paper 插件版 —— 七种赌场机台，真模型拼装、动画播放、界面下注，可接积分商店与账目统计
+description: MineVegas Casino games for Paper
 softdepend: [Vault]
 
 commands:
   slot:
-    description: 打开或管理赌场机台
+    description: Open or manage casino machines
     usage: /slot
     aliases: [slots, mvcs]
 
 permissions:
   minevegascasino.use:
-    description: 使用赌场机台
+    description: Use casino machines
     default: true
   minevegascasino.admin:
-    description: 建机台、改赔率、发积分等管理权限
+    description: Manage casino machines and points
     default: op
+  minevegascasino.shop.commands:
+    description: Edit rewards that run as the server console; grant only to trusted operators
+    default: false

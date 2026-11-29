@@ -1,7 +1,7 @@
 # ======================== MineVegas Casino · 七种机器 ========================
 # 老虎机（slot）· 财富轮盘（wheel）· 鸭子赛跑（derby）· 弹珠台（plinko）
 # 轮盘赌桌（roulette）· 二十一点（blackjack）· 德州扑克（poker）
-# 建机器：/slot admin create <名称> [slot|wheel|derby|plinko|roulette|blackjack|poker]，锚点就是玩家面前那一格
+# 建机器：/slot 管理 创建 <名称> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]，锚点就是玩家面前那一格
 #
 # --- 三轴老虎机（slot）---
 # 右键机器 = 打开控制台；在控制台里选好注额、点「摇一次」才开摇
@@ -11,20 +11,13 @@
 #           三轴全同按 triple 赔率结算（替代 pair 那一档，不会再叠一次）。
 #           注额与赔付都走 Vault 经济（EssentialsX），也就是玩家说的「金币」。
 #
-# 概率与回收率：整套表在插件启动时精确算出来写进日志，也可以随时敲 /slot admin odds 查看。
+# 概率与回收率：整套表在插件启动时精确算出来写进日志，也可以随时敲 /slot 管理 赔率 查看。
 #   下面这套默认表（权重 36/26/14/10/8/4/2）的理论值：
 #     回收率 75.08%  ·  中奖率 23.52%（其中三连 6.86%）  ·  平均每次中奖赔 3.19 倍注额
 #   也就是说每下注 100 金币，长期期望回 75 金币（抽水 25%）。
 
-machine:
-  # 每类机器头顶的悬浮标题
-  label: '&6&lMineVegas &7&o右键开始'
-  label-wheel: '&6&l命运之轮 &7&o右键开始'
-  label-derby: '&6&l鸭子赛跑 &7&o右键押注'
-  label-plinko: '&6&l弹珠台 &7&o右键放球'
-  label-roulette: '&6&l轮盘赌桌 &7&o右键押注'
-  label-blackjack: '&6&l二十一点 &7&o右键坐下'
-  label-poker: '&6&l德州扑克 &7&o右键入座'
+# Language / 语言: zh_CN or en. Edit lang/<language>.yml to customize text.
+language: zh_CN
 
 # --- 轮盘赌桌（roulette）---
 # 37 格：红 18 · 黑 18 · 绿 1（只有 0 是绿）；押颜色，押中按倍数派彩（含本金）。
@@ -88,7 +81,6 @@ rank:
   # 每台机器的界面里多一颗「豪客榜」按钮，点开看这台机器投入最多的玩家
   enabled: true
   size: 10
-  no-data: '&8还没有人在这里下过注'
 
 # 消费流水：一局一行，按天分文件放在 plugins/MineVegasCasinoPlugin/ledger/2026-11-23.csv
 # 控制台不再按局打日志；查账、重算榜都看这个目录
@@ -98,20 +90,20 @@ ledger:
   keep-days: 60
 
 # 渲染：赌场机器由上百个展示实体拼成，实体渲染不走区块网格缓存、也不吃遮挡剔除，
-# 所以渲染距离直接决定同屏要画多少东西。改完 /slot admin reload 生效（需重开界面/走远再回来）
+# 所以渲染距离直接决定同屏要画多少东西。改完 /slot 管理 重载 生效（需重开界面/走远再回来）
 render:
   # 倍率。1.0 = 原版实体默认距离（约 64 格）；0.6≈38 格更省帧；1.5≈96 格看得更远
   view-range: 1.0
   # 机器所占区块常驻内存。true = 不会因为区块反复装卸而重复生成实体（推荐）
   keep-loaded: true
 
-# 总账：/slot stats 看全服投入、派出、庄家盈亏（today 看今日，me 看自己的账）
+# 总账：/slot 总账 看全服投入、派出、庄家盈亏（今日 看今日，我的 看自己的账）
 stats:
   # 全服总账是否对玩家开放。false = 只有管理员能看；
-  # 玩家自己的账（/slot stats me）不受这个开关影响
+  # 玩家自己的账（/slot 总账 我的）不受这个开关影响
   public: false
 
-# 消费积分：机器上花掉的金币按比例攒积分，在 /slot points 里兑换东西
+# 消费积分：机器上花掉的金币按比例攒积分，在 /slot 积分 里兑换东西
 points:
   enabled: true
   # 消费多少金币得 1 积分（10 = 消费金额的十分之一）
@@ -122,7 +114,6 @@ symbols:
     # 停轴时停在贴图条第 4 格（苦力怕）
     face: 4
     material: AMETHYST_SHARD
-    name: '&d&l紫晶'
     weight: 36
     pair: 1.0
     triple: 5.5
@@ -174,13 +165,3 @@ symbols:
     weight: 2
     pair: 8.0
     triple: 330
-
-msg:
-  prefix: '&8[&6&lMineVegas Casino&8] &r'
-  no-money: '&c金币不够，这一摇要 &e{bet} &c金币。'
-  spinning: '&e这台机器正在转动，稍等这一摇结束。'
-  busy: '&e你手上还有一摇没结算完。'
-  win: '&a{line} &f{pay} &a金币'
-  lose: '&7空转，这次没有回奖。'
-  triple: '&6&l三轴同花 · {name}'
-  pair: '&e双星 · {name}'

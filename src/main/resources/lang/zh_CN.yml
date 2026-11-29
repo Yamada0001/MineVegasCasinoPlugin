@@ -1,0 +1,1011 @@
+blackjack:
+  table:
+    result:
+      loss: 输
+      natural: 黑杰克
+      push: 和局
+      win: 赢
+    total:
+      bust: '&c爆牌 {0}'
+      hard: '&f{0}'
+      soft: '&b{0}&7（软）'
+command:
+  admin:
+    config-unavailable: '&c配置当前不可用（先看控制台日志），修好 config.yml 再 /slot 管理 重载。'
+    create-failed: '&c建失败了，看控制台日志。刚才那一套已经回滚，可以直接重试。'
+    create-usage: '&e用法：&7/slot 管理 创建 <名称> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]'
+    created: '&a已建好 {0} &a：{1} {2},{3},{4}'
+    footprint: '&7占地 &f{0}×{1} &7格。右键锚点打开界面。'
+    invalid-name: '&c名称只能用字母、数字、下划线、短横线或中文，最多 24 字。'
+    machine-duplicate: '&c已经有一台叫 &e{0} &c的机器。'
+    machine-type: '&c类型只能是 &e老虎机&c、&e财富轮盘&c、&e鸭子赛跑&c、&e弹珠机&c、&e轮盘赌桌&c、&e二十一点&c、&e扑克桌&c。'
+    occupied: '&c这个位置已经有 &e{0}&c。可以先执行 &7/slot 管理 删除 {0}&c。'
+    remove-usage: '&e用法：&7/slot 管理 删除 <名称>'
+    removed: '&a已删除机台 &e{0}&a。'
+    solid: '&c位置（{0},{1},{2}）有实心方块。请退一步再建。'
+  bet:
+    invalid: '&c注额必须是整数。'
+    success: '&a注额已设为 &e{0} &a金币。'
+    tiers: '&c注额只能是 {0} 其中之一。'
+    usage: '&e用法：&7/slot 下注 <金币>'
+  debug:
+    cancel-help: ' &7/slot 管理 调试 取消 <玩家> &8· 取消某人'
+    cancel-usage: '&e用法：&7/slot 管理 调试 取消 <玩家>'
+    cancelled: '&a已取消 &f{0} &a的调试。'
+    clear-help: ' &7/slot 管理 调试 清空 &8· 全部清空'
+    cleared: '&a已清空全部调试挂载（{0} 条）。'
+    created: '&a已挂好：&f{0} &a下一把在 &e{1} &a使用结果 &f{2}&a。'
+    existing-machines: ' &7现有机器：{0}'
+    limit: ' &8只生效一把，取用即删；插件重载会全部清空。'
+    log: '[调试] {0} → {1} @{2}（{3}）结果={4}'
+    none: ' &7当前没有挂着的调试。'
+    not-active: '&7{0} 没有挂着的调试。'
+    one-round: '&7只生效一把，取用后自动删除；插件重载会全部清空。'
+    targets: ' &8  最高选最高档 · 跟注跟着押注走 · 数字指定档位'
+    title: '&8&m──────&r &6&l赌场调试 &8&m──────'
+    usage: ' &e/slot 管理 调试 <玩家> <机器> [最高|跟注|编号]'
+  denied:
+    admin: '&c你没有管理权限。'
+    create-console: '&c建机器只能玩家用（要取你的位置和朝向）。'
+    edit-console: '&c编辑商店要在游戏里开界面。'
+    players-only: '&c这个命令只能玩家用。'
+    points-console: '&c这个命令要在游戏里用；查别人用 &e/slot 积分 查询 <玩家>&c。'
+    points-look: '&c只有管理员能查别人的积分。'
+    points-write: '&c只有管理员能改积分。'
+    shop-edit: '&c只有管理员能编辑商店。'
+    stats-console: '&c控制台没有自己的账，用 &f/slot 总账 <玩家> &c查。'
+    stats-global: '&c全服总账只有管理员能看。'
+    stats-global-help: '&c全服总账只有管理员能看。看自己的账敲 &f/slot 总账 我的&c。'
+    stats-other: '&c查别人的账要管理员权限。'
+    use: '&c你没有使用赌场的权限。'
+  errors:
+    machine-not-found: '&c没有叫 &e{0} &c的机器。'
+    player-not-found: '&c找不到玩家 &e{0}&c（没在服务器登录过）。'
+    player-not-found-short: '&c找不到玩家 &e{0}&c。'
+  help:
+    admin: ' &8管理：'
+    admin-create: '  &7/slot 管理 创建 <名称> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]'
+    admin-debug: '  &7/slot 管理 调试 [列表] &8- 查看调试挂载及用法'
+    admin-delete: '  &7/slot 管理 删除 <名称> &8- 删掉'
+    admin-doctor: '  &7/slot 管理 体检 &8- 服务端体检：TPS / 内存 / 各世界实体分布'
+    admin-entities: '  &7/slot 管理 实体 [清理] &8- 实体体检：看有没有多余实体，可选清理'
+    admin-list: '  &7/slot 管理 列表 &8- 机器列表 + 流水 + 实测回收率'
+    admin-odds: '  &7/slot 管理 赔率 &8- 赔率表与概率'
+    admin-player-stats: '  &7/slot 总账 <玩家> &8- 查询指定玩家的赌场账'
+    admin-points-edit: '  &7/slot 积分 编辑 &8- 商店编辑：上架自定义物品、改价格/说明'
+    admin-points-query: '  &7/slot 积分 查询 <玩家> &8- 查某人积分与消费'
+    admin-points-write: '  &7/slot 积分 发放|扣除|设置 <玩家> <数量> &8- 发/扣/设积分'
+    admin-reload: '  &7/slot 管理 重载 &8- 重载 config.yml 与 shop.yml'
+    bet: ' &e/slot 下注 <金币> &7→ 直接设注额'
+    my-stats: ' &e/slot 总账 我的 &7→ 我的赌场账'
+    points: ' &e/slot 积分 [我的] &7→ 我的积分 + 兑换界面'
+    rate: ' &e/slot 回报率 &7→ 七类机器的回报率总榜'
+    right-click: ' &e右键机器 &7→ 打开控制台（选注额 / 看赔付表 / 开摇）'
+    spin: ' &e点「摇一次」 &7→ 自动关界面，看机器转完出结果'
+    stats: ' &e/slot 总账 [今日] &7→ 总账：投入 / 派出 / 盈亏'
+  points:
+    granted: '&a已给 &f{0} &e{1} &a积分，现在有 &e{2}&a。'
+    invalid-amount: '&c数量必须是整数。'
+    lookup: '&f{0} &7的积分：&e{1} &8| &7累计消费 &f{2} &8| &7已兑换 &f{3}'
+    modify-usage: '&e用法：&7/slot 积分 发放|扣除|设置 <玩家> <数量>'
+    negative-amount: '&c数量不能是负数。'
+    query-usage: '&e用法：&7/slot 积分 查询 <玩家>'
+    self: '&7你的积分：&e{0}&7，累计消费 &f{1} &7金币。'
+    set: '&a已把 &f{0} &a的积分从 &e{1} &a改成 &e{2}&a。'
+    taken: '&a已从 &f{0} &a扣掉 &e{1} &a积分，现在有 &e{2}&a。'
+  report:
+    doctor:
+      folia-skip: ' &8（Folia 核心不提供全服实体统计，本段跳过）'
+      leaking-machine: '&c{0}&8 实际&f{1}&8/&f{2}'
+      low-tps: ' &cTPS 偏低：服务端在卡。把这张截图发出来查 tick。'
+      nearby: ' &7{0} 周围 64 格 &8: &f展示 {1} &8/ &f判定 {2}'
+      nearby-skip: ' &7{0} 周围 64 格 &8: &7跨区域读不到，跳过'
+      normal-tps: ' &aTPS 正常：服务端没卡，掉帧来自客户端渲染量（实体数 / 模型面数 / 光影）。'
+      plugin: ' &7本插件 &f机器 {0} · 实体 &f{1}/{2}{3} &8| &7对局中 &f{4} &8| &7累计 建{5} 拆{6} 重建{7}'
+      server: ' &7TPS &f{0} {1} {2} &8| &7内存 &f{3}/{4} MB &8| &7在线 &f{5}'
+      spanning: ' &7跨区块的机器 &8: {0} &8（区块单独加载时可能反复重建）'
+      spanning-machine: '&e{0}&8({1}块)'
+      tagged: ' &7带标签实体合计 &f{0}{1}'
+      tagged-leaks: ' &8| &7在漏： {0}'
+      tagged-normal: ' &a| 没有超额的机器'
+      title: '&8&m────────&r &6&l服务端体检 &8&m────────'
+      world: ' &7{0} &8: &f展示 {1} &8/ &f判定 {2} &8/ &f生物 {3} &8/ &f掉落物 {4} &8/ &f其他 {5}'
+    entities:
+      cleanup-done: '&a已清掉 &f{0} &a个叠出来的实体{1}。'
+      cleanup-hint: '&e有多余实体：&7/slot 管理 实体 清理 &e一键清掉'
+      cleanup-log: '[实体] {0} 手动清理了 {1} 个多余实体，补齐 {2} 台'
+      cleanup-repaired: ，补齐 &f{0} &a台缺部件的机器
+      empty: '&7还没有任何摇奖机。'
+      extra: ' &c多 {0}'
+      match: ' &a对得上'
+      normal: ' &a正常'
+      row: ' &e{0} &8| &7应有 &f{1} &8实际 &f{2}{3}'
+      title: '&8&m────────&r &6&l实体体检 &8&m────────'
+      total: ' &8合计 &7应有 &f{0} &8实际 &f{1}{2}'
+      unloaded: ' &e{0} &8| &7应有 &f{1} &8实际 &7- &8区块没加载，跳过'
+    flow:
+      amounts: ' &7投入 &f{0} &8· &7赢回 &f{1} &8· &7{2} 局'
+      break-even: '&7不赚不亏'
+      empty: ' &7没有下注记录。'
+      extremes: ' &8单局最好 &a+{0} &8· &8最惨 &c-{1}'
+      legacy-rounds: ' &8其中 &7{0} 局 &8为早期记录，当时只记投注没记派发（派出偏低）'
+      loss: '&c亏了'
+      net: ' &7净 {0} &8({1}&8)'
+      not-started: ' &8流水功能刚启用，从下一局起才有账'
+      profit: '&a赚了'
+      since: ' &8统计自 &7{0} &8起'
+      started: ' &8流水从 &7{0} &8开始记'
+      title: '&8&m───────&r &6&l{0} &8&m───────'
+    list:
+      empty: '&7还没有任何摇奖机。&e/slot 管理 创建 <名称> &7建一台。'
+      odds: ' &8理论回收率 {0}% · 中奖率 {1}%'
+      row: ' &e{0} &8| &f{1} {2},{3},{4} &8| &f{5} 次 &8| 投入 {6} 派出 {7} &8| 实测 {8}%'
+      title: '&8&m────────────&r &6&lMineVegas &8&m────────────'
+    odds:
+      columns: ' &8符号  权重  单轴    双星(赔率)        三连(赔率)'
+      mismatch: ' &c⚠ 枚举法与解析式不一致：{0} vs {1}'
+      row: ' {0} &8| &f{1} &8| &f{2}% &8| &f{3}% &7(x{4}) &8| &f{5}% &7(x{6})'
+      summary: ' &7理论回收率 &e{0}% &8| &7中奖率 &e{1}% &8| &7三连 &e{2}%'
+      title: '&8&m────────────&r &6&l摇奖机赔率表 &8&m────────────'
+    rate:
+      row: ' &e#{0} &f{1} &8· &7投 &f{2} &8· &7出 &f{3} &8· {4}{5} &8({6} 局)'
+      server: ' &8全服 &7投 &f{0} &8· &7出 &f{1} &8· {2}{3}'
+      title: '&8&m───────&r &6&l机器回报率总榜 &8派出 ÷ 投入 &8&m───────'
+      unplayed: ' &8#- &7{0} &8· &7还没有人玩过'
+    reload:
+      done: '&a已重载：{0} 个图案，理论回收率 &e{1}%&a，中奖率 &e{2}%&a。'
+      invalid: '&c配置有问题，插件当前不可用，看控制台日志。'
+    total:
+      all-time: ' &8───── 全历史 ─────'
+      amounts: ' &7总投入 &f{0} &8· &7总派出 &f{1}'
+      by-machine: ' &8───── 分机器（全历史） ─────'
+      empty: ' &7还没有人下过注。'
+      legacy-marker: ' &8*'
+      legacy-rounds: ' &8其中 &7{0} 局 &8为早期记录，只记投注没记派发（带 &7*&8 的机器派出偏低）'
+      machine: ' &8· &7{0} &8投 &f{1} &8出 &f{2} &8净 {3} &8({4} 局){5}'
+      net: ' &7庄家净收 {0} &8· &7返奖率 &e{1} &8· &7{2} 局'
+      title: '&8&m───────&r &6&lMineVegas Casino · 总账 &8&m───────'
+      today: ' &8今日 &7投 &f{0} &8· &7出 &f{1} &8· &7净 {2} &8· &7{3} 局'
+      today-empty: ' &8今日 &7还没有下注记录'
+  stats:
+    cooldown: '&7刚算过一遍，稍等一下再看。'
+    log-flow: '[总账] 统计失败：{0}'
+    log-total: '[总账] 流水统计失败：{0}'
+    personal: 我的赌场账
+    player: '{0} 的赌场账'
+    today: 今日账目
+    schedule-failed: 无法调度账目响应，玩家或插件可能正在退出。
+config:
+  warning:
+    default-tier: bet.default={0} 不在 tiers 里，已改成 {1}。
+    invalid-material: '{0}={1} 不是有效的材质名。'
+    missing-symbols: config.yml 里找不到 symbols 段，插件无法开局。
+    points-rate: points.per={0} 非法，已改回 10（消费 10 金币得 1 积分）。
+    symbol-face: symbols.{0}.face={1} 超出 0..7，已改成 {2}。
+    symbol-material: symbols.{0} 的 material 无法识别，已跳过该图案。
+    symbol-payout: symbols.{0} 的赔率为负数或非有限值，无效值已按 0 处理。
+    symbol-section: symbols.{0} 不是一段配置，已跳过。
+    symbol-total-weight: 图案总权重超过 {0}，无法启用老虎机。
+    symbol-weight: symbols.{0} 的权重不是正数，已跳过该图案。
+    tier-not-positive: bet.tiers 中的非正数 {0} 已忽略。
+    tiers-empty: bet.tiers 无可用值，已回退默认 [10, 50, 100, 500, 1000]。
+    tiers-gui-limit: bet.tiers 有 {0} 档，界面最多摆 8 档（其余可用 /slot 下注 设置）。
+    too-few-symbols: 有效图案少于 2 个（当前 {0} 个），插件无法开局。
+    wheel-divisor-invalid: wheel.divisor={0} 非法，已改回 4（盘面数字原样派彩）。
+    wheel-divisor-mismatch: wheel.divisor={0} ≠ 4：盘面写 5 实际只给 {1} 倍。
+debug:
+  error:
+    number_range: 编号要在 {0}~{1} 之间
+    number_target: 目标要写 max，或 {0}~{1} 的编号
+    roulette_target: 轮盘赌桌的目标写 max / hit，或 红(1) 黑(2) 绿(3)
+    slot_target: 老虎机的目标写 max，或 1~{0} 的符号编号 / 符号名
+    unsupported: 这台机器还不支持调试指定
+  label:
+    blackjack: 天生 21 点 &8(2.0x)
+    derby_follow: 你押的那条道夺冠 &8({0}x)
+    derby_lane: 第 {0} 道夺冠
+    plinko: 第 {0} 格 &8({1}x)
+    roulette_color: 落在 {0} &8({1}x)
+    roulette_follow: 落在你押的颜色上
+    slot: 三连 · {0} &8({1}x)
+    wheel: 扇区 {0} &8({1})
+game:
+  blackjack:
+    broadcast: '&8[&6&l21点&8] &r&e{0} &f在 &6{1} &f拿到 &6黑杰克 &f，抱走 &6{2} &f金币！'
+    deal: '&6&l发牌'
+    deal-bet: '&7押 &e{0} &7金币开一局'
+    deal-rule: '&8庄家 17 点停 · 前两张牌可以加倍'
+    dealer-up-card: '&7庄家明牌：{0}'
+    double: '&6&l加倍'
+    double-bet: '&7注额翻倍到 &e{0} &7金币'
+    double-charge-failed: '&c扣款失败，这次没加倍。'
+    double-disabled: '&8加倍'
+    double-first-two: '&8只有前两张牌时能加倍'
+    double-funds: '&7金币不够就不能加倍'
+    double-info: '&7只发一张牌，然后自动停牌'
+    double-not-enough: '&c金币不够加倍。'
+    hand-bet: '&7注额：&e{0} &7金币'
+    hand-cards: '&7你的牌：{0}'
+    hand-total: '&7点数：{0}'
+    hide-hand: '&7收起界面'
+    hide-reopen: '&7牌还在桌上，右键机器可以再打开'
+    hide-timeout: '&860 秒不操作会自动停牌'
+    hit: '&a&l要牌'
+    hit-info: '&7再发一张'
+    hit-warning: '&7超过 21 点就爆'
+    how-bet: '&7先选注额，点发牌，之后可以要牌或停牌'
+    how-blackjack: '&7两张 21 点：&6{0}x &7注额'
+    how-dealer: '&7庄家 17 点必停，前两张牌才能加倍'
+    how-pay: '&7普通赢：&e{0}x &7注额'
+    how-push: '&7和局：退回注额'
+    how-win: '&7点数比庄家大就赢，超过 21 点就爆'
+    label-bust: '&6&l二十一点 &c&l▶ 爆牌'
+    label-dealer-hit: '&6&l二十一点 &e&l▶ 庄家补牌'
+    label-dealing: '&6&l二十一点 &e&l▶ 发牌中'
+    label-natural: '&6&l二十一点 &e&l▶ 天生 21 点'
+    label-result: '&6&l二十一点 {0}&l▶ {1}'
+    label-reveal: '&6&l二十一点 &e&l▶ 开牌'
+    label-turn: '&6&l二十一点 &e&l▶ 你的回合'
+    loss: '&7你 &f{0} &7对庄家 &f{1} &7· {2}{3}&7，没有回奖。'
+    name: '&6&l二十一点'
+    refund-failed: '&c机器维护，这一局已取消，但注额退回失败，请联系管理员。'
+    refund-log-failed: '[21点中断] {0} @ {1} 退还 {2} 金币 -> 退还失败，需人工补发'
+    refund-log-ok: '[21点中断] {0} @ {1} 退还 {2} 金币 -> 已退'
+    refund-ok: '&e机器维护，这一局已取消，注额 &f{0} &e金币已退回。'
+    score: '&7你 &f{0} &7对庄家 &f{1}'
+    stand: '&c&l停牌'
+    stand-info: '&7不再要牌，交给庄家'
+    stand-timeout: '&7超时了，自动停牌。'
+    stats: '&7本机累计：&f{0} &7局 / 投入 &f{1} &7/ 派出 &f{2}'
+    table-cards: '&7桌上的牌'
+    table-info: '&7牌会发到桌面上，界面关掉也能看'
+    time-click: '&7点要牌 / 停牌继续'
+    time-left: '&7还剩 &f{0} &7秒'
+    title: '&8二十一点 · {0}'
+    turn-title: '&8你的牌 · {0}'
+    your-hand: '&6&l你的牌'
+  common:
+    animation-failed: '[赌场] {0} 动画异常，按中断处理（退款并解锁）'
+    back: '&e返回'
+    balance: '&7你的金币：&f{0}'
+    bet-amount: '&7注额 &e{0} &7金币'
+    bet-button: '{0}{1} &7金币'
+    bet-select: '&7点一下换成 &f{0} &7金币'
+    bet-selected: '&a▶ 当前注额'
+    close: '&c关闭'
+    current-bet: '&7当前注额：&e{0}'
+    how-to: '&e&l怎么玩'
+    max-payout: '&7最高可得：&e{0} &7金币'
+    observed-rtp: '&7实测回收：&f{0}'
+    refund-failed: '&c机器维护，这一转已取消，但注额退回失败，请联系管理员。'
+    refund-ok: '&e机器维护，这一转已取消，注额 &f{0} &e金币已退回。'
+    refund-skipped: '[中断] {0} @ {1} 已结算，跳过退款'
+    result-payout: '&f+{0} &f金币'
+    spin-stats: '&7本机累计：&f{0} &7次 / 投入 &f{1} &7/ 派出 &f{2}'
+  derby:
+    first-line: '{0} &e冠军'
+    first-result: '&6&l你的鸭子赢了'
+    how-first: '&7四只鸭子一起跑，先到终点的是冠军'
+    how-first-payout: '&7押中冠军：&e{0}% &7注额'
+    how-lanes: '&7下面四颗染料就是四条跑道，先押一条'
+    how-second: '&8亚军 = 第二只到终点的鸭子'
+    how-second-payout: '&7押中亚军：&b{0}% &7注额'
+    label-racing: '&6&l鸭子赛跑 &e&l▶ 比赛中'
+    lane-black: '&7四号道 · 黑鸭'
+    lane-first-payout: '&7押中冠军可得 &e{0} &7金币'
+    lane-red: '&c二号道 · 红鸭'
+    lane-second-payout: '&7押中亚军退回 &b{0} &7金币'
+    lane-select: '&7点一下押这条道'
+    lane-selected: '&a✔ 你押的就是这条道'
+    lane-white: '&f三号道 · 白鸭'
+    lane-yellow: '&e一号道 · 黄鸭'
+    loss-result: '&8&l没押中'
+    name: '&6&l鸭子赛跑'
+    refund-failed: '&c机器维护，这场比赛已取消，但注额退回失败，请联系管理员。'
+    refund-log-failed: '[赛跑中断] {0} @ {1} 退还注额 {2} 金币 -> 退还失败，需人工补发'
+    refund-log-ok: '[赛跑中断] {0} @ {1} 退还注额 {2} 金币 -> 已退'
+    refund-ok: '&e机器维护，这场比赛已取消，注额 &f{0} &e金币已退回。'
+    second-line: '{0} &7亚军'
+    second-result: '&b&l亚军 &7· 小回一点'
+    selected-lane: '&7押的跑道：{0}'
+    start: '&6&l开始比赛'
+    start-info: '&8点一下就开跑，冠军在开跑前已定好'
+    start-lane: '&7押 {0}'
+    stats: '&7本机累计：&f{0} &7场 / 投入 &f{1} &7/ 派出 &f{2}'
+    title: '&8鸭子赛跑 · {0}'
+    winner-result: '&7冠军是 {0}'
+  plinko:
+    broadcast: '&8[&6&l弹珠台&8] &r&e{0} &f在 &6{1} &f落进了 &6{2}x &f口袋，抱走 &6{3} &f金币！'
+    drop: '&6&l放球'
+    drop-info: '&8点一下球就从顶上落下，落点在松手前已定好'
+    high-result: '&e&l{0}x'
+    how-drop: '&7点「放球」，一颗球从顶上落下'
+    how-pay: '&7掉进哪个口袋就按口袋上的数字派彩'
+    how-pegs: '&7球在八行钉子里左右弹，落进下面的口袋'
+    how-pocket-card: '&7左边那张卡是九个口袋的倍率，从左到右'
+    jackpot-result: '&6&l大　奖'
+    label-dropping: '&6&l弹珠台 &e&l▶ 落球中'
+    name: '&6&l弹珠台'
+    normal-result: '&f{0}x'
+    pocket-result: '&e第 &6{0} &e格 · &b{1}x'
+    pocket-row: '&8· &7第{0}格 &e{1}x &8· &7命中 {2} &8· &7押 &f{3} &7得 &f{4}'
+    pockets: '&e&l九格口袋'
+    pockets-info: '&7从左到右九个口袋：'
+    refund-failed: '&c机器维护，这一球已取消，但注额退回失败，请联系管理员。'
+    refund-log-failed: '[弹珠台中断] {0} @ {1} 退还注额 {2} 金币 -> 退还失败，需人工补发'
+    refund-log-ok: '[弹珠台中断] {0} @ {1} 退还注额 {2} 金币 -> 已退'
+    refund-ok: '&e机器维护，这一球已取消，注额 &f{0} &e金币已退回。'
+    stats: '&7本机累计：&f{0} &7球 / 投入 &f{1} &7/ 派出 &f{2}'
+    title: '&8弹珠台 · {0}'
+  rank:
+    back-panel: '&7回到机器面板'
+    empty-first: '&8第一个上桌的就是榜首'
+    entry-count: '&7上榜人数：&f{0}'
+    entry-name: '&6&l豪客榜'
+    entry-open: '&e▶ 点开看完整榜'
+    entry-top: '&7累计投入（金币）前 &f{0} &7位'
+    name: '&6&l{0} · 豪客榜'
+    preview-row: '{0}{1} &f{2} &8· {0}{3}'
+    rounds: '&7已结算：&f{0} &7局'
+    row-machine: '&8{0} · {1}'
+    row-name: '{0}#{1} &f{2}'
+    row-share: '&7占本机：&f{0}'
+    rule: '&8榜按这台机器真正结算掉的下注累计，退款局不算'
+    title: '&8豪客榜 · {0}'
+    total-paid: '&7累计派出：&f{0} &7金币'
+    total-wagered: '&7累计投入：&e{0} &7金币'
+  roulette:
+    broadcast: '&8[&6&l轮盘&8] &r&e{0} &f在 &6{1} &f押中 {2}{3} &f· &6{4} 倍&f，抱走 &6{5} &f金币！'
+    color-odds: '&7{0} / 37 格 · 命中 &f{1}'
+    color-payout: '&7押中可得 &e{0} &7金币'
+    color-select: '&7点一下押这个'
+    color-selected: '&a✔ 你现在押的就是这个'
+    how-bet: '&7先押一个颜色，再点开转'
+    how-colors: '&7红 18 格 · 黑 18 格 · 只有 0 是绿的'
+    how-pocket: '&7球停在哪一格，就按那一格的颜色结算'
+    how-red-black-pay: '&7押中红 / 黑：&e{0}x &7注额'
+    how-zero-pay: '&7押中单零：&e{0}x &7注额'
+    label-spinning: '&6&l轮盘赌桌 &e&l▶ 开转中'
+    landed: '&e落在 {0}{1} &7({2})'
+    loss: '&e落在 {0}{1} &7({2}) · 你押的是 &f{3}&7，没有回奖。'
+    loss-pocket: '&7落在 {0}{1} &7#{2}'
+    loss-result: '&8&l没　中'
+    name: '&6&l轮盘赌桌'
+    refund-log-failed: '[轮盘赌桌中断] {0} @ {1} 退还注额 {2} 金币 -> 退还失败，需人工补发'
+    refund-log-ok: '[轮盘赌桌中断] {0} @ {1} 退还注额 {2} 金币 -> 已退'
+    selected-color: '&7押的颜色：{0}{1}'
+    spin: '&6&l开转'
+    spin-color: '&7押 {0}{1}'
+    spin-info: '&8点一下就开转，落袋在开转前已定好'
+    stats: '&7本机累计：&f{0} &7转 / 投入 &f{1} &7/ 派出 &f{2}'
+    title: '&8轮盘赌桌 · {0}'
+    win-result: '&e&l{0} &f{1}'
+  slot:
+    back-panel: '&7回到控制台'
+    bet-max-payout: '&8最高赔率 {0} 倍 → {1} 金币'
+    broadcast: '&8[&6&lMineVegas&8] &r&e{0} &f在 &6{1} &f摇出了 {2}&r &f（&6{3} 倍&f），抱走 &6{4} &f金币！'
+    busy: '&c&l正在转动'
+    busy-bet: '&8界面可以先开着，注额想换就换'
+    busy-wait: '&7等这一摇结束再点'
+    label-spinning: '&6&lMineVegas &e&l▶ 转动中'
+    ledger-payout-failed: '{0} x{1} 发放失败'
+    ledger-result: '{0} x{1}'
+    loss-info: '&7这次没有回奖'
+    loss-result: '&8&l空　转'
+    name: '&6&lMineVegas'
+    pair-result: '&e&l双 星'
+    payout-failed-log: '[发奖失败] {0} 应得 {1} 金币（机器 {2}，注额 {3}，倍率 {4}）—— 这笔钱没发出去，需要人工补发'
+    paytable: '&e&l赔付表'
+    paytable-bet: '&7当前注额：&f{0} 金币'
+    paytable-hit: '&7中奖率：&e{0} &7（三连 {1}）'
+    paytable-info: '&7点开看每个图案的概率与赔率'
+    paytable-name: '&6&lMineVegas · 赔付表'
+    paytable-rtp: '&7理论回收率：&e{0}'
+    paytable-rule: '&8规则：前两轴相同即中；三轴全同取三连赔率'
+    paytable-summary: '&8前两轴相同 = 双星；三轴全同 = 三轴同花（取更高的那档）'
+    paytable-title: '&8赔付表 · {0}'
+    refund-log-failed: '[摇奖中断] {0} @ {1} 退还注额 {2} 金币 -> 退还失败，需人工补发'
+    refund-log-ok: '[摇奖中断] {0} @ {1} 退还注额 {2} 金币 -> 已退'
+    spin: '&6&l摇一次 &7({0} 金币)'
+    spin-close: '&7点一下开摇，界面会自动关掉'
+    spin-screen: '&7看着机器转完，屏幕上出结果'
+    symbol-pair: '&7双星概率：&f{0} &8→ 赔 &e{1} 倍'
+    symbol-payout: '&8注额 {0} 时：双星 &f{1} &8/ 三连 &f{2}'
+    symbol-reel: '&7单轴概率：&f{0}'
+    symbol-triple: '&7三连概率：&f{0} &8→ 赔 &e{1} 倍'
+    symbol-weight: '&7权重：&f{0}'
+    title: '&8摇奖机 · {0}'
+    triple-result: '&6&l三轴同花'
+    win-result: '&f{0}  &r&f+&6{1} &f金币'
+  wheel:
+    back: '&a返回'
+    blank-info: '&7这一格没有奖励'
+    blank-result: '&8&l空　白'
+    broadcast: '&8[&6&l命运之轮&8] &r&e{0} &f在 &6{1} &f转出了 &6{2} &f的大奖，抱走 &6{3} &f金币！'
+    jackpot-result: '&6&l头　奖'
+    label-spinning: '&6&l命运之轮 &e&l▶ 转动中'
+    multiplier-result: '&e&l{0}'
+    name: '&6&l命运之轮'
+    odds: '&e&l赔率表'
+    odds-hit: '&7有回报概率：&f{0}'
+    odds-info: '&7点开看 16 格的倍率与概率'
+    odds-profit: '&7赚到概率：&f{0}'
+    odds-rtp: '&7回收率：&f{0}'
+    odds-rule: '&8规则：指针停在哪一格，就按那格倍率派彩'
+    odds-segments: '&6&l16 格倍率'
+    odds-title: '&8命运之轮 · 赔率表'
+    refund-log-failed: '[轮盘中断] {0} @ {1} 退还注额 {2} 金币 -> 退还失败，需人工补发'
+    refund-log-ok: '[轮盘中断] {0} @ {1} 退还注额 {2} 金币 -> 已退'
+    segment: '&e第 {0} 格'
+    segment-chance: '&7概率：&f{0}'
+    segment-multiplier: '&7倍率：&e{0}'
+    segment-payout: '&7押 &f{0} &7可得 &e{1} &7金币'
+    segment-result: '&e第 &6{0} &e格 · &b{1}'
+    segment-weight: '&7权重：&f{0} &8/ 100'
+    spin: '&6&l开　转'
+    spin-bet: '&7押 &e{0} &7金币，转一次'
+    spin-info: '&8点一下就开始转动，结果在转之前已经定好'
+    title: '&8命运之轮 · {0}'
+hardening:
+  chat:
+    action_error: '[商店编辑] 处理聊天输入时发生错误。'
+    cancelled: '&7已取消。'
+    empty: '&c内容不能是空的，请重新点击按钮。'
+    expired: '&c请求已过期，请重新点击按钮。'
+    failed: '&c应用改动时发生错误，请查看控制台。'
+    prompt: '&8请在两分钟内在聊天框输入，输入 &f取消 &8可放弃。'
+    schedule_error: '[商店编辑] 无法调度聊天输入处理任务。'
+  editor:
+    added: '&a已上架 &f{0}&a，默认 {1} 积分，点进去可改价。'
+    amount: '&e发放数量：&f×{0}'
+    amount_hint: '&7左键修改数量（1～{0}）。'
+    amount_updated: '&a每次发放 &f×{0}&a。'
+    ask_amount: '&e输入发放数量（1～{0} 的整数）：'
+    ask_command: '&e输入控制台命令（不用带 /），{0} 会替换成玩家名：'
+    ask_cost: '&e当前价格是 &f{0}&e 积分，请输入新的整数价格：'
+    ask_lore: '&e输入要追加的一行说明，或输入 &f- &e清空：'
+    ask_name: '&e输入显示名（可以用 & 颜色码），输入 &f- &e使用物品原名：'
+    back: '&e返回列表'
+    bad_command: '&c命令为空或含控制字符，未添加。'
+    bad_integer: '&c请输入整数，本次未修改。'
+    bad_range: '&c请输入 1～{0} 之间的数值。'
+    change_cost: '&7左键修改价格。'
+    changed: '&e商店或商品已变更，请重新打开后再试。'
+    close: '&c关闭'
+    command_added: '&a已添加命令：&f{0}'
+    command_count: '&e发货命令 &7（{0} 条）'
+    command_more: '&8…还有 {0} 条'
+    commands_cleared: '&a已清空发货命令。'
+    commands_denied: '&c你没有编辑控制台发货命令的权限。'
+    commands_empty: '&7当前没有发货命令。'
+    commands_full: '&c每个商品最多 10 条发货命令。'
+    commands_hint: '&7左键追加一条，右键清空。'
+    cost: '&7价格：&e{0} &7积分'
+    cost_updated: '&a价格已改为 &e{0} &a积分。'
+    count: '&7当前商品：&f{0} &7/ &f21'
+    custom: '&7来源：&a自定义物品原件'
+    delete_confirm: '&c&l确认删除'
+    delete_hint: '&7点击后还需确认。'
+    delete_notice: '&e请在 5 秒内点击红色格子确认删除。'
+    delete_title: '&c删除这个商品'
+    deleted: '&c已删除 &f{0}&c。'
+    denied: '&c只有管理员能编辑商店。'
+    empty_hint: '&7把物品放在光标上或主手，点击上架。'
+    empty_title: '&a空位 &8#{0}'
+    folia: '&cFolia 暂不支持在游戏内编辑积分商店。'
+    full: '&c已上架 {0} 件商品，请先删除一件。'
+    help_add: '&7把物品放在光标上或主手，点击空位上架。'
+    help_edit: '&7点击商品可改价格、名字、数量和说明。'
+    help_title: '&e怎么上架'
+    id: '&8ID：{0}'
+    item_preview: '&8商品外观预览'
+    item_title: '&8商品编辑 · {0}'
+    list_title: '&8积分商店 · 编辑'
+    lore_full: '&c说明最多 12 行。可输入 &f- &c清空。'
+    lore_hint: '&7左键追加一行。输入 &f- &7清空。'
+    lore_title: '&e说明 &7（{0} 行）'
+    lore_updated: '&a说明已更新，当前为 {0} 行。'
+    move_down: '&e后移'
+    move_up: '&e前移'
+    moved: '&a商品顺序已更新。'
+    name_current: '&7当前：&f{0}'
+    name_default: 用物品自带的名字
+    name_hint: '&7左键修改。输入 &f- &7使用物品原名。'
+    name_title: '&e显示名'
+    name_updated: '&a显示名已更新。'
+    preview_hint: '&7用自己的余额查看兑换界面。'
+    preview_title: '&e打开玩家商店'
+    product_edit: '&e左键编辑'
+    product_swap: '&e用光标上的物品右键替换'
+    reload_hint: '&7重新读盘，未保存的改动会丢失。'
+    reload_title: '&e重新读取 shop.yml'
+    reloaded: '&a已重新读取 shop.yml，当前有 {0} 个商品。'
+    save_failed: '&c改动未能写入文件，请查看控制台。'
+    source_missing: '&c请先把物品放在光标上或主手。'
+    swap_hint: '&7把新物品放在光标上或主手，再点这里。'
+    swap_title: '&e替换发放物品'
+    swapped: '&a已更新 &f{0}&a：&f{1} ×{2}&a。'
+    vanilla: '&7来源：&f{0} ×{1}'
+  listeners:
+    dealing: '&7还在发牌，请稍等。'
+    denied: '&c你没有使用赌场机器的权限。'
+    distance: '&7离机器太远了，请走近一些。'
+    not_turn: '&7还没轮到你，可以先看牌。'
+    occupied: '&e这张桌子有人在玩，请等这一局打完。'
+    result_pending: '&7这局还在发牌或摊牌，请等待结果。'
+    round_occupied: '&e这张桌子正在多人对局，请等他们打完。'
+    round_over: '&7这一局已结算，请等桌面清台。'
+  points:
+    bad_records: points.yml 有 {0} 条无法解析的记录，已跳过。
+    file_format: 格式：`积分|名字|累计消费金币|累计兑换积分`
+    file_header: MineVegas Casino · 玩家积分（插件自动维护，请勿手改）
+    ledger_give: 管理员发放积分
+    ledger_set: 管理员设置积分
+    ledger_take: 管理员扣除积分
+    mkdir_failed: 无法创建积分数据目录：{0}
+    save_failed: 无法保存 points.yml：{0}
+  shop:
+    balance: '&6&l我的积分 &f{0}'
+    balance_amount: '&7当前积分：&e{0}'
+    buy: '&a左键兑换'
+    changed: '&e商品信息已变更，请查看更新后的商店再兑换。'
+    denied: '&c你没有使用积分商店的权限。'
+    dispatched: '&e已提交 &f{0} &e的发货命令 &7（{1} 积分），尚未核实发货结果。'
+    eligible: '&7赌场机台消费均计入，已退款的对局不算。'
+    folia_commands: '&cFolia 暂不支持通过命令发放商品，未扣积分。'
+    help: '&e怎么攒积分'
+    insufficient: '&c这件商品需要 &e{0} &c积分，你现在有 &e{1}&c。'
+    ledger_redeem: 兑换 {0}
+    ledger_refund: 兑换失败退款：{0}
+    log_command: '[兑换] 玩家 {0} 的商品 {1}：第 {2} 条命令未被处理。'
+    log_drop: '[兑换] 无法核实玩家 {0} 商品 {1} 的物品掉落结果。'
+    log_refund_short: '[兑换] 玩家 {0} 的商品 {1} 退款：应退 {3} 分，实退 {2} 分。'
+    log_uncertain: '[兑换] 无法核实玩家 {0} 的商品 {1} 发货结果。'
+    manual_review: '&e发货未完成或无法核实。未自动退款，请联系管理员。'
+    missing: '&c还差 &f{0} &c积分。'
+    price: '&7价格：&e{0} &7积分'
+    rate: '&7每消费 &f{0} &7金币得 &f1 &7积分。'
+    redeemed: '&7累计兑换：&f{0} &7积分'
+    refund_short: '&c兑换失败，已退回 &e{0} &c积分。请联系管理员补退剩余积分。'
+    refunded: '&c兑换失败，已退回 &e{0} &c积分。'
+    spent: '&7累计消费：&f{0} &7金币'
+    success: '&a兑换成功：&f{0} &7（-&e{1} &7积分，剩 &e{2}&7）。'
+    unavailable: '&c暂时无法兑换，未扣积分。'
+language:
+  read-error: 无法读取 {0}，使用内置语言：{1}
+  unsupported: 不支持语言 {0}，已回退到 {1}。
+machine:
+  kind:
+    blackjack: 二十一点
+    derby: 鸭子赛跑
+    plinko: 弹珠台
+    poker: 扑克桌
+    roulette: 轮盘赌桌
+    slot: 老虎机
+    wheel: 财富轮盘
+  label: '&6&lMineVegas &7&o右键开始'
+  label-blackjack: '&6&l二十一点 &7&o右键坐下'
+  label-derby: '&6&l鸭子赛跑 &7&o右键押注'
+  label-plinko: '&6&l弹珠台 &7&o右键放球'
+  label-poker: '&6&l德州扑克 &7&o右键入座'
+  label-roulette: '&6&l轮盘赌桌 &7&o右键押注'
+  label-wheel: '&6&l命运之轮 &7&o右键开始'
+messages:
+  busy: '&e你手上还有一摇没结算完。'
+  lose: '&7空转，这次没有回奖。'
+  no-money: '&c金币不够，这一摇要 &e{bet} &c金币。'
+  pair: '&e双星 · {name}'
+  prefix: '&8[&6&lMineVegas Casino&8] &r'
+  spinning: '&e这台机器正在转动，稍等这一摇结束。'
+  triple: '&6&l三轴同花 · {name}'
+  win: '&a{line} &f{pay} &a金币'
+odds:
+  error:
+    length_mismatch: 权重/赔率数组长度不一致
+    negative_weight: 权重不能为负
+    no_symbols: 符号表不能为空
+    zero_total_weight: 权重总和必须大于 0
+poker:
+  category:
+    flush: 同花
+    four_of_a_kind: 四条
+    full_house: 葫芦
+    high_card: 高牌
+    pair: 一对
+    royal_flush: 皇家同花顺
+    straight: 顺子
+    straight_flush: 同花顺
+    three_of_a_kind: 三条
+    two_pair: 两对
+  gui:
+    auto_fold: '&730 秒不操作会自动弃牌'
+    board: '&7公共牌：{0}'
+    cannot_afford: '&c金币不够，只能弃牌'
+    close: '&c关闭'
+    current_hand: '&7现在能成的牌型：&e{0}'
+    fold: '&c&l弃牌'
+    fold_hint: '&7不要这把了'
+    hand_heading: '&6&l你的牌'
+    hand_title: '&8你的牌 · {0}'
+    hide: '&7收起界面'
+    hole_cards: '&7你的底牌：{0}'
+    pay_table: '&7赔率表'
+    reopen: '&7牌还在桌上，右键桌子可以再打开'
+    time_limit: '&7限时 &f30 &7秒'
+    timeout_hint: '&8超时按弃牌处理'
+  label:
+    dealing: '&6&l德州扑克 &e&l▶ 发牌中'
+  lobby:
+    ante: '&7底注 &e{0} &7金币 &8· &7入座免费'
+    ante_locked: '&8桌上已经有人，注额锁定'
+    charge_ante: '&7开局时一次性扣全桌底注 &e{0}'
+    deal: '&a&l开局发牌'
+    deal_disabled: '&8&l开局发牌'
+    heading: '&6&l德州扑克 &8· &7多人桌'
+    host_sets_ante: '&8底注由房主定'
+    machine_totals: '&8本机累计 {0} 局 &8· &7投入 {1} &8· &7派出 {2}'
+    message:
+      ante_locked: '&e已经有人入座，底注锁定了。'
+      busy: '&e桌子还在打牌。'
+      deal_failed: '&c开局失败，底注已全部退回。'
+      full: '&e桌子满了。'
+      host_sets_ante: '&e底注由房主定。'
+      invalid_config: '&c机器配置有问题，暂时不能玩。'
+      left: '&7你离开了 {0} 号位。'
+      no_permission: '&c你没有使用赌场机器的权限。'
+      not_enough_players: '&e至少两个人才能开多人局，一个人可以点「单人挑战庄家」。'
+      only_host_deals: '&e只有房主能开局。'
+      player_cannot_afford: '&e{0} 的金币不够 {1}，先让他起身。'
+      player_no_permission: '&e{0} 没有赌场权限，先让他起身。'
+      player_pending: '&e{0} 手上还有别的局没结算，稍等。'
+      player_too_far: '&e{0} 不在桌边，先让他回来。'
+      round_in_progress: '&e这张桌子正在打牌，等这一把结束。'
+      seat_taken: '&e这个位子有人了，选别的。'
+      seated: '&a你坐在 {0} 号位（{1}）。'
+      you_cannot_afford: '&c你的金币不够这一桌的底注 &f{0}&c。'
+      you_too_far: '&e你离 {0} 太远了，先回来再开局。'
+    not_seated: '&7已入座 &f{0} &7/ &f3 &8· &7你 &f还没入座'
+    only_host_deals: '&7只有房主（{0}）能开局'
+    payout_example: '&7赢家可以拿走 &e{0}'
+    play_solo: '&6单人挑战庄家'
+    players_needed: '&7还差 &f{0} &7个人'
+    points: '&7我的积分 &e{0} &8· &7每局按投入 &f{1}&7:&f1 &7计 &8（&f/slot points &8兑换）'
+    pot_example: '&7两人各跟一次注，池子 &e{0}'
+    ready: '&7人齐了，点这个开打'
+    rules:
+      call: '&8· &7跟注再押一份底注，弃牌就退出这把'
+      heading: '&e&l多人怎么玩'
+      hole_cards: '&8· &7每人两张暗牌，只有自己看得到'
+      rake: '&7池里只派出 &e80%&7，其余是抽水'
+      seat: '&8· &7点座位入座，&f入座不扣钱'
+      showdown: '&8· &7最后比牌，牌最大的赢走整池'
+      start: '&8· &7凑够两个人，房主点「开局发牌」&8（这时才扣底注）'
+      turn: '&8· &7翻三张公共牌，轮到你选「跟注」或「弃牌」'
+    seat:
+      left: 左侧
+      middle: 中间
+      right: 右侧
+    seat_card:
+      empty: '&7空着，可以坐'
+      heading: '{0} 号位 &8· &7{1}'
+      host: '&6★ 房主，由他开局'
+      leave: '&7再点一下起身'
+      location: '&8桌面{0}的那把椅子'
+      select: '&e▶ 点一下坐这里'
+      waiting: '&7已入座，等开局'
+      yours: '&a▶ 你就坐在这'
+    seat_map:
+      heading: '&7桌位示意'
+      left: '&7左侧 &8· &f1 号位'
+      middle: '&7中间 &8· &f2 号位'
+      right: '&7右侧 &8· &f3 号位'
+    seated: '&7已入座 &f{0} &7/ &f3 &8· &7你 &f{1} {2} 号位'
+    sit_first: '&7先坐下再开局'
+    solo_no_wait: '&7不想等人，就自己跟庄家打'
+    solo_rules: '&7规则和赔率在下一页'
+    title: '&8德州扑克 &8· &f{0}'
+  message:
+    maintenance_refund_failed: '&c机器维护，这一局已取消，但押注退回失败，请联系管理员。'
+    maintenance_refunded: '&e机器维护，这一局已取消，押注 &f{0} &e金币已退回。'
+    timeout: '&7超时没操作，自动弃牌。'
+  pay_table:
+    bonus_heading: '&7牌型奖励（按底注倍数）：'
+    bonus_line: '&7· {0} &e{1}:1'
+    example: '&8底注 {0} 时，皇家同花顺奖励 {1} 金币'
+    no_bonus: '&7· 顺子及以下 &8无'
+    not_qualified: '&7庄家不够牌：退还全部押注 + 牌型奖励'
+    push: '&7和局：退还全部押注'
+    win: '&7赢：净赚 &e2 倍底注 &7+ 牌型奖励'
+  points_suffix: ' &8· &7+{0} 积分'
+  result:
+    dealer_not_qualified: 庄家不够牌
+    fold: 弃牌
+    loss: 输
+    push: 和局
+    win: 赢
+  round:
+    ante_failed: '&c底注 &f{0} &c扣款失败，这桌取消了。'
+    broadcast: '&8[&6&l扑克&8] &r&e{0} &f在 &6{1} &f用 &6{2} &f赢下 &6{3} &f金币！'
+    called: '&a你跟注 &f{0} &a金币，现在池里 &f{1} &a金币。'
+    cannot_call: '&c金币不够跟注，只能弃牌。'
+    folded: '&7你弃牌了，这局投进去的 &f{0} &7金币留在池里。'
+    gui:
+      action_hint: '&7点跟注 / 弃牌继续'
+      already_paid: '&7你这一把已投：&f{0}'
+      call: '&a&l跟注'
+      call_cost: '&7再押 &e{0} &7金币，继续比牌'
+      call_disabled: '&8跟注'
+      fold_disabled: '&8弃牌'
+      fold_loss: '&7已经投的 &e{0} &7金币留下，不退回'
+      folded: '&8弃牌'
+      in_hand: '&7在局'
+      not_your_turn: '&8还没轮到你'
+      pot: '&7池子：&e{0} &7金币'
+      pot_after_call: '&7跟注后池子：&e{0} &7金币'
+      seat_status: '&7{0} 号位 &f{1} &8· {2}'
+      seat_status_paid: '&7{0} 号位 &f{1} &8· {2} &8· 已投 &7{3}'
+      table_heading: '&7桌上的情况'
+      total_after_call: '&7跟注后这一把总共投 &e{0}'
+      winner_pays: '&7赢家能拿：&e{0}'
+      you: '&a你'
+    label:
+      collecting: '&6&l德州扑克 &e&l▶ 收池'
+      disconnected: '&6&l德州扑克 &7&l▶ {0} 掉线'
+      no_winner: 无
+      showdown: '&6&l德州扑克 &e&l▶ 摊牌'
+      turn_river: '&6&l德州扑克 &e&l▶ 转牌 · 河牌'
+      waiting: '&6&l德州扑克 &e&l▶ 等 {0}'
+      winner: '&6&l德州扑克 &e&l▶ {0} 赢 &f{1}'
+    log:
+      all_offline: '[多人扑克] {0} 全员离线，按中断退款'
+      exception: '[赌场] {0} 多人扑克异常，按中断处理（退款并解锁）'
+      refund: '[多人扑克中断] {0} @ {1} 退还 {2} 金币 -> 已退'
+      refund_failed: '[多人扑克中断] {0} @ {1} 退还 {2} 金币 -> 退还失败，需人工补发'
+    not_in_hand: '&e这一把没有你。'
+    note:
+      fold: 多人 弃牌
+      loss: 多人 {0} 输给 {1}
+      split: 多人 {0} 赢（平分）
+      win: 多人 {0} 赢
+    started: '&6&l德州扑克 &7开局，底注 &f{0} &7，同桌 &f{1} &7人，你坐 {2} 号位（{3}）。'
+    summary:
+      fold: '&7你弃牌，投进去 &f{0} &7金币留在池里 &8（池 {1} / 派出 {2}）'
+      loss: '&7你 &f{0}&7，没赢 &8（池 {1} / 派出 {2}）'
+      win: '&7你 &f{0}&7，赢下 &f{1} &8（池 {2} / 派出 {3}）'
+    title:
+      pot: '&7池 {0} &8· &7派 {1}{2}{3}'
+      split_suffix: ' &8· &7{0} 人平分'
+      won: '&6&l赢下 &f{0}'
+    waiting: '&7轮到 &f{0} &7决定，等他一下。'
+    winner_pot: '&8（{0} 赢，池 {1} 金币）'
+  solo:
+    action_hint: '&7点加注 / 弃牌继续'
+    actual_rtp: '&7实测回收：&f{0}'
+    ante: '&7当前底注：&e{0}'
+    ante_paid: '&7底注：&e{0} &7金币（已扣）'
+    balance: '&7你的金币：&f{0}'
+    broadcast: '&8[&6&l扑克&8] &r&e{0} &f在 &6{1} &f拿到 &6{2} &f，抱走 &6{3} &f金币！'
+    deal: '&6&l入座发牌'
+    decide_after_deal: '&8看完牌再决定加不加'
+    fold_loss: '&7只损失已经押的底注 &e{0} &7金币'
+    heading: '&6&l德州扑克'
+    label:
+      folded: '&6&l德州扑克 &7&l▶ 弃牌'
+      result: '&6&l德州扑克 {0}&l▶ {1}'
+      reveal: '&6&l德州扑克 &e&l▶ 开最后两张'
+      showdown: '&6&l德州扑克 &e&l▶ 开牌'
+      your_turn: '&6&l德州扑克 &e&l▶ 轮到你了'
+    log:
+      exception: '[赌场] {0} 扑克动画异常，按中断处理（退款并解锁）'
+      refund: '[扑克中断] {0} @ {1} 退还 {2} 金币 -> 已退'
+      refund_failed: '[扑克中断] {0} @ {1} 退还 {2} 金币 -> 退还失败，需人工补发'
+    machine_totals: '&7本机累计：&f{0} &7局 / 投入 &f{1} &7/ 派出 &f{2}'
+    menu_title: '&8德州扑克 · {0}'
+    message:
+      cannot_raise: '&c金币不够加注，只能弃牌。'
+      folded: '&7这把弃了，底注 &f{0} &7金币归庄家。'
+      hand_comparison: '&7你 &f{0} &7对庄家 &f{1}'
+      no_payout: '{0} &7· {1}{2}&7，没有回奖。'
+      raise_failed: '&c扣款失败，这次没加成。'
+    note:
+      bonus: '{0} 对 {1} {2} 奖励x{3}'
+      fold: '{0} 弃牌'
+      outcome: '{0} 对 {1} {2}'
+    pay_ante: '&7先押底注 &e{0} &7金币'
+    points: '&7我的积分：&e{0}'
+    raise: '&a&l加注'
+    raise_cost: '&7加注：再押 &e{0} &7金币'
+    raise_disabled: '&8加注'
+    raise_profit: '&7赢了净赚 &e{0} &7金币 + 牌型奖励'
+    raise_refund: '&7庄家不够牌就退还全部押注'
+    raise_reveal: '&7再押 &e{0} &7金币，翻完五张公共牌'
+    raise_total: '&7加注后这一局总共押 &e{0}'
+    rules:
+      best_hand: '&7比大小：各自底牌 + 公共牌里挑最好的五张'
+      cards: '&7你和庄家各两张底牌，桌面五张公共牌'
+      decision: '&7看过牌之后选加注还是弃牌'
+      heading: '&e&l怎么玩'
+      qualify: '&7庄家要有一对 4 以上才算够牌，否则直接赔底注'
+      stake: '&7弃牌只输底注，加注要再押两倍底注'
+    title:
+      fold: '&8&l弃牌'
+      fold_ante: '&7底注 &f{0} &7金币{1}'
+      payout: '&f+{0} &f金币 · &7{1}{2}'
+    total_after_raise: '&7加注后总共要押：&e{0}'
+race:
+  plan:
+    invalid_lane: 无效赛道：{0}
+rank:
+  no-data: '&8还没有人在这里下过注'
+roulette:
+  table:
+    color:
+      black: 黑
+      green: 绿
+      green_zero: 绿 · 0
+      red: 红
+service:
+  ledger:
+    close-failed: 关闭流水文件失败：{0}
+    console-only: 建不出流水目录 {0}，本次运行的流水只在控制台可见
+    console-warning: '[ledger] {0}'
+    create-dir-failed: 建不出目录 {0}
+    disabled: 消费流水已关闭（config.yml 的 ledger.enabled=false）
+    flush-failed: 刷新流水失败：{0}
+    open-failed: 打不开流水文件 {0}：{1}
+    write-failed: 写流水失败（{0}）：{1}
+    writing: 消费流水写入 {0}（按天一个 csv，保留 {1} 天）
+    writing-purged: 消费流水写入 {0}（按天一个 csv，保留 {1} 天，本次清掉 {2} 个过期文件）
+  machines:
+    additional-entities-cleared: 失败后补清 {0} 个半套实体
+    cleared-chunk-flag: 清掉区块 {0},{1} 的持久强制加载标记（旧版本留下的，改用插件级票据）
+    create-failed: 创建机器 {0} 失败，已回滚
+    data-dir-failed: 无法创建数据目录 {0}
+    folia-cleanup-skipped: Folia 清场跳过 {0}：{1}
+    loaded: 已载入 {0} 台赌场机器
+    missing-file: 没有 machines.yml，从零开始（用 /slot admin create <名称> 建第一台）
+    missing-world: 机器 {0} 缺少 world 字段，已跳过
+    nearby-entities-cleared: 机器 {0} 旁边清掉 {1} 个残留实体（之前叠出来的，已回收）
+    parts:
+      body: 机身{0}/{1}
+      empty: 全部是空槽
+      hitbox: 判定框
+      lever: 拉杆
+      lights: 灯罩
+      moving: 动件{0}/{1}
+      reel: 转轴{0}
+      separator: 、
+      title: 标题
+    rebuild: '[重建] 机器 {0} 有 {1} 个部件不在了（{2}），补回一套'
+    repair-failed: 自愈机器 {0} 失败
+    save-failed: 保存 machines.yml 失败：{0}
+    shutdown-cleanup-failed: 卸载时清理展示实体失败（Folia 跨线程）：{0}
+    shutdown-orphans-cleared: 卸载时清掉 {0} 个账外实体
+    spawn-batches: 展示实体分 {0} 帧生成（共 {1} 台，每帧 2 台），避免启动瞬间卡顿
+    spawn-complete: 展示实体生成完毕：{0} 台 / {1} 个实体
+    spawn-rolled-back: 机器 {0} 生成实体中途失败，已清掉半套
+    unloaded-world: 机器 {0} 所在世界 {1} 未加载，跳过
+    purge-failed: 清理机器 {0} 的游离实体失败；继续清理其他机器。
+    audit-failed: 检查机器 {0} 失败；其存活实体数仍未知。
+    tag-count-failed: 统计机器 {0} 的标签实体失败；本次快照略过该机器。
+    shutdown-orphans-purge-failed: 卸载时清理机器的账外实体失败。
+    label-update-failed: 更新机器标题实体 {0} 失败；后续更新可重试。
+  plugin:
+    audit:
+      displays-restored: '[巡检] 补齐了 {0} 台机器的展示实体'
+      orphans-cleared: '[巡检] 实体比应有多了 {0} 个，已自动清掉 {1} 个孤儿'
+      rebuilds: '[巡检] 本周期内有 {0} 次整机重建，留意是不是区块反复加载/卸载'
+      summary: '[巡检] 机器 {0} 台（{1} 台在加载区）· 实体 实际 {2} / 应有 {3} · 累计 建{4} 拆{5} 重建{6} · 对局中 {7} · 在线 {8} · 堆 {9}/{10} MB'
+    build-stamp: 载入的 jar：{0} · {1} B · sha256 {2}…（改过 jar 就必须重载插件，否则会出现找不到类）
+    build-stamp-failed: 读取自身 jar 指纹失败（不影响运行）：{0}
+    config-warning: '[配置] {0}'
+    economy-connected: 经济接入：{0}
+    invalid-symbols: 符号表不可用（有效图案不足 2 个），插件停用。检查 config.yml 的 symbols 段。
+    machine-start-schedule-failed: 机器启动排期失败，改由区块加载时自愈：{0}
+    missing-economy: 没有找到 Vault 经济服务（例如 EssentialsX），插件停用。
+    pending:
+      applied: '[数据] 已应用待替换的 {0}（{1} 字节）'
+      failed: '[数据] 应用 {0} 失败，继续用原文件：{1}'
+    play:
+      charge-failed: '&c扣款失败，请稍后再试。'
+      charge-warning: '[扣款失败] {0} 注额 {1} @ {2}'
+      invalid-config: '&c机器配置有问题，暂时不能玩。'
+      no-permission: '&c你没有使用赌场机器的权限。'
+      refund-failed: '&c开局出了点问题，注额退回失败，请联系管理员。'
+      refunded: '&c开局出了点问题，注额 &f{0} &c金币已经退回。'
+      start-failed: '[开局失败] {0} @{1} 注额 {2}'
+      too-far: '&c离机器太远了，走到机器旁边再玩。'
+      unloaded-world: '&c这台机器所在的世界没加载，先用不了。'
+    players:
+      invalid-uuid: players.yml 里有非法 UUID：{0}
+      large-table: 玩家人数偏好表已有 {0} 条（bets/lanes/colors），建议清理 players.yml 里长期不上线的条目
+      save-failed: 保存 players.yml 失败：{0}
+    shop:
+      serialization-failed: '[商店] 物品序列化自检失败：上架的自定义物品可能存不住，先别上架'
+      serialization-ok: '[商店] 物品序列化自检通过，自定义物品可以正常存取'
+      warning: '[商店] {0}'
+    stale-displays-cleared: 清掉 {0} 个上次遗留的展示实体
+    summary:
+      derby: 鸭子赛跑 · 回收率 {0}%（冠军 {1}% / 亚军 {2}%）
+      machines: 赌场机器就绪：{0} 台 · 注额档位 {1} · 默认 {2}
+      odds-mismatch: 赔率自检不一致：解析式 {0} vs 枚举 {1} —— 判定逻辑有 bug，先别开放。
+      points-disabled: 积分已关闭 · 已有 {0} 人 / 共 {1} 分 · 兑换商品 {2} 种
+      points-enabled: 积分已开启（消费 {0} 金币 = 1 积分）· 已有 {1} 人 / 共 {2} 分 · 兑换商品 {3} 种
+      ranking-disabled: 豪客榜已关闭 · 有记录 {0} 台 / {1} 人
+      ranking-enabled: 豪客榜已开启（机器面板内，前 {0} 名）· 有记录 {1} 台 / {2} 人
+      symbols: 符号表 {0} 项 · 理论回收率 {1}% · 中奖率 {2}%（三连 {3}%）· 平均中奖 {4}x
+      wheel: 命运之轮 · 回收率 {0}% · 空转 {1}% · 有回报 {2}% · 赚到 {3}%（盘面倍率原样，除数 {4}）
+  ranking:
+    file-header: MineVegas Casino · 每台机器的累计投入榜（金币，插件自动维护，别手改）
+    invalid-file: ranking.yml 内容异常（按空榜启动）：{0}
+    loaded: 排行榜已载入：{0} 台机器 / {1} 条投注记录
+    read-failed: 读取 ranking.yml 失败（按空榜启动）：{0}
+    save-failed: 保存 ranking.yml 失败：{0}
+    uuid-migrated: 榜上 {0} 位玩家已统一到正版 UUID（旧离线模式的记录并入）
+  scheduler:
+    failed: '[赌场] 排期失败：{0}'
+    folia-fallback: '[赌场] Folia 调度器初始化失败，退回 Bukkit 调度器：{0}'
+    player-delayed-failed: '[赌场] 玩家延时调度失败：{0}'
+    player-failed: '[赌场] 玩家线程调度失败：{0}'
+    timer-threw: '[赌场] 定时任务异常'
+shop:
+  defaults:
+    diamond:
+      lore: '&8挖得到，只是不必挖'
+      name: '&b钻石 × 8'
+    footer: '&7积分来自机器消费，花得越多攒得越快'
+    golden_apple:
+      lore: '&8一次续命，一次翻盘'
+      name: '&6附魔金苹果 × 2'
+    legacy-footer: '&7机器上每消费 10 金币得 1 积分，六类机器都算'
+    name_tag:
+      lore: '&8给想留下名字的东西留个名字'
+      name: '&f命名牌 × 4'
+    nether_star:
+      lore: '&8凋灵掉的那一颗，这里也能换'
+      name: '&e下界之星'
+    netherite:
+      lore: '&8烧不化，也打不烂'
+      name: '&8下界合金锭'
+    title: '&8积分兑换'
+  file-header: '积分兑换商店
+
+    游戏内用 /slot 积分 编辑；手动改完文件用 /slot 管理 重载。
+
+    cost 为积分价格；item 为序列化自定义物品；icon/amount 控制预览。
+
+    name/lore 可覆盖展示；give/give-amount 为实际发货物品。
+
+    commands 以控制台身份运行，{0} 为玩家名。只给可信的运维人员发货命令编辑权限。
+
+    界面只显示前 21 个商品。'
+  self-test: §e自检
+  warning:
+    cost: items.{0}.cost 要在 1..100000000 之间，已跳过。
+    icon: items.{0} 没有可用的图标（请检查 icon/give），已跳过。
+    item-empty: items.{0}.item 是空的，已跳过。
+    item-read: items.{0}.item 读不出来（{1}），已跳过。
+    items: shop.yml 里没有 items 段，兑换界面会是空的。
+    limit: shop.yml 有 {0} 个商品，界面只显示前 21 个。
+    missing: 找不到 shop.yml，兑换界面会是空的。
+    no-reward: items.{0} 没有可用的物品或发货命令，已跳过。
+    read: shop.yml 读不出来（{0}），兑换界面会是空的。
+    release: 没能释放默认 shop.yml：{0}
+    rewrite: '[商店] shop.yml 读取时有 {0} 条警告，保存后不再保留被跳过的条目。'
+    save: '[商店] 写 shop.yml 失败，本次改动只在内存里（重启会丢）。'
+    section: items.{0} 不是一段配置，已跳过。
+symbols:
+  amethyst: '&d&l紫晶'
+  dew: '&3&l月露'
+  diamond: '&b&l钻石'
+  emerald: '&a&l翡翠'
+  fate: '&5&l命轮'
+  gold: '&6&l鎏金'
+  star: '&f&l星辉'
+wheel:
+  table:
+    multiplier: '{0}x'
+    no_multiplier: '-'
+diagnostics:
+  player-notification-failed: 无法向玩家发送对局完成提示。
+  ledger-read-failed: 读取流水文件 {0} 失败。

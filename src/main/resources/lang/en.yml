@@ -1,0 +1,1011 @@
+blackjack:
+  table:
+    result:
+      loss: Loss
+      natural: Blackjack
+      push: Push
+      win: Win
+    total:
+      bust: '&cBust {0}'
+      hard: '&f{0}'
+      soft: '&b{0} &7(soft)'
+command:
+  admin:
+    config-unavailable: '&cConfiguration unavailable. Check the console, fix config.yml, then run /slot 管理 重载.'
+    create-failed: '&cCreation failed. Check the console log before retrying.'
+    create-usage: '&eUsage: &7/slot 管理 创建 <name> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]'
+    created: '&aCreated {0} &aat {1} {2},{3},{4}.'
+    footprint: '&7Footprint: &f{0}×{1} &7blocks. Right-click the anchor to open the menu.'
+    invalid-name: '&cUse up to 24 letters, digits, underscores, hyphens, or Chinese characters.'
+    machine-duplicate: '&cA machine named &e{0} &calready exists.'
+    machine-type: '&cValid machine types: &e老虎机&c, &e财富轮盘&c, &e鸭子赛跑&c, &e弹珠机&c, &e轮盘赌桌&c, &e二十一点&c, &e扑克桌&c.'
+    occupied: '&cMachine &e{0} &calready occupies this location. Remove it with &7/slot 管理 删除 {0}&c.'
+    remove-usage: '&eUsage: &7/slot 管理 删除 <name>'
+    removed: '&aMachine &e{0} &awas removed.'
+    solid: '&cA solid block occupies ({0},{1},{2}). Step back and try again.'
+  bet:
+    invalid: '&cThe bet must be a whole number.'
+    success: '&aBet set to &e{0} &acoins.'
+    tiers: '&cChoose one of these bet amounts: {0}.'
+    usage: '&eUsage: &7/slot 下注 <coins>'
+  debug:
+    cancel-help: ' &7/slot 管理 调试 取消 <player> &8· Remove a player’s override'
+    cancel-usage: '&eUsage: &7/slot 管理 调试 取消 <player>'
+    cancelled: '&aRemoved the debug override for &f{0}&a.'
+    clear-help: ' &7/slot 管理 调试 清空 &8· Clear all overrides'
+    cleared: '&aCleared all {0} debug overrides.'
+    created: '&aNext-round override for &f{0} &aat &e{1}&a: &f{2}&a.'
+    existing-machines: ' &7Existing machines: {0}'
+    limit: ' &8Applies to one round. Use or reload removes the override.'
+    log: '[Debug] {0} → {1} @{2} ({3}), outcome={4}'
+    none: ' &7No debug overrides are active.'
+    not-active: '&7{0} has no active debug override.'
+    one-round: '&7Applies to one round and is consumed on use; reloading clears all overrides.'
+    targets: ' &8  最高: highest payout · 跟注: match the bet · number: select an outcome'
+    title: '&8&m──────&r &6&lCasino Debug &8&m──────'
+    usage: ' &e/slot 管理 调试 <player> <machine> [最高|跟注|number]'
+  denied:
+    admin: '&cYou do not have casino admin permission.'
+    create-console: '&cOnly players can create machines; the command needs your position and facing.'
+    edit-console: '&cOpen the shop editor in game.'
+    players-only: '&cOnly players can use this command.'
+    points-console: '&cUse this command in game. To check another player, use &e/slot 积分 查询 <player>&c.'
+    points-look: '&cOnly administrators can check someone else’s points.'
+    points-write: '&cOnly administrators can change points.'
+    shop-edit: '&cOnly administrators can edit the shop.'
+    stats-console: '&cThe console has no personal ledger. Use &f/slot 总账 <player>&c.'
+    stats-global: '&cOnly administrators can view server-wide totals.'
+    stats-global-help: '&cOnly administrators can view server-wide totals. Use &f/slot 总账 我的 &cfor your own ledger.'
+    stats-other: '&cOnly administrators can view another player’s ledger.'
+    use: '&cYou do not have permission to use the casino.'
+  errors:
+    machine-not-found: '&cNo machine is named &e{0}&c.'
+    player-not-found: '&cPlayer &e{0} &cwas not found in server records.'
+    player-not-found-short: '&cPlayer &e{0} &cwas not found.'
+  help:
+    admin: ' &8Administration:'
+    admin-create: '  &7/slot 管理 创建 <name> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]'
+    admin-debug: '  &7/slot 管理 调试 [列表] &8— List debug overrides and usage.'
+    admin-delete: '  &7/slot 管理 删除 <name> &8— Delete a machine.'
+    admin-doctor: '  &7/slot 管理 体检 &8— View TPS, memory, and entities by world.'
+    admin-entities: '  &7/slot 管理 实体 [清理] &8— Inspect entities, with optional cleanup.'
+    admin-list: '  &7/slot 管理 列表 &8— List machines, totals, and measured returns.'
+    admin-odds: '  &7/slot 管理 赔率 &8— View payouts and probabilities.'
+    admin-player-stats: '  &7/slot 总账 <player> &8— View another player’s ledger.'
+    admin-points-edit: '  &7/slot 积分 编辑 &8— List custom items and edit prices or descriptions.'
+    admin-points-query: '  &7/slot 积分 查询 <player> &8— Check a player’s points and spending.'
+    admin-points-write: '  &7/slot 积分 发放|扣除|设置 <player> <amount> &8— Give, take, or set points.'
+    admin-reload: '  &7/slot 管理 重载 &8— Reload config.yml, shop.yml, and language files.'
+    bet: ' &e/slot 下注 <coins> &7— Set your bet.'
+    my-stats: ' &e/slot 总账 我的 &7— View your casino ledger.'
+    points: ' &e/slot 积分 [我的] &7— View your points and open the shop.'
+    rate: ' &e/slot 回报率 &7— View returns for all seven game types.'
+    right-click: ' &eRight-click a machine &7to open its menu, set a bet, view payouts, or play.'
+    spin: ' &eChoose Spin Once &7to close the menu and watch the result.'
+    stats: ' &e/slot 总账 [今日] &7— View stakes, payouts, and net totals.'
+  points:
+    granted: '&aGranted &e{1} &apoints to &f{0}&a. New balance: &e{2}&a.'
+    invalid-amount: '&cThe amount must be a whole number.'
+    lookup: '&f{0} &7has &e{1} &7points &8| &7Spent &f{2} &8| &7Redeemed &f{3}'
+    modify-usage: '&eUsage: &7/slot 积分 发放|扣除|设置 <player> <amount>'
+    negative-amount: '&cThe amount cannot be negative.'
+    query-usage: '&eUsage: &7/slot 积分 查询 <player>'
+    self: '&7Your points: &e{0}&7. Lifetime spending: &f{1} &7coins.'
+    set: '&aChanged &f{0}&a’s points from &e{1} &ato &e{2}&a.'
+    taken: '&aRemoved &e{1} &apoints from &f{0}&a. New balance: &e{2}&a.'
+  report:
+    doctor:
+      folia-skip: ' &8(Folia does not provide server-wide entity counts; section skipped.)'
+      leaking-machine: '&c{0}&8 found &f{1}&8/&f{2}'
+      low-tps: ' &cLow TPS: the server is lagging. Share a screenshot of this report to help diagnose tick issues.'
+      nearby: ' &7Within 64 blocks of {0} &8: &fDisplays {1} &8/ &fInteractions {2}'
+      nearby-skip: ' &7Within 64 blocks of {0} &8: &7Cannot read across regions; skipped'
+      normal-tps: ' &aTPS is normal: the server is not lagging. Frame drops come from client-side rendering load (entity count, model polygons, or shaders).'
+      plugin: ' &7Plugin &fMachines {0} · Entities &f{1}/{2}{3} &8| &7Active games &f{4} &8| &7Lifetime: spawned {5}, despawned {6}, rebuilt {7}'
+      server: ' &7TPS &f{0} {1} {2} &8| &7Memory &f{3}/{4} MB &8| &7Online &f{5}'
+      spanning: ' &7Machines spanning chunks &8: {0} &8(They may rebuild repeatedly when chunks load separately.)'
+      spanning-machine: '&e{0}&8 ({1} chunks)'
+      tagged: ' &7Total tagged entities &f{0}{1}'
+      tagged-leaks: ' &8| &7Leaking: {0}'
+      tagged-normal: ' &a| No machines have excess entities'
+      title: '&8&m────────&r &6&lServer health check &8&m────────'
+      world: ' &7{0} &8: &fDisplays {1} &8/ &fInteractions {2} &8/ &fLiving {3} &8/ &fDropped items {4} &8/ &fOther {5}'
+    entities:
+      cleanup-done: '&aRemoved &f{0} &aextra entities{1}.'
+      cleanup-hint: '&eExtra entities found. Run &7/slot 管理 实体 清理 &eto remove them.'
+      cleanup-log: '[Entities] {0} manually removed {1} extra entities and restored {2} machines'
+      cleanup-repaired: ' and restored missing parts on &f{0} &amachines'
+      empty: '&7There are no slot machines yet.'
+      extra: ' &c{0} extra'
+      match: ' &aCounts match'
+      normal: ' &aOK'
+      row: ' &e{0} &8| &7Expected &f{1} &8Found &f{2}{3}'
+      title: '&8&m────────&r &6&lEntity health check &8&m────────'
+      total: ' &8Total &7Expected &f{0} &8Found &f{1}{2}'
+      unloaded: ' &e{0} &8| &7Expected &f{1} &8Found &7- &8Chunk not loaded; skipped'
+    flow:
+      amounts: ' &7Wagered &f{0} &8· &7Won back &f{1} &8· &7{2} rounds'
+      break-even: '&7Break-even'
+      empty: ' &7No bets recorded.'
+      extremes: ' &8Best single-round win &a+{0} &8· &8Worst single-round loss &c-{1}'
+      legacy-rounds: ' &8For &7{0} early rounds&8, only wagers were recorded (payouts are understated).'
+      loss: '&cLoss'
+      net: ' &7Net {0} &8({1}&8)'
+      not-started: ' &8Ledger tracking was just enabled. Records will appear after the next round.'
+      profit: '&aProfit'
+      since: ' &8Statistics since &7{0}'
+      started: ' &8Ledger records begin on &7{0}'
+      title: '&8&m───────&r &6&l{0} &8&m───────'
+    list:
+      empty: '&7There are no slot machines yet. Run &e/slot 管理 创建 <name> &7to create one.'
+      odds: ' &8Theoretical RTP {0}% · Hit rate {1}%'
+      row: ' &e{0} &8| &f{1} {2},{3},{4} &8| &f{5} plays &8| Wagered {6} Paid out {7} &8| Actual RTP {8}%'
+      title: '&8&m────────────&r &6&lMineVegas &8&m────────────'
+    odds:
+      columns: ' &8Symbol  Weight  Per reel    Pair (payout)        Triple (payout)'
+      mismatch: ' &c⚠ Enumerated and analytical RTP differ: {0} vs {1}'
+      row: ' {0} &8| &f{1} &8| &f{2}% &8| &f{3}% &7(x{4}) &8| &f{5}% &7(x{6})'
+      summary: ' &7Theoretical RTP &e{0}% &8| &7Hit rate &e{1}% &8| &7Three of a kind &e{2}%'
+      title: '&8&m────────────&r &6&lSlot machine odds &8&m────────────'
+    rate:
+      row: ' &e#{0} &f{1} &8· &7Wagered &f{2} &8· &7Paid out &f{3} &8· {4}{5} &8({6} rounds)'
+      server: ' &8Server-wide &7Wagered &f{0} &8· &7Paid out &f{1} &8· {2}{3}'
+      title: '&8&m───────&r &6&lMachine RTP rankings &8Payouts ÷ wagers &8&m───────'
+      unplayed: ' &8#- &7{0} &8· &7No plays yet'
+    reload:
+      done: '&aReloaded: {0} symbols, theoretical RTP &e{1}%&a, hit rate &e{2}%&a.'
+      invalid: '&cThe configuration is invalid and the plugin is unavailable. Check the console log.'
+    total:
+      all-time: ' &8───── All time ─────'
+      amounts: ' &7Total wagered &f{0} &8· &7Total paid out &f{1}'
+      by-machine: ' &8───── By machine type (all time) ─────'
+      empty: ' &7No bets have been placed yet.'
+      legacy-marker: ' &8*'
+      legacy-rounds: ' &8For &7{0} early rounds&8, only wagers were recorded (payouts for machines marked &7*&8 are understated).'
+      machine: ' &8· &7{0} &8Wagered &f{1} &8Paid out &f{2} &8Net {3} &8({4} rounds){5}'
+      net: ' &7House net {0} &8· &7RTP &e{1} &8· &7{2} rounds'
+      title: '&8&m───────&r &6&lMineVegas Casino · Ledger &8&m───────'
+      today: ' &8Today &7Wagered &f{0} &8· &7Paid out &f{1} &8· &7Net {2} &8· &7{3} rounds'
+      today-empty: ' &8Today &7No bets recorded yet'
+  stats:
+    cooldown: '&7A report was just requested. Please wait a moment.'
+    log-flow: '[Ledger] Could not calculate player totals: {0}'
+    log-total: '[Ledger] Could not calculate totals: {0}'
+    personal: My casino ledger
+    player: Casino ledger for {0}
+    today: Today’s ledger
+    schedule-failed: Could not schedule ledger response; the player or plugin may be shutting down.
+config:
+  warning:
+    default-tier: bet.default={0} is not a configured tier; using {1}.
+    invalid-material: '{0}={1} is not a valid material name.'
+    missing-symbols: config.yml is missing the symbols section; the plugin cannot run games.
+    points-rate: Invalid points.per={0}; reset to 10 coins per point.
+    symbol-face: symbols.{0}.face={1} is outside 0..7; using {2}.
+    symbol-material: Unrecognized material in symbols.{0}; skipping the symbol.
+    symbol-payout: symbols.{0} has a negative or non-finite payout; treating the invalid value as zero.
+    symbol-section: symbols.{0} is not a section; skipping it.
+    symbol-total-weight: Total symbol weight exceeds {0}; the plugin cannot run slot games.
+    symbol-weight: symbols.{0} has a nonpositive weight; skipping the symbol.
+    tier-not-positive: 'Ignoring nonpositive bet tier: {0}.'
+    tiers-empty: No usable bet tiers; using [10, 50, 100, 500, 1000].
+    tiers-gui-limit: There are {0} bet tiers; the menu shows the first 8. Use /slot 下注 for the rest.
+    too-few-symbols: At least 2 valid symbols are required; found {0}.
+    wheel-divisor-invalid: Invalid wheel.divisor={0}; reset to 4 to match the wheel markings.
+    wheel-divisor-mismatch: wheel.divisor={0} differs from 4; a sector marked 5 actually pays {1}x.
+debug:
+  error:
+    number_range: The number must be between {0} and {1}
+    number_target: Enter max or a number from {0} to {1}
+    roulette_target: For roulette, enter max, hit, red (1), black (2), or green (3)
+    slot_target: For slots, enter max, a symbol number (1–{0}), or a symbol name
+    unsupported: This machine does not support forced outcomes
+  label:
+    blackjack: Natural blackjack &8(2.0x)
+    derby_follow: The lane you bet on wins &8({0}x)
+    derby_lane: Lane {0} wins
+    plinko: Pocket {0} &8({1}x)
+    roulette_color: Lands on {0} &8({1}x)
+    roulette_follow: Lands on the color you bet on
+    slot: Triple · {0} &8({1}x)
+    wheel: Segment {0} &8({1})
+game:
+  blackjack:
+    broadcast: '&8[&6&lBlackjack&8] &r&e{0} &fhit &6blackjack &fat &6{1} &fand won &6{2} &fcoins!'
+    deal: '&6&lDeal'
+    deal-bet: '&7Bet &e{0} &7coins to start a hand'
+    deal-rule: '&8Dealer stands on 17 · Double down on your first two cards'
+    dealer-up-card: '&7Dealer upcard: {0}'
+    double: '&6&lDouble Down'
+    double-bet: '&7Double your bet to &e{0} &7coins'
+    double-charge-failed: '&cThe charge failed. Your bet was not doubled.'
+    double-disabled: '&8Double Down'
+    double-first-two: '&8You can only double down on your first two cards.'
+    double-funds: '&7You need enough coins to cover the extra bet.'
+    double-info: '&7Draw one card, then automatically stand.'
+    double-not-enough: '&cNot enough coins to double down.'
+    hand-bet: '&7Bet: &e{0} &7coins'
+    hand-cards: '&7Your cards: {0}'
+    hand-total: '&7Total: {0}'
+    hide-hand: '&7Hide Hand'
+    hide-reopen: '&7Your cards stay on the table. Right-click the machine to reopen this menu.'
+    hide-timeout: '&8You automatically stand after 60 seconds of inactivity.'
+    hit: '&a&lHit'
+    hit-info: '&7Draw another card.'
+    hit-warning: '&7Going over 21 means you bust.'
+    how-bet: '&7Choose a bet and click Deal, then hit or stand.'
+    how-blackjack: '&7Blackjack: &6{0}x &7your bet'
+    how-dealer: '&7The dealer stands on 17. Double down only on your first two cards.'
+    how-pay: '&7Regular win: &e{0}x &7your bet'
+    how-push: '&7Push: Your bet is returned.'
+    how-win: '&7Beat the dealer without going over 21.'
+    label-bust: '&6&lBlackjack &c&l▶ Bust'
+    label-dealer-hit: '&6&lBlackjack &e&l▶ Dealer draws'
+    label-dealing: '&6&lBlackjack &e&l▶ Dealing'
+    label-natural: '&6&lBlackjack &e&l▶ Natural 21'
+    label-result: '&6&lBlackjack {0}&l▶ {1}'
+    label-reveal: '&6&lBlackjack &e&l▶ Reveal'
+    label-turn: '&6&lBlackjack &e&l▶ Your turn'
+    loss: '&7You: &f{0} &7vs. dealer: &f{1} &7· {2}{3}&7. No payout.'
+    name: '&6&lBlackjack'
+    refund-failed: '&cThe machine is under maintenance. This hand was canceled, but the refund failed. Please contact an administrator.'
+    refund-log-failed: '[Blackjack interrupted] {0} @ {1}: Could not refund {2} coins; a manual refund is required'
+    refund-log-ok: '[Blackjack interrupted] {0} @ {1}: Refunded {2} coins'
+    refund-ok: '&eThe machine is under maintenance. This hand was canceled, and your bet of &f{0} &ecoins was refunded.'
+    score: '&7You: &f{0} &7vs. dealer: &f{1}'
+    stand: '&c&lStand'
+    stand-info: '&7End your turn and let the dealer play.'
+    stand-timeout: '&7Time ran out, so you automatically stood.'
+    stats: '&7Rounds: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
+    table-cards: '&7Cards on the Table'
+    table-info: '&7Cards stay visible on the table when you close this menu.'
+    time-click: '&7Click Hit or Stand to continue.'
+    time-left: '&f{0} &7seconds left'
+    title: '&8Blackjack · {0}'
+    turn-title: '&8Your Hand · {0}'
+    your-hand: '&6&lYour Hand'
+  common:
+    animation-failed: '[Casino] Animation failed on {0}; handling as an interruption (refund and unlock)'
+    back: '&eBack'
+    balance: '&7Your coins: &f{0}'
+    bet-amount: '&7Bet: &e{0} &7coins'
+    bet-button: '{0}{1} &7coins'
+    bet-select: '&7Click to bet &f{0} &7coins'
+    bet-selected: '&a▶ Current bet'
+    close: '&cClose'
+    current-bet: '&7Current bet: &e{0}'
+    how-to: '&e&lHow to Play'
+    max-payout: '&7Maximum payout: &e{0} &7coins'
+    observed-rtp: '&7Observed RTP: &f{0}'
+    refund-failed: '&cThe machine is under maintenance. This spin was canceled, but the refund failed. Please contact an administrator.'
+    refund-ok: '&eThe machine is under maintenance. This spin was canceled, and your bet of &f{0} &ecoins was refunded.'
+    refund-skipped: '[Interrupted] {0} @ {1}: Already settled; skipping refund'
+    result-payout: '&f+{0} &fcoins'
+    spin-stats: '&7Spins: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
+  derby:
+    first-line: '{0} &e· First place'
+    first-result: '&6&lYour Duck Won!'
+    how-first: '&7Four ducks race. The first across the finish line wins.'
+    how-first-payout: '&7First place: &e{0}% &7of your bet'
+    how-lanes: '&7The four dyes below mark the lanes. Pick one to bet on.'
+    how-second: '&8The second duck across the finish line is the runner-up.'
+    how-second-payout: '&7Second place: &b{0}% &7of your bet'
+    label-racing: '&6&lDuck Racing &e&l▶ Race in progress'
+    lane-black: '&7Lane 4 · Black Duck'
+    lane-first-payout: '&7First place pays &e{0} &7coins'
+    lane-red: '&cLane 2 · Red Duck'
+    lane-second-payout: '&7Second place returns &b{0} &7coins'
+    lane-select: '&7Click to bet on this lane.'
+    lane-selected: '&a✔ You are betting on this lane.'
+    lane-white: '&fLane 3 · White Duck'
+    lane-yellow: '&eLane 1 · Yellow Duck'
+    loss-result: '&8&lNo Win'
+    name: '&6&lDuck Racing'
+    refund-failed: '&cThe machine is under maintenance. This race was canceled, but the refund failed. Please contact an administrator.'
+    refund-log-failed: '[Duck Racing interrupted] {0} @ {1}: Could not refund {2} coins; a manual refund is required'
+    refund-log-ok: '[Duck Racing interrupted] {0} @ {1}: Refunded {2} coins'
+    refund-ok: '&eThe machine is under maintenance. This race was canceled, and your bet of &f{0} &ecoins was refunded.'
+    second-line: '{0} &7· Second place'
+    second-result: '&b&lSecond Place &7· Partial Payout'
+    selected-lane: '&7Selected lane: {0}'
+    start: '&6&lStart Race'
+    start-info: '&8Click to start. The winner is determined before the race begins.'
+    start-lane: '&7Bet on {0}'
+    stats: '&7Races: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
+    title: '&8Duck Racing · {0}'
+    winner-result: '&7Winner: {0}'
+  plinko:
+    broadcast: '&8[&6&lPlinko&8] &r&e{0} &flanded in the &6{2}x &fpocket at &6{1} &fand won &6{3} &fcoins!'
+    drop: '&6&lDrop Ball'
+    drop-info: '&8Click to drop the ball. The landing pocket is determined before release.'
+    high-result: '&e&l{0}x'
+    how-drop: '&7Click Drop Ball to release a ball from the top.'
+    how-pay: '&7The pocket it lands in determines the payout.'
+    how-pegs: '&7The ball bounces through eight rows of pegs before landing in a pocket.'
+    how-pocket-card: '&7The card on the left lists all nine pocket multipliers, from left to right.'
+    jackpot-result: '&6&lJackpot'
+    label-dropping: '&6&lPlinko &e&l▶ Ball dropping'
+    name: '&6&lPlinko'
+    normal-result: '&f{0}x'
+    pocket-result: '&ePocket &6{0} &e· &b{1}x'
+    pocket-row: '&8· &7Pocket {0} &e{1}x &8· &7Hit chance: {2} &8· &7Bet &f{3} &7→ Pays &f{4}'
+    pockets: '&e&lPayout by Pocket'
+    pockets-info: '&7Nine pockets, from left to right:'
+    refund-failed: '&cThe machine is under maintenance. This drop was canceled, but the refund failed. Please contact an administrator.'
+    refund-log-failed: '[Plinko interrupted] {0} @ {1}: Could not refund {2} coins; a manual refund is required'
+    refund-log-ok: '[Plinko interrupted] {0} @ {1}: Refunded {2} coins'
+    refund-ok: '&eThe machine is under maintenance. This drop was canceled, and your bet of &f{0} &ecoins was refunded.'
+    stats: '&7Drops: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
+    title: '&8Plinko · {0}'
+  rank:
+    back-panel: '&7Return to the machine panel'
+    empty-first: '&8Be the first to play and take the top spot.'
+    entry-count: '&7Ranked players: &f{0}'
+    entry-name: '&6&lHigh Rollers'
+    entry-open: '&e▶ View the full leaderboard'
+    entry-top: '&7Top &f{0} &7by total coins wagered'
+    name: '&6&l{0} · High Rollers'
+    preview-row: '{0}{1} &f{2} &8· {0}{3}'
+    rounds: '&7Rounds settled: &f{0}'
+    row-machine: '&8{0} · {1}'
+    row-name: '{0}#{1} &f{2}'
+    row-share: '&7Share of the machine wagers: &f{0}'
+    rule: '&8Only settled bets on this machine count. Refunded bets are excluded.'
+    title: '&8High Rollers · {0}'
+    total-paid: '&7Total paid out: &f{0} &7coins'
+    total-wagered: '&7Total wagered: &e{0} &7coins'
+  roulette:
+    broadcast: '&8[&6&lRoulette&8] &r&e{0} &fhit {2}{3} &fat &6{1} &fand won &6{5} &fcoins (&6{4}x&f)!'
+    color-odds: '&7{0} of 37 pockets · Hit chance: &f{1}'
+    color-payout: '&7A winning bet pays &e{0} &7coins'
+    color-select: '&7Click to bet on this color.'
+    color-selected: '&a✔ You are betting on this color.'
+    how-bet: '&7Pick a color, then click Spin.'
+    how-colors: '&7There are 18 red and 18 black pockets. Only 0 is green.'
+    how-pocket: '&7The winning color is the color of the pocket where the ball lands.'
+    how-red-black-pay: '&7Red or black pays &e{0}x &7your bet'
+    how-zero-pay: '&7Single zero pays &e{0}x &7your bet'
+    label-spinning: '&6&lRoulette &e&l▶ Spinning'
+    landed: '&eLanded on {0}{1} &7({2})'
+    loss: '&eLanded on {0}{1} &7({2}). You bet on &f{3}&7, so there is no payout.'
+    loss-pocket: '&7Landed on {0}{1} &7#{2}'
+    loss-result: '&8&lNo Win'
+    name: '&6&lRoulette'
+    refund-log-failed: '[Roulette interrupted] {0} @ {1}: Could not refund {2} coins; a manual refund is required'
+    refund-log-ok: '[Roulette interrupted] {0} @ {1}: Refunded {2} coins'
+    selected-color: '&7Selected color: {0}{1}'
+    spin: '&6&lSpin'
+    spin-color: '&7Bet on {0}{1}'
+    spin-info: '&8Click to spin. The landing pocket is determined before the spin begins.'
+    stats: '&7Spins: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
+    title: '&8Roulette · {0}'
+    win-result: '&e&l{0} &f{1}'
+  slot:
+    back-panel: '&7Return to the control panel'
+    bet-max-payout: '&8Top multiplier: {0}x → {1} coins'
+    broadcast: '&8[&6&lMineVegas&8] &r&e{0} &fhit {2}&r &fat &6{1} &fand won &6{4} &fcoins (&6{3}x&f)!'
+    busy: '&c&lSpinning'
+    busy-bet: '&8You can leave this menu open and change your bet.'
+    busy-wait: '&7Wait for this spin to finish before playing again.'
+    label-spinning: '&6&lMineVegas &e&l▶ Spinning'
+    ledger-payout-failed: '{0} x{1} · Payout failed'
+    ledger-result: '{0} x{1}'
+    loss-info: '&7No payout this spin.'
+    loss-result: '&8&lNo Win'
+    name: '&6&lMineVegas'
+    pair-result: '&e&lPair Match'
+    payout-failed-log: '[Payout failed] {0} was owed {1} coins (machine: {2}, bet: {3}, multiplier: {4}x); a manual payout is required'
+    paytable: '&e&lPaytable'
+    paytable-bet: '&7Current bet: &f{0} coins'
+    paytable-hit: '&7Hit rate: &e{0} &7(triples: {1})'
+    paytable-info: '&7View the odds and payouts for each symbol.'
+    paytable-name: '&6&lMineVegas · Paytable'
+    paytable-rtp: '&7Theoretical RTP: &e{0}'
+    paytable-rule: '&8Matching the first two reels wins. Match all three for the triple payout.'
+    paytable-summary: '&8Match the first two reels for a pair, or all three for a triple (the higher payout).'
+    paytable-title: '&8Paytable · {0}'
+    refund-log-failed: '[Slots interrupted] {0} @ {1}: Could not refund {2} coins; a manual refund is required'
+    refund-log-ok: '[Slots interrupted] {0} @ {1}: Refunded {2} coins'
+    spin: '&6&lSpin Once &7({0} coins)'
+    spin-close: '&7Click to spin. This menu closes automatically.'
+    spin-screen: '&7Watch the reels spin; the result appears on the machine.'
+    symbol-pair: '&7Pair chance: &f{0} &8→ Pays &e{1}x'
+    symbol-payout: '&8Bet {0}: Pair &f{1} &8/ Triple &f{2}'
+    symbol-reel: '&7Single-reel chance: &f{0}'
+    symbol-triple: '&7Triple chance: &f{0} &8→ Pays &e{1}x'
+    symbol-weight: '&7Weight: &f{0}'
+    title: '&8Slot Machine · {0}'
+    triple-result: '&6&lTriple Match'
+    win-result: '&f{0}  &r&f+&6{1} &fcoins'
+  wheel:
+    back: '&aBack'
+    blank-info: '&7This segment has no payout.'
+    blank-result: '&8&lBlank'
+    broadcast: '&8[&6&lWheel of Fortune&8] &r&e{0} &fspun &6{2} &fat &6{1} &fand won &6{3} &fcoins!'
+    jackpot-result: '&6&lJackpot'
+    label-spinning: '&6&lWheel of Fortune &e&l▶ Spinning'
+    multiplier-result: '&e&l{0}'
+    name: '&6&lWheel of Fortune'
+    odds: '&e&lPaytable'
+    odds-hit: '&7Chance of a payout: &f{0}'
+    odds-info: '&7View the multipliers and odds for all 16 segments.'
+    odds-profit: '&7Chance of a profit: &f{0}'
+    odds-rtp: '&7Return to player: &f{0}'
+    odds-rule: '&8The segment where the pointer stops determines the payout.'
+    odds-segments: '&6&l16 Segment Multipliers'
+    odds-title: '&8Wheel of Fortune · Paytable'
+    refund-log-failed: '[Wheel of Fortune interrupted] {0} @ {1}: Could not refund {2} coins; a manual refund is required'
+    refund-log-ok: '[Wheel of Fortune interrupted] {0} @ {1}: Refunded {2} coins'
+    segment: '&eSegment {0}'
+    segment-chance: '&7Chance: &f{0}'
+    segment-multiplier: '&7Multiplier: &e{0}'
+    segment-payout: '&7Bet &f{0} &7to win &e{1} &7coins'
+    segment-result: '&eSegment &6{0} &e· &b{1}'
+    segment-weight: '&7Weight: &f{0} &8/ 100'
+    spin: '&6&lSpin'
+    spin-bet: '&7Bet &e{0} &7coins for one spin'
+    spin-info: '&8Click to spin. The result is determined before the spin begins.'
+    title: '&8Wheel of Fortune · {0}'
+hardening:
+  chat:
+    action_error: '[Shop editor] Error processing chat input.'
+    cancelled: '&7Cancelled.'
+    empty: '&cYour input was empty. Click the button again.'
+    expired: '&cThis request expired. Click the button again.'
+    failed: '&cAn error occurred while applying the change. Check the console.'
+    prompt: '&8Type in chat within two minutes. Enter &fcancel &8to stop.'
+    schedule_error: '[Shop editor] Could not schedule chat input handling.'
+  editor:
+    added: '&aListed &f{0}&a for {1} points. Open it to change the price.'
+    amount: '&eReward amount: &f×{0}'
+    amount_hint: '&7Left-click to change the amount (1–{0}).'
+    amount_updated: '&aReward amount: &f×{0}&a.'
+    ask_amount: '&eEnter the reward amount as a whole number from 1 to {0}:'
+    ask_command: '&eEnter a console command without the leading slash. {0} becomes the player name:'
+    ask_cost: '&eThe current price is &f{0}&e points. Enter the new whole-number price:'
+    ask_lore: '&eEnter a line to add, or &f- &eto clear the description:'
+    ask_name: '&eEnter a display name. You may use & color codes. Enter &f- &eto use the item name:'
+    back: '&eBack to list'
+    bad_command: '&cThe command is empty or contains control characters. Nothing changed.'
+    bad_integer: '&cEnter a whole number. Nothing changed.'
+    bad_range: '&cEnter a value from 1 to {0}.'
+    change_cost: '&7Left-click to change the price.'
+    changed: '&eThe shop or product changed. Reopen it and try again.'
+    close: '&cClose'
+    command_added: '&aCommand added: &f{0}'
+    command_count: '&eReward commands &7({0})'
+    command_more: '&8… and {0} more'
+    commands_cleared: '&aReward commands cleared.'
+    commands_denied: '&cYou do not have permission to edit console reward commands.'
+    commands_empty: '&7No reward commands.'
+    commands_full: '&cA product may have up to 10 commands.'
+    commands_hint: '&7Left-click to add a command; right-click to clear.'
+    cost: '&7Price: &e{0} &7points'
+    cost_updated: '&aPrice updated to &e{0} &apoints.'
+    count: '&7Current products: &f{0} &7/ &f21'
+    custom: '&7Source: &acustom item'
+    delete_confirm: '&c&lConfirm deletion'
+    delete_hint: '&7Click to request confirmation.'
+    delete_notice: '&eClick the red slot within five seconds to delete.'
+    delete_title: '&cDelete this product'
+    deleted: '&cDeleted &f{0}&c.'
+    denied: '&cOnly administrators may edit the shop.'
+    empty_hint: '&7Click with an item in your cursor or main hand to list it.'
+    empty_title: '&aEmpty slot &8#{0}'
+    folia: '&cIn-game shop editing is unavailable on Folia.'
+    full: '&cThe shop already holds {0} products. Remove one first.'
+    help_add: '&7Click an empty slot with an item in your cursor or main hand.'
+    help_edit: '&7Click a product to change its price, name, amount, or description.'
+    help_title: '&eHow to list products'
+    id: '&8ID: {0}'
+    item_preview: '&8Product appearance'
+    item_title: '&8Edit product · {0}'
+    list_title: '&8Edit points shop'
+    lore_full: '&cDescriptions may have up to 12 lines. Enter &f- &cto clear.'
+    lore_hint: '&7Left-click to add a line. Enter &f- &7to clear.'
+    lore_title: '&eDescription &7({0} lines)'
+    lore_updated: '&aDescription updated. Lines: {0}.'
+    move_down: '&eMove later'
+    move_up: '&eMove earlier'
+    moved: '&aProduct order updated.'
+    name_current: '&7Current: &f{0}'
+    name_default: Use the item name
+    name_hint: '&7Left-click to edit. Enter &f- &7to use the item name.'
+    name_title: '&eDisplay name'
+    name_updated: '&aDisplay name updated.'
+    preview_hint: '&7View the shop with your own balance.'
+    preview_title: '&eOpen player shop'
+    product_edit: '&eLeft-click to edit'
+    product_swap: '&eRight-click with an item on the cursor to replace it'
+    reload_hint: '&7Reload the file and discard unsaved edits.'
+    reload_title: '&eReload shop.yml'
+    reloaded: '&aReloaded shop.yml. Products: {0}.'
+    save_failed: '&cThe change could not be written to disk. Check the console.'
+    source_missing: '&cPut the item in your cursor or main hand first.'
+    swap_hint: '&7Click with the new item in your cursor or main hand.'
+    swap_title: '&eReplace reward item'
+    swapped: '&aUpdated &f{0}&a: &f{1} ×{2}&a.'
+    vanilla: '&7Source: &f{0} ×{1}'
+  listeners:
+    dealing: '&7Cards are being dealt. Please wait.'
+    denied: '&cYou do not have permission to use casino games.'
+    distance: '&7Move closer to the machine before using it.'
+    not_turn: '&7It is not your turn yet. You can look at your cards.'
+    occupied: '&eThis table is occupied. Wait until the round ends.'
+    result_pending: '&7Cards are being dealt or revealed. Wait for the result.'
+    round_occupied: '&eA multiplayer round is in progress. Wait until it ends.'
+    round_over: '&7This round has settled. Wait for the table to reset.'
+  points:
+    bad_records: Skipped {0} unreadable records in points.yml.
+    file_format: 'Format: `points|name|lifetime coins spent|lifetime points redeemed`'
+    file_header: MineVegas Casino · Player points (managed by the plugin; do not edit)
+    ledger_give: Admin granted points
+    ledger_set: Admin set points
+    ledger_take: Admin removed points
+    mkdir_failed: 'Could not create the points data directory: {0}'
+    save_failed: 'Could not save points.yml: {0}'
+  shop:
+    balance: '&6&lMy points &f{0}'
+    balance_amount: '&7Current points: &e{0}'
+    buy: '&aLeft-click to redeem'
+    changed: '&eThis offer has changed. Review the updated shop and try again.'
+    denied: '&cYou do not have permission to use the points shop.'
+    dispatched: '&eReward commands submitted for &f{0} &7({1} points). Command delivery is not verified.'
+    eligible: '&7Casino games count; refunded rounds do not.'
+    folia_commands: '&cCommand-based rewards are unavailable on Folia. No points were deducted.'
+    help: '&eHow to earn points'
+    insufficient: '&cThis costs &e{0} &cpoints; you have &e{1}&c.'
+    ledger_redeem: Redeemed {0}
+    ledger_refund: 'Refund for failed redemption: {0}'
+    log_command: '[Redemption] Command #{2} was not handled for player {0}, product {1}.'
+    log_drop: '[Redemption] Could not verify a dropped item for player {0}, product {1}.'
+    log_refund_short: '[Redemption] Refund for player {0}, product {1}: restored {2} of {3} points.'
+    log_uncertain: '[Redemption] Delivery could not be verified for player {0}, product {1}.'
+    manual_review: '&eDelivery could not finish or be verified. Contact an administrator; no automatic refund was issued.'
+    missing: '&cYou need &f{0} &cmore points.'
+    price: '&7Price: &e{0} &7points'
+    rate: '&7Spend &f{0} &7coins to earn &f1 &7point.'
+    redeemed: '&7Total redeemed: &f{0} &7points'
+    refund_short: '&cRedemption failed. &e{0} &cpoints were refunded; contact an administrator about the remainder.'
+    refunded: '&cRedemption failed. &e{0} &cpoints were refunded.'
+    spent: '&7Total spent: &f{0} &7coins'
+    success: '&aRedeemed &f{0} &7for &e{1} &7points. Remaining: &e{2}&7.'
+    unavailable: '&cThis redemption is unavailable. No points were deducted.'
+language:
+  read-error: 'Could not load {0}; using bundled messages: {1}'
+  unsupported: Unsupported language '{0}'; using {1}.
+machine:
+  kind:
+    blackjack: Blackjack
+    derby: Duck Derby
+    plinko: Plinko
+    poker: Poker Table
+    roulette: Roulette Table
+    slot: Slot Machine
+    wheel: Wheel of Fortune
+  label: '&6&lMineVegas &7&oRight-click to play'
+  label-blackjack: '&6&lBlackjack &7&oRight-click to sit'
+  label-derby: '&6&lDuck Derby &7&oRight-click to bet'
+  label-plinko: '&6&lPlinko &7&oRight-click to drop a ball'
+  label-poker: '&6&lTexas Hold''em &7&oRight-click to sit'
+  label-roulette: '&6&lRoulette &7&oRight-click to bet'
+  label-wheel: '&6&lWheel of Fortune &7&oRight-click to play'
+messages:
+  busy: '&eYour previous spin has not settled yet.'
+  lose: '&7No payout this time.'
+  no-money: '&cNot enough coins. This spin costs &e{bet} &ccoins.'
+  pair: '&eTwo of a kind · {name}'
+  prefix: '&8[&6&lMineVegas Casino&8] &r'
+  spinning: '&eThis machine is spinning. Please wait for the round to finish.'
+  triple: '&6&lThree of a kind · {name}'
+  win: '&a{line} &f{pay} &acoins'
+odds:
+  error:
+    length_mismatch: The weight and payout arrays must have the same length
+    negative_weight: Weights cannot be negative
+    no_symbols: The symbol list cannot be empty
+    zero_total_weight: The total weight must be greater than zero
+poker:
+  category:
+    flush: Flush
+    four_of_a_kind: Four of a Kind
+    full_house: Full House
+    high_card: High Card
+    pair: Pair
+    royal_flush: Royal Flush
+    straight: Straight
+    straight_flush: Straight Flush
+    three_of_a_kind: Three of a Kind
+    two_pair: Two Pair
+  gui:
+    auto_fold: '&7You automatically fold after 30 seconds without a decision.'
+    board: '&7Community cards: {0}'
+    cannot_afford: '&cNot enough coins. You can only fold.'
+    close: '&cClose'
+    current_hand: '&7Your best hand so far: &e{0}'
+    fold: '&c&lFold'
+    fold_hint: '&7Give up this hand.'
+    hand_heading: '&6&lYour Hand'
+    hand_title: '&8Your Hand · {0}'
+    hide: '&7Hide Menu'
+    hole_cards: '&7Your hole cards: {0}'
+    pay_table: '&7Pay Table'
+    reopen: '&7Your cards stay on the table. Right-click it to reopen the menu.'
+    time_limit: '&7Time limit: &f30 &7seconds'
+    timeout_hint: '&8Running out of time counts as folding.'
+  label:
+    dealing: '&6&lTexas Hold’em &e&l▶ Dealing'
+  lobby:
+    ante: '&7Ante: &e{0} &7coins &8· &7Free to sit'
+    ante_locked: '&8Players are seated. The ante is locked.'
+    charge_ante: '&7When dealt, each player posts an ante of &e{0}'
+    deal: '&a&lDeal'
+    deal_disabled: '&8&lDeal'
+    heading: '&6&lTexas Hold’em &8· &7Multiplayer'
+    host_sets_ante: '&8The host sets the ante.'
+    machine_totals: '&8Machine totals: {0} rounds &8· &7Wagered {1} &8· &7Paid {2}'
+    message:
+      ante_locked: '&ePlayers are already seated, so the ante is locked.'
+      busy: '&eThe table is still playing a hand.'
+      deal_failed: '&cThe hand could not start. All antes were refunded.'
+      full: '&eThe table is full.'
+      host_sets_ante: '&eThe host sets the ante.'
+      invalid_config: '&cThis machine is misconfigured and cannot be played right now.'
+      left: '&7You left seat {0}.'
+      no_permission: '&cYou do not have permission to use casino machines.'
+      not_enough_players: '&eMultiplayer needs at least two players. To play alone, choose Play the Dealer Solo.'
+      only_host_deals: '&eOnly the host can deal.'
+      player_cannot_afford: '&e{0} cannot afford the {1}-coin ante. Ask them to leave their seat.'
+      player_no_permission: '&e{0} cannot use the casino. Ask them to leave their seat.'
+      player_pending: '&e{0} has another game that has not settled. Please wait.'
+      player_too_far: '&e{0} is away from the table. Ask them to come back.'
+      round_in_progress: '&eA hand is in progress at this table. Wait for it to end.'
+      seat_taken: '&eThat seat is taken. Choose another one.'
+      seated: '&aYou took seat {0} ({1}).'
+      you_cannot_afford: '&cYou cannot afford the ante of &f{0} &ccoins at this table.'
+      you_too_far: '&eYou are too far from {0}. Return to the table before dealing.'
+    not_seated: '&7Seated: &f{0} &7/ &f3 &8· &7You have not taken a seat.'
+    only_host_deals: '&7Only the host ({0}) can deal.'
+    payout_example: '&7The winner can take &e{0}'
+    play_solo: '&6Play the Dealer Solo'
+    players_needed: '&7More players needed: &f{0}'
+    points: '&7Your points: &e{0} &8· &7Earn &f1 &7per &f{1} &7coins wagered &8(redeem with &f/slot points&8)'
+    pot_example: '&7With one call per player, the pot is &e{0}'
+    ready: '&7Enough players are seated. Select Deal to start.'
+    rules:
+      call: '&8· &7Calling costs one more ante. Folding ends your hand.'
+      heading: '&e&lHow to Play Multiplayer'
+      hole_cards: '&8· &7Each player gets two hole cards visible only to them.'
+      rake: '&7Winners receive &e80% &7of the pot. The house keeps the rest.'
+      seat: '&8· &7Select a seat to join. &fTaking a seat is free.'
+      showdown: '&8· &7At showdown, the best hand wins the pot.'
+      start: '&8· &7With at least two players, the host selects Deal. &8(The ante is charged then.)'
+      turn: '&8· &7Three community cards are revealed. On your turn, call or fold.'
+    seat:
+      left: Left
+      middle: Middle
+      right: Right
+    seat_card:
+      empty: '&7Seat available'
+      heading: Seat {0} &8· &7{1}
+      host: '&6★ Host. Only they can deal.'
+      leave: '&7Click again to leave the seat'
+      location: '&8Table seat: {0}'
+      select: '&e▶ Click to take this seat'
+      waiting: '&7Seated and waiting for the deal'
+      yours: '&a▶ This is your seat'
+    seat_map:
+      heading: '&7Seat Map'
+      left: '&7Left &8· &fSeat 1'
+      middle: '&7Middle &8· &fSeat 2'
+      right: '&7Right &8· &fSeat 3'
+    seated: '&7Seated: &f{0} &7/ &f3 &8· &7Your seat: &f{2} ({1})'
+    sit_first: '&7Take a seat before dealing.'
+    solo_no_wait: '&7Play against the dealer without waiting for others.'
+    solo_rules: '&7See the rules and pay table in the next menu.'
+    title: '&8Texas Hold’em &8· &f{0}'
+  message:
+    maintenance_refund_failed: '&cThe machine is under maintenance. The hand was canceled, but the refund failed. Contact an administrator.'
+    maintenance_refunded: '&eThe machine is under maintenance. The hand was canceled, and your wager of &f{0} &ecoins was refunded.'
+    timeout: '&7Time ran out. You folded automatically.'
+  pay_table:
+    bonus_heading: '&7Hand bonuses (as multiples of the ante):'
+    bonus_line: '&7· {0} &e{1}:1'
+    example: '&8With an ante of {0}, a royal flush pays a bonus of {1} coins.'
+    no_bonus: '&7· Straight or lower: &8None'
+    not_qualified: '&7Dealer does not qualify: all wagers returned, plus the hand bonus.'
+    push: '&7Push: all wagers returned.'
+    win: '&7Win: profit of &e2× the ante &7plus the hand bonus.'
+  points_suffix: ' &8· &7+{0} points'
+  result:
+    dealer_not_qualified: Dealer Does Not Qualify
+    fold: Fold
+    loss: Loss
+    push: Push
+    win: Win
+  round:
+    ante_failed: '&cThe &f{0} &ccoin ante could not be charged. The hand was canceled.'
+    broadcast: '&8[&6&lPoker&8] &r&e{0} &fwon &6{3} &fcoins at &6{1} &fwith &6{2}&f!'
+    called: '&aYou called for &f{0} &acoins. The pot now holds &f{1} &acoins.'
+    cannot_call: '&cNot enough coins to call. You can only fold.'
+    folded: '&7You folded. The &f{0} &7coins you wagered stay in the pot.'
+    gui:
+      action_hint: '&7Select Call or Fold to continue.'
+      already_paid: '&7You have already wagered: &f{0}'
+      call: '&a&lCall'
+      call_cost: '&7Wager &e{0} &7more coins to stay in the hand.'
+      call_disabled: '&8Call'
+      fold_disabled: '&8Fold'
+      fold_loss: '&7The &e{0} &7coins you already wagered stay in the pot.'
+      folded: '&8Folded'
+      in_hand: '&7In hand'
+      not_your_turn: '&8Not your turn yet'
+      pot: '&7Pot: &e{0} &7coins'
+      pot_after_call: '&7Pot after calling: &e{0} &7coins'
+      seat_status: '&7Seat {0}: &f{1} &8· {2}'
+      seat_status_paid: '&7Seat {0}: &f{1} &8· {2} &8· Wagered &7{3}'
+      table_heading: '&7Table Status'
+      total_after_call: '&7Total wager after calling: &e{0}'
+      winner_pays: '&7The winner can take: &e{0}'
+      you: '&aYou'
+    label:
+      collecting: '&6&lTexas Hold’em &e&l▶ Settling the Pot'
+      disconnected: '&6&lTexas Hold’em &7&l▶ {0} disconnected'
+      no_winner: None
+      showdown: '&6&lTexas Hold’em &e&l▶ Showdown'
+      turn_river: '&6&lTexas Hold’em &e&l▶ Turn · River'
+      waiting: '&6&lTexas Hold’em &e&l▶ Waiting for {0}'
+      winner: '&6&lTexas Hold’em &e&l▶ {0} won &f{1}'
+    log:
+      all_offline: '[Multiplayer Poker] All players at {0} went offline; aborting and issuing refunds'
+      exception: '[Casino] Multiplayer poker failed at {0}; aborting, refunding, and unlocking the table'
+      refund: '[Multiplayer Poker Canceled] Refunded {2} coins to {0} at {1}'
+      refund_failed: '[Multiplayer Poker Canceled] Failed to refund {2} coins to {0} at {1}; manual payment required'
+    not_in_hand: '&eYou are not in this hand.'
+    note:
+      fold: 'Multiplayer: Folded'
+      loss: 'Multiplayer: {0} lost to {1}'
+      split: 'Multiplayer: {0} won (split pot)'
+      win: 'Multiplayer: {0} won'
+    started: '&6&lTexas Hold’em &7has started. Ante: &f{0}&7; players: &f{1}&7. You are in seat {2} ({3}).'
+    summary:
+      fold: '&7You folded, leaving &f{0} &7coins in the pot. &8(Pot: {1} / Paid: {2})'
+      loss: '&7Your &f{0} &7did not win. &8(Pot: {1} / Paid: {2})'
+      win: '&7Your &f{0} &7won &f{1} &8(Pot: {2} / Paid: {3})'
+    title:
+      pot: '&7Pot: {0} &8· &7Paid: {1}{2}{3}'
+      split_suffix: ' &8· &7Split among {0} players'
+      won: '&6&lWon &f{0}'
+    waiting: '&7Waiting for &f{0} &7to decide.'
+    winner_pot: '&8({0} won; pot: {1} coins)'
+  solo:
+    action_hint: '&7Select Raise or Fold to continue.'
+    actual_rtp: '&7Actual return: &f{0}'
+    ante: '&7Current ante: &e{0}'
+    ante_paid: '&7Ante: &e{0} &7coins (paid)'
+    balance: '&7Your balance: &f{0}'
+    broadcast: '&8[&6&lPoker&8] &r&e{0} &fwon &6{3} &fcoins at &6{1} &fwith &6{2}&f!'
+    deal: '&6&lSit and Deal'
+    decide_after_deal: '&8Decide whether to raise after seeing your cards.'
+    fold_loss: '&7You lose only the &e{0} &7coins already posted as the ante.'
+    heading: '&6&lTexas Hold’em'
+    label:
+      folded: '&6&lTexas Hold’em &7&l▶ Folded'
+      result: '&6&lTexas Hold’em {0}&l▶ {1}'
+      reveal: '&6&lTexas Hold’em &e&l▶ Revealing the Last Two Cards'
+      showdown: '&6&lTexas Hold’em &e&l▶ Showdown'
+      your_turn: '&6&lTexas Hold’em &e&l▶ Your Turn'
+    log:
+      exception: '[Casino] Poker animation failed at {0}; aborting, refunding, and unlocking the table'
+      refund: '[Poker Canceled] Refunded {2} coins to {0} at {1}'
+      refund_failed: '[Poker Canceled] Failed to refund {2} coins to {0} at {1}; manual payment required'
+    machine_totals: '&7Machine totals: &f{0} &7rounds / wagered &f{1} &7/ paid &f{2}'
+    menu_title: '&8Texas Hold’em · {0}'
+    message:
+      cannot_raise: '&cNot enough coins to raise. You can only fold.'
+      folded: '&7You folded. The dealer keeps the &f{0} &7coin ante.'
+      hand_comparison: '&7You: &f{0} &7vs. dealer: &f{1}'
+      no_payout: '{0} &7· {1}{2}&7, no payout.'
+      raise_failed: '&cThe charge failed. Your raise did not go through.'
+    note:
+      bonus: '{0} vs. {1}: {2}, bonus ×{3}'
+      fold: '{0} folded'
+      outcome: '{0} vs. {1}: {2}'
+    pay_ante: '&7Post an ante of &e{0} &7coins.'
+    points: '&7Your points: &e{0}'
+    raise: '&a&lRaise'
+    raise_cost: '&7Raise: wager &e{0} &7more coins.'
+    raise_disabled: '&8Raise'
+    raise_profit: '&7Win &e{0} &7coins in profit, plus the hand bonus.'
+    raise_refund: '&7If the dealer does not qualify, all wagers are returned.'
+    raise_reveal: '&7Wager &e{0} &7more coins to reveal all five community cards.'
+    raise_total: '&7Total wager after raising: &e{0}'
+    rules:
+      best_hand: '&7Make the best five-card hand using your hole cards and the board.'
+      cards: '&7You and the dealer get two hole cards each. The board has five community cards.'
+      decision: '&7Look at your cards, then raise or fold.'
+      heading: '&e&lHow to Play'
+      qualify: '&7The dealer needs at least a pair of fours to qualify.'
+      stake: '&7Folding forfeits the ante. Raising costs twice the ante.'
+    title:
+      fold: '&8&lFolded'
+      fold_ante: '&7Ante: &f{0} &7coins{1}'
+      payout: '&f+{0} coins · &7{1}{2}'
+    total_after_raise: '&7Total stake after raising: &e{0}'
+race:
+  plan:
+    invalid_lane: 'Invalid lane: {0}'
+rank:
+  no-data: '&8Nobody has placed a bet here yet'
+roulette:
+  table:
+    color:
+      black: Black
+      green: Green
+      green_zero: Green · 0
+      red: Red
+service:
+  ledger:
+    close-failed: 'Could not close the ledger file: {0}'
+    console-only: Could not create ledger directory {0}; this run will log transactions to the console only.
+    console-warning: '[ledger] {0}'
+    create-dir-failed: Could not create directory {0}.
+    disabled: Transaction logging is disabled (ledger.enabled=false in config.yml).
+    flush-failed: 'Could not flush the ledger: {0}'
+    open-failed: 'Could not open ledger file {0}: {1}'
+    write-failed: 'Could not write ledger entry ({0}): {1}'
+    writing: Writing the ledger to {0} (one CSV per day, {1}-day retention).
+    writing-purged: 'Writing the ledger to {0} (one CSV per day, {1}-day retention). Expired files removed: {2}.'
+  machines:
+    additional-entities-cleared: Removed {0} additional entities after the spawn failure.
+    cleared-chunk-flag: Cleared the legacy persistent force-load flag on chunk {0},{1}; plugin chunk tickets are used instead.
+    create-failed: Could not create machine {0}; rolled back the changes.
+    data-dir-failed: Could not create data directory {0}.
+    folia-cleanup-skipped: 'Skipped Folia cleanup for machine {0}: {1}'
+    loaded: 'Loaded casino machines: {0}.'
+    missing-file: No machines.yml found. Use /slot admin create <name> to create the first machine.
+    missing-world: 'Skipping machine {0}: its world field is missing.'
+    nearby-entities-cleared: Removed {1} leftover entities near machine {0}.
+    parts:
+      body: body {0}/{1}
+      empty: all slots are empty
+      hitbox: hitbox
+      lever: lever
+      lights: light cover
+      moving: moving parts {0}/{1}
+      reel: reel {0}
+      separator: ', '
+      title: title
+    rebuild: '[Rebuild] Machine {0} is missing {1} parts ({2}); rebuilding its display.'
+    repair-failed: Could not repair machine {0}.
+    save-failed: 'Could not save machines.yml: {0}'
+    shutdown-cleanup-failed: 'Could not remove display entities on shutdown (Folia cross-thread access): {0}'
+    shutdown-orphans-cleared: Removed {0} untracked entities on shutdown.
+    spawn-batches: Spawning display entities over {0} ticks ({1} machines total, 2 per tick) to avoid a startup hitch.
+    spawn-complete: 'Display spawning complete: {0} machines / {1} entities.'
+    spawn-rolled-back: Entity spawning failed partway through for machine {0}; the partial display was removed.
+    unloaded-world: 'Skipping machine {0}: world {1} is not loaded.'
+    purge-failed: Could not remove stray entities for machine {0}; cleanup continues for other machines.
+    audit-failed: Could not inspect machine {0}; its live entity count remains unknown.
+    tag-count-failed: Could not count tagged entities for machine {0}; this machine is omitted from the snapshot.
+    shutdown-orphans-purge-failed: Could not remove untracked machine entities on shutdown.
+    label-update-failed: Could not update machine label entity {0}; a later update may retry.
+  plugin:
+    audit:
+      displays-restored: '[Audit] Restored displays for {0} machines.'
+      orphans-cleared: '[Audit] Found {0} more entities than expected; removed {1} orphaned entities.'
+      rebuilds: '[Audit] Full machine rebuilds this cycle: {0}. Check whether chunks are repeatedly loading and unloading.'
+      summary: '[Audit] Machines: {0} ({1} in loaded chunks) · Entities: {2}/{3} expected · Total: {4} spawned, {5} removed, {6} rebuilt · Active games: {7} · Players online: {8} · Heap: {9}/{10} MB'
+    build-stamp: 'Loaded JAR: {0} · {1} B · SHA-256 {2}… (reload the plugin after changing the JAR to avoid missing-class errors)'
+    build-stamp-failed: 'Could not read the plugin JAR fingerprint (the plugin can still run): {0}'
+    config-warning: '[Config] {0}'
+    economy-connected: 'Connected to economy provider: {0}'
+    invalid-symbols: The symbol table has fewer than two valid symbols. Disabling the plugin. Check the symbols section in config.yml.
+    machine-start-schedule-failed: 'Could not schedule machine startup. Machines will be repaired when their chunks load: {0}'
+    missing-economy: No Vault economy provider was found (for example, EssentialsX). Disabling the plugin.
+    pending:
+      applied: '[Data] Applied pending replacement for {0} ({1} bytes).'
+      failed: '[Data] Could not apply the pending replacement for {0}; continuing with the original file: {1}'
+    play:
+      charge-failed: '&cCould not charge your bet. Try again later.'
+      charge-warning: '[Charge failed] {0} bet {1} at {2}.'
+      invalid-config: '&cThe machine configuration has a problem. You cannot play right now.'
+      no-permission: '&cYou do not have permission to use casino machines.'
+      refund-failed: '&cThe game could not start and your bet could not be refunded. Please contact an administrator.'
+      refunded: '&cThe game could not start. Your bet of &f{0} &ccoins was refunded.'
+      start-failed: '[Game start failed] {0} at {1}; bet: {2}.'
+      too-far: '&cYou are too far away. Move closer to the machine to play.'
+      unloaded-world: '&cThis machine is unavailable because its world is not loaded.'
+    players:
+      invalid-uuid: 'Invalid UUID in players.yml: {0}'
+      large-table: There are {0} player preference entries (bets/lanes/colors). Consider removing long-inactive players from players.yml.
+      save-failed: 'Could not save players.yml: {0}'
+    shop:
+      serialization-failed: '[Shop] Item serialization self-test failed. Do not list custom items yet; they may not be saved correctly.'
+      serialization-ok: '[Shop] Item serialization self-test passed. Custom items can be saved and loaded.'
+      warning: '[Shop] {0}'
+    stale-displays-cleared: Removed {0} display entities left over from the previous run.
+    summary:
+      derby: 'Duck Race · RTP: {0}% (first place: {1}% / second place: {2}%)'
+      machines: 'Casino machines ready: {0} · Bet tiers: {1} · Default: {2}'
+      odds-mismatch: 'Odds self-test mismatch: formula {0} vs enumeration {1}. Keep the machines closed until the logic is fixed.'
+      points-disabled: 'Points disabled · {0} players / {1} total points · Redeemable items: {2}'
+      points-enabled: 'Points enabled ({0} coins spent = 1 point) · {1} players / {2} total points · Redeemable items: {3}'
+      ranking-disabled: 'High Roller Leaderboard disabled · Records: {0} machines / {1} players'
+      ranking-enabled: 'High Roller Leaderboard enabled (top {0} on machine panels) · Records: {1} machines / {2} players'
+      symbols: 'Symbols: {0} · Theoretical RTP: {1}% · Hit rate: {2}% ({3}% triples) · Average winning payout: {4}x'
+      wheel: 'Wheel of Fortune · RTP: {0}% · No payout: {1}% · Any payout: {2}% · Profit: {3}% (unchanged wheel multipliers; divisor {4})'
+  ranking:
+    file-header: MineVegas Casino · Total stakes by machine (coins; maintained by the plugin)
+    invalid-file: 'Invalid data in ranking.yml; starting with an empty leaderboard: {0}'
+    loaded: 'Loaded leaderboard: {0} machines / {1} bet records.'
+    read-failed: 'Could not read ranking.yml; starting with an empty leaderboard: {0}'
+    save-failed: 'Could not save ranking.yml: {0}'
+    uuid-migrated: Migrated {0} leaderboard players to their online-mode UUIDs and merged their old offline-mode records.
+  scheduler:
+    failed: '[Casino] Could not schedule a task: {0}'
+    folia-fallback: '[Casino] Could not initialize Folia schedulers; falling back to the Bukkit scheduler: {0}'
+    player-delayed-failed: '[Casino] Could not schedule a delayed player task: {0}'
+    player-failed: '[Casino] Could not schedule a task on the player thread: {0}'
+    timer-threw: '[Casino] Scheduled task failed.'
+shop:
+  defaults:
+    diamond:
+      lore: '&8No mining required'
+      name: '&bDiamond × 8'
+    footer: '&7Earn points by spending coins at casino machines'
+    golden_apple:
+      lore: '&8A second chance when it matters'
+      name: '&6Enchanted Golden Apple × 2'
+    legacy-footer: '&7Earn points by spending coins at casino machines'
+    name_tag:
+      lore: '&8Give something a name worth keeping'
+      name: '&fName Tag × 4'
+    nether_star:
+      lore: '&8A Wither drop, without the fight'
+      name: '&eNether Star'
+    netherite:
+      lore: '&8Forged to withstand fire'
+      name: '&8Netherite Ingot'
+    title: '&8Point Shop'
+  file-header: 'Casino point shop
+
+    Use /slot 积分 编辑 to edit in game, or /slot 管理 重载 after editing this file.
+
+    cost: points; item: serialized custom item; icon/amount: menu preview.
+
+    name/lore: optional display overrides; give/give-amount: item reward.
+
+    commands run as the console; {0} is the player name. Grant command editing only to trusted operators.
+
+    Only the first 21 products are visible.'
+  self-test: §eSelf-test
+  warning:
+    cost: items.{0}.cost must be between 1 and 100000000; skipping it.
+    icon: items.{0} has no usable icon (check icon/give); skipping it.
+    item-empty: items.{0}.item is empty; skipping it.
+    item-read: Could not read items.{0}.item ({1}); skipping it.
+    items: shop.yml has no items section; the point shop will be empty.
+    limit: shop.yml contains {0} products; only the first 21 are visible.
+    missing: shop.yml not found; the point shop will be empty.
+    no-reward: items.{0} has no usable item or delivery command; skipping it.
+    read: Could not read shop.yml ({0}); the point shop will be empty.
+    release: 'Could not extract the default shop.yml: {0}'
+    rewrite: '[Shop] Loading shop.yml produced {0} warnings; saving will discard skipped entries.'
+    save: '[Shop] Could not write shop.yml; in-memory changes will be lost after restart.'
+    section: items.{0} is not a configuration section; skipping it.
+symbols:
+  amethyst: '&d&lAmethyst'
+  dew: '&3&lMoon Dew'
+  diamond: '&b&lDiamond'
+  emerald: '&a&lEmerald'
+  fate: '&5&lFortune'
+  gold: '&6&lGold'
+  star: '&f&lStarlight'
+wheel:
+  table:
+    multiplier: '{0}x'
+    no_multiplier: '-'
+diagnostics:
+  player-notification-failed: Could not notify the player about a completed round.
+  ledger-read-failed: Could not read ledger file {0}.

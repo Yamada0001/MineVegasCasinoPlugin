@@ -27,6 +27,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -37,6 +38,8 @@ import java.util.regex.Pattern;
  */
 public final class CompareCore {
     private static final String PKG = "com.minevegascasino.plugin.";
+    private static Map<String,String> packageLayout = Map.of();
+    private static Map<String,String> legacyNames = Map.of();
     private static final long[] SEEDS = {0, 1, -1, 42, 113, 20260617,
             Long.MIN_VALUE, Long.MAX_VALUE, 0x123456789abcdefL, -7046029254386353131L};
     private static final String[] CORE = {"Odds", "BlackjackTable", "PokerTable", "PlinkoPlan",
@@ -58,10 +61,15 @@ public final class CompareCore {
         int exit = 0;
         Locale.setDefault(Locale.ROOT);
         try {
+            if (args.length == 1 && (args[0].equals("--help") || args[0].equals("-h"))) {
+                usage();
+                return;
+            }
             if (args.length != 3) {
-                System.err.println("Usage: java -cp <verification/classes> CompareCore <original.jar> <reconstructed.jar> <dependency-classpath-file>");
+                usage();
                 System.exit(2);
             }
+            loadPackageLayout();
             Path a = requireFile(args[0]);
             Path b = requireFile(args[1]);
             Path cp = requireFile(args[2]);
@@ -146,8 +154,8 @@ public final class CompareCore {
             try { probe.run(s); }
             catch (InvocationTargetException t) {
                 Throwable cause = t.getCause();
-                if (!cause.getClass().getName().equals(exception)) throw cause;
-                return List.of(cause.getClass().getName(), String.valueOf(cause.getMessage()));
+                if (!legacyName(cause.getClass().getName()).equals(exception)) throw cause;
+                return List.of(legacyName(cause.getClass().getName()), String.valueOf(cause.getMessage()));
             }
             throw new AssertionError("Expected " + exception + " but returned normally");
         });
@@ -455,7 +463,8 @@ public final class CompareCore {
         if(value instanceof Double d) return "double:"+Long.toHexString(Double.doubleToLongBits(d));
         if(value instanceof Float f) return "float:"+Integer.toHexString(Float.floatToIntBits(f));
         if(value instanceof Number || value instanceof Character) return value.getClass().getName()+":"+value;
-        if(value instanceof Enum<?> e) return e.getDeclaringClass().getName()+":"+e.name();
+        if(value instanceof Enum<?> e) return legacyName(e.getDeclaringClass().getName())+":"+e.name();
+        if(value instanceof Class<?> cls) return "class:"+legacyName(cls.getName());
         if(value instanceof Random) return "<Random internals excluded>";
         if(visiting.put(value,Boolean.TRUE)!=null) return "<cycle>";
         try {
@@ -478,7 +487,7 @@ public final class CompareCore {
             if(!cls.getName().startsWith(PKG)) throw new IllegalStateException("Unsupported result type: "+cls.getName());
             if(cls.getSimpleName().equals("Rng")) return "<plugin Rng internals excluded>";
             Map<String,Object> out=new TreeMap<>();
-            out.put("$type",cls.getName());
+            out.put("$type",legacyName(cls.getName()));
             if(cls.isRecord()) {
                 for(RecordComponent component:cls.getRecordComponents()) {
                     Method method=component.getAccessor(); method.setAccessible(true);
@@ -489,7 +498,7 @@ public final class CompareCore {
                     if(Modifier.isStatic(f.getModifiers()) || f.isSynthetic() || Random.class.isAssignableFrom(f.getType())
                             || f.getType().getSimpleName().equals("Rng")) continue;
                     f.setAccessible(true);
-                    out.put(c.getName()+"#"+f.getName(),normalize(f.get(value),visiting));
+                    out.put(legacyName(c.getName())+"#"+f.getName(),normalize(f.get(value),visiting));
                 }
             }
             return out;
@@ -529,7 +538,55 @@ public final class CompareCore {
 
     private static String describe(Throwable t) {
         while(t instanceof InvocationTargetException && t.getCause()!=null) t=t.getCause();
-        return t.getClass().getName()+": "+t.getMessage();
+        return legacyName(t.getClass().getName())+": "+t.getMessage();
+    }
+
+    private static void usage() {
+        System.out.println("Usage: java [-Dcomparecore.packageLayout=<file>] -cp <verification/classes> CompareCore <original.jar> <reconstructed.jar> <dependency-classpath-file>");
+        System.out.println("Package layout defaults to verification/package_layout.json (or beside the classes directory).");
+        System.out.println("Each side tries the mapped package first, then the historical root package; missing classes still fail.");
+        System.out.println("Only reflected class identities are normalized; unrelated behavior and string values are not ignored.");
+    }
+
+    private static void loadPackageLayout() throws Exception {
+        String override=System.getProperty("comparecore.packageLayout");
+        Path path=Path.of(override==null ? "verification/package_layout.json":override);
+        if(override==null && !Files.isRegularFile(path)) {
+            Path classes=Path.of(CompareCore.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            Path parent=classes.toAbsolutePath().normalize().getParent();
+            if(parent!=null) path=parent.resolve("package_layout.json");
+        }
+        String json=Files.readString(path,StandardCharsets.UTF_8);
+        if(json.startsWith("\uFEFF")) json=json.substring(1);
+        json=json.strip();
+        if(!json.startsWith("{") || !json.endsWith("}")) throw new IOException("Invalid package layout: "+path);
+        String body=json.substring(1,json.length()-1).strip();
+        Pattern entry=Pattern.compile("\\s*\"([A-Za-z_][A-Za-z0-9_]*)\"\\s*:\\s*\"([A-Za-z0-9_.]*)\"\\s*");
+        Map<String,String> layout=new LinkedHashMap<>(), names=new LinkedHashMap<>();
+        for(String pair:body.split(",",-1)) {
+            Matcher match=entry.matcher(pair);
+            if(!match.matches()) throw new IOException("Invalid package-layout entry: "+pair);
+            String stem=match.group(1), pkg=match.group(2);
+            if(!pkg.isEmpty() && !pkg.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*"))
+                throw new IOException("Invalid relative package for "+stem+": "+pkg);
+            if(stem.equals("MineVegasCasinoPlugin") && !pkg.isEmpty())
+                throw new IOException("MineVegasCasinoPlugin must remain in the root plugin package");
+            if(layout.putIfAbsent(stem,pkg)!=null) throw new IOException("Duplicate package-layout class: "+stem);
+            if(!pkg.isEmpty()) names.put(PKG+pkg+"."+stem,PKG+stem);
+        }
+        packageLayout=Map.copyOf(layout);
+        legacyNames=Map.copyOf(names);
+        System.out.println("Package layout: "+path.toAbsolutePath().normalize()+"; mapped classes="+layout.size());
+    }
+
+    private static String legacyName(String name) {
+        if(name.startsWith("[")) {
+            int component=name.indexOf('L');
+            return component<0 ? name:name.substring(0,component+1)+legacyName(name.substring(component+1,name.length()-1))+";";
+        }
+        int nested=name.indexOf('$');
+        String outer=nested<0 ? name:name.substring(0,nested);
+        return legacyNames.getOrDefault(outer,outer)+(nested<0 ? "":name.substring(nested));
     }
 
     private static Path requireFile(String value) throws IOException {
@@ -582,7 +639,22 @@ public final class CompareCore {
 
         Class<?> type(String name) throws ClassNotFoundException {
             Class<?> result=types.get(name);
-            if(result==null) {result=Class.forName(PKG+name,true,loader); types.put(name,result);}
+            if(result==null) {
+                int nested=name.indexOf('$');
+                String stem=nested<0 ? name:name.substring(0,nested);
+                String pkg=packageLayout.get(stem);
+                String mapped=pkg==null || pkg.isEmpty() ? PKG+name:PKG+pkg+"."+name;
+                try { result=Class.forName(mapped,true,loader); }
+                catch(ClassNotFoundException relocatedMissing) {
+                    if(mapped.equals(PKG+name)) throw relocatedMissing;
+                    try { result=Class.forName(PKG+name,true,loader); }
+                    catch(ClassNotFoundException legacyMissing) {
+                        legacyMissing.addSuppressed(relocatedMissing);
+                        throw legacyMissing;
+                    }
+                }
+                types.put(name,result);
+            }
             return result;
         }
 
@@ -640,7 +712,7 @@ public final class CompareCore {
 
     private static String signature(Object[] args) {
         StringBuilder out=new StringBuilder("(");
-        for(Object arg:args) out.append(arg==null ? "null":arg.getClass().getName()).append(';');
+        for(Object arg:args) out.append(arg==null ? "null":legacyName(arg.getClass().getName())).append(';');
         return out.append(')').toString();
     }
 

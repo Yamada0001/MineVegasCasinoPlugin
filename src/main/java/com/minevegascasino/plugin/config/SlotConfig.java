@@ -1,0 +1,236 @@
+package com.minevegascasino.plugin.config;
+
+import com.minevegascasino.plugin.games.slot.Odds;
+import com.minevegascasino.plugin.i18n.Lang;
+import com.minevegascasino.plugin.machine.Machine;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.logging.Logger;
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+
+public final class SlotConfig {
+   public String label;
+   public String labelWheel;
+   public String labelDerby;
+   public String labelPlinko;
+   public String labelRoulette;
+   public String labelBlackjack;
+   public String labelPoker;
+   public int wheelDivisor = 4;
+   public int derbyChampion = 270;
+   public int derbySecond = 30;
+   public List<Integer> tiers = new ArrayList<>(List.of(10, 50, 100, 500, 1000));
+   public int defaultBet = 50;
+   public double broadcastMin = 5.0;
+   public long broadcastMinPay = 0L;
+   public String prefix;
+   public String msgNoMoney;
+   public String msgSpinning;
+   public String msgBusy;
+   public String msgWin;
+   public String msgLose;
+   public String msgTriple;
+   public String msgPair;
+   public final List<SymbolDef> symbols = new ArrayList<>();
+   public Odds odds;
+   public final List<String> warnings = new ArrayList<>();
+   public boolean rankEnabled = true;
+   public int rankSize = 10;
+   public String rankNoData;
+   public boolean ledgerEnabled = true;
+   public int ledgerKeepDays = 60;
+   public float renderViewRange = 1.0F;
+   public boolean renderKeepLoaded = true;
+   public boolean statsPublic = false;
+   public boolean pointsEnabled = true;
+   public int pointsPer = 10;
+
+   public void load(FileConfiguration var1, Logger var2) {
+      this.odds = null;
+      this.warnings.clear();
+      this.symbols.clear();
+      this.label = Lang.legacy("machine.label", var1.getString("machine.label"), "");
+      this.labelWheel = Lang.legacy("machine.label-wheel", var1.getString("machine.label-wheel"), "");
+      this.labelDerby = Lang.legacy("machine.label-derby", var1.getString("machine.label-derby"), "");
+      this.labelPlinko = Lang.legacy("machine.label-plinko", var1.getString("machine.label-plinko"), "");
+      this.labelRoulette = Lang.legacy("machine.label-roulette", var1.getString("machine.label-roulette"), "");
+      this.labelBlackjack = Lang.legacy("machine.label-blackjack", var1.getString("machine.label-blackjack"), "");
+      this.labelPoker = Lang.legacy("machine.label-poker", var1.getString("machine.label-poker"), "");
+      this.wheelDivisor = var1.getInt("wheel.divisor", this.wheelDivisor);
+      if (this.wheelDivisor < 1) {
+         this.warnings.add(Lang.text("config.warning.wheel-divisor-invalid", this.wheelDivisor));
+         this.wheelDivisor = 4;
+      } else if (this.wheelDivisor != 4) {
+         this.warnings.add(Lang.text("config.warning.wheel-divisor-mismatch", this.wheelDivisor, String.format(java.util.Locale.ROOT, "%.2f", 20.0 / this.wheelDivisor)));
+      }
+
+      this.derbyChampion = Math.max(0, var1.getInt("derby.champion-percent", this.derbyChampion));
+      this.derbySecond = Math.max(0, var1.getInt("derby.second-percent", this.derbySecond));
+      LinkedHashSet<Integer> var3 = new LinkedHashSet<>();
+
+      for (int var5 : var1.getIntegerList("bet.tiers")) {
+         if (var5 > 0) {
+            var3.add(var5);
+         } else {
+            this.warnings.add(Lang.text("config.warning.tier-not-positive", var5));
+         }
+      }
+
+      if (var3.isEmpty()) {
+         this.warnings.add(Lang.text("config.warning.tiers-empty"));
+         var3.addAll(List.of(10, 50, 100, 500, 1000));
+      }
+
+      this.tiers = new ArrayList<>(var3);
+      if (this.tiers.size() > 8) {
+         this.warnings.add(Lang.text("config.warning.tiers-gui-limit", this.tiers.size()));
+      }
+
+      this.defaultBet = var1.getInt("bet.default", this.defaultBet);
+      if (!this.tiers.contains(this.defaultBet)) {
+         this.warnings.add(Lang.text("config.warning.default-tier", this.defaultBet, this.tiers.getFirst()));
+         this.defaultBet = this.tiers.getFirst();
+      }
+
+      this.broadcastMin = Math.max(0.0, var1.getDouble("broadcast.min-multiplier", this.broadcastMin));
+      this.broadcastMinPay = Math.max(0L, var1.getLong("broadcast.min-payout", this.broadcastMinPay));
+      this.rankEnabled = var1.getBoolean("rank.enabled", this.rankEnabled);
+      this.rankSize = Math.clamp(var1.getInt("rank.size", this.rankSize), 1, 20);
+      this.rankNoData = Lang.legacy("rank.no-data", var1.getString("rank.no-data"), "");
+      this.ledgerEnabled = var1.getBoolean("ledger.enabled", this.ledgerEnabled);
+      this.ledgerKeepDays = Math.max(0, var1.getInt("ledger.keep-days", this.ledgerKeepDays));
+      this.statsPublic = var1.getBoolean("stats.public", this.statsPublic);
+      this.renderViewRange = (float)var1.getDouble("render.view-range", this.renderViewRange);
+      this.renderKeepLoaded = var1.getBoolean("render.keep-loaded", this.renderKeepLoaded);
+      this.pointsEnabled = var1.getBoolean("points.enabled", this.pointsEnabled);
+      int var17 = var1.getInt("points.per", this.pointsPer);
+      if (var17 < 1) {
+         this.warnings.add(Lang.text("config.warning.points-rate", var17));
+         var17 = 10;
+      }
+
+      this.pointsPer = var17;
+      this.prefix = Lang.legacy("messages.prefix", var1.getString("msg.prefix"), "");
+      this.msgNoMoney = Lang.legacy("messages.no-money", var1.getString("msg.no-money"), "");
+      this.msgSpinning = Lang.legacy("messages.spinning", var1.getString("msg.spinning"), "");
+      this.msgBusy = Lang.legacy("messages.busy", var1.getString("msg.busy"), "");
+      this.msgWin = Lang.legacy("messages.win", var1.getString("msg.win"), "");
+      this.msgLose = Lang.legacy("messages.lose", var1.getString("msg.lose"), "");
+      this.msgTriple = Lang.legacy("messages.triple", var1.getString("msg.triple"), "");
+      this.msgPair = Lang.legacy("messages.pair", var1.getString("msg.pair"), "");
+      ConfigurationSection var18 = var1.getConfigurationSection("symbols");
+      if (var18 == null) {
+         this.warnings.add(Lang.text("config.warning.missing-symbols"));
+      } else {
+         for (String var7 : var18.getKeys(false)) {
+            ConfigurationSection var8 = var18.getConfigurationSection(var7);
+            if (var8 == null) {
+               this.warnings.add(Lang.text("config.warning.symbol-section", var7));
+            } else {
+               Material var9 = this.material(var8.getString("material"), null, "symbols." + var7 + ".material", var2);
+               if (var9 == null) {
+                  this.warnings.add(Lang.text("config.warning.symbol-material", var7));
+               } else {
+                  int var10 = var8.getInt("weight", 0);
+                  if (var10 <= 0) {
+                     this.warnings.add(Lang.text("config.warning.symbol-weight", var7));
+                  } else {
+                     double var11 = var8.getDouble("pair", 0.0);
+                     double var13 = var8.getDouble("triple", 0.0);
+                     if (!Double.isFinite(var11) || var11 < 0.0 || !Double.isFinite(var13) || var13 < 0.0) {
+                        this.warnings.add(Lang.text("config.warning.symbol-payout", var7));
+                        var11 = Double.isFinite(var11) ? Math.max(0.0, var11) : 0.0;
+                        var13 = Double.isFinite(var13) ? Math.max(0.0, var13) : 0.0;
+                     }
+
+                     String var15 = Lang.legacy("symbols." + var7, var8.getString("name"), var7);
+                     int var16 = var8.getInt("face", defaultFace(var7, this.symbols.size()));
+                     if (var16 < 0 || var16 >= 8) {
+                        this.warnings.add(Lang.text("config.warning.symbol-face", var7, var16, Math.floorMod(var16, 8)));
+                        var16 = Math.floorMod(var16, 8);
+                     }
+
+                     this.symbols.add(new SymbolDef(var7, var9, var15, var10, var11, var13, var16));
+                  }
+               }
+            }
+         }
+
+         if (this.symbols.size() < 2) {
+            this.warnings.add(Lang.text("config.warning.too-few-symbols", this.symbols.size()));
+         } else {
+            long totalWeight = this.symbols.stream().mapToLong(SymbolDef::weight).sum();
+            if (totalWeight > Integer.MAX_VALUE) {
+               this.warnings.add(Lang.text("config.warning.symbol-total-weight", Integer.MAX_VALUE));
+               return;
+            }
+            int[] var19 = new int[this.symbols.size()];
+            double[] var20 = new double[this.symbols.size()];
+            double[] var21 = new double[this.symbols.size()];
+
+            for (int var22 = 0; var22 < this.symbols.size(); var22++) {
+               SymbolDef var23 = this.symbols.get(var22);
+               var19[var22] = var23.weight();
+               var20[var22] = var23.pair();
+               var21[var22] = var23.triple();
+            }
+
+            this.odds = new Odds(var19, var20, var21);
+         }
+      }
+   }
+
+   private static int defaultFace(String var0, int var1) {
+      return switch (var0) {
+         case "amethyst" -> 4;
+         case "emerald" -> 7;
+         case "gold" -> 2;
+         case "diamond" -> 6;
+         case "star" -> 1;
+         case "dew" -> 3;
+         case "fate" -> 0;
+         default -> var1 % 8;
+      };
+   }
+
+   private static double clamp(double var0, double var2, double var4) {
+      return Double.isNaN(var0) ? var2 : Math.clamp(var0, var2, var4);
+   }
+
+   private Material material(String name, Material fallback, String path, Logger logger) {
+      if (name != null && !name.isBlank()) {
+         Material material = Material.matchMaterial(name.trim().toUpperCase(java.util.Locale.ROOT));
+         if (material != null && (material.isItem() || material.isBlock())) {
+            return material;
+         }
+         this.warnings.add(Lang.text("config.warning.invalid-material", path, name));
+      }
+      return fallback;
+   }
+
+   public String coloredLabel() {
+      return ChatColor.translateAlternateColorCodes('&', this.label);
+   }
+
+   public String labelFor(Machine.Kind var1) {
+      String var2 = switch (var1) {
+         case WHEEL -> this.labelWheel;
+         case DERBY -> this.labelDerby;
+         case PLINKO -> this.labelPlinko;
+         case ROULETTE -> this.labelRoulette;
+         case BLACKJACK -> this.labelBlackjack;
+         case POKER -> this.labelPoker;
+         default -> this.label;
+      };
+      return ChatColor.translateAlternateColorCodes('&', var2);
+   }
+
+   public boolean ready() {
+      return this.odds != null && !this.symbols.isEmpty();
+   }
+}

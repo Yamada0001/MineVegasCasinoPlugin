@@ -1,5 +1,34 @@
 package com.minevegascasino.plugin;
 
+import com.minevegascasino.plugin.command.CmdSlot;
+import com.minevegascasino.plugin.config.SlotConfig;
+import com.minevegascasino.plugin.data.Ledger;
+import com.minevegascasino.plugin.data.Ranking;
+import com.minevegascasino.plugin.economy.Eco;
+import com.minevegascasino.plugin.economy.Points;
+import com.minevegascasino.plugin.games.blackjack.BlackjackTask;
+import com.minevegascasino.plugin.games.derby.DerbyTask;
+import com.minevegascasino.plugin.games.derby.RacePlan;
+import com.minevegascasino.plugin.games.plinko.PlinkoTask;
+import com.minevegascasino.plugin.games.poker.PokerLobby;
+import com.minevegascasino.plugin.games.poker.PokerRound;
+import com.minevegascasino.plugin.games.poker.PokerTask;
+import com.minevegascasino.plugin.games.roulette.RouletteTask;
+import com.minevegascasino.plugin.games.shared.GameTask;
+import com.minevegascasino.plugin.games.slot.Odds;
+import com.minevegascasino.plugin.games.slot.SpinTask;
+import com.minevegascasino.plugin.games.wheel.WheelTable;
+import com.minevegascasino.plugin.games.wheel.WheelTask;
+import com.minevegascasino.plugin.i18n.Lang;
+import com.minevegascasino.plugin.i18n.Msg;
+import com.minevegascasino.plugin.machine.Listeners;
+import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineManager;
+import com.minevegascasino.plugin.shop.Shop;
+import com.minevegascasino.plugin.util.ChatInput;
+import com.minevegascasino.plugin.util.Debug;
+import com.minevegascasino.plugin.util.Sched;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,7 +52,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class MineVegasCasinoPlugin extends JavaPlugin {
    private static MineVegasCasinoPlugin instance;
-   private SlotConfig config = new SlotConfig();
+   private SlotConfig config;
    private MachineManager machines;
    private Eco eco;
    private Msg msg;
@@ -95,19 +124,20 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    public void onEnable() {
       instance = this;
       this.saveDefaultConfig();
+      Lang.load(this);
       this.config = new SlotConfig();
       this.config.load(this.getConfig(), this.getLogger());
       this.reportWarnings();
       if (!this.config.ready()) {
-         this.getLogger().severe("符号表不可用（有效图案不足 2 个），插件停用。检查 config.yml 的 symbols 段。");
+         this.getLogger().severe(Lang.text("service.plugin.invalid-symbols"));
          this.getServer().getPluginManager().disablePlugin(this);
       } else {
          this.eco = Eco.hook();
          if (this.eco == null) {
-            this.getLogger().severe("没有找到 Vault 经济服务（本插件是 EssentialsX），插件停用。");
+            this.getLogger().severe(Lang.text("service.plugin.missing-economy"));
             this.getServer().getPluginManager().disablePlugin(this);
          } else {
-            this.getLogger().info("经济接入：" + this.eco.providerName());
+            this.getLogger().info(Lang.text("service.plugin.economy-connected", this.eco.providerName()));
             this.msg = new Msg(this.config.prefix);
             this.chat = new ChatInput(this);
             this.applyPending("ranking.yml", "machines.yml", "players.yml", "points.yml");
@@ -119,14 +149,14 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
             this.shop.load(this, this.getLogger());
             if (!this.shop.empty()) {
                for (String var2 : this.shop.warnings()) {
-                  this.getLogger().warning("[商店] " + var2);
+                  this.getLogger().warning(Lang.text("service.plugin.shop.warning", var2));
                }
             }
 
             if (Shop.selfTest()) {
-               this.getLogger().info("[商店] 物品序列化自检通过，自定义物品可以正常存取");
+               this.getLogger().info(Lang.text("service.plugin.shop.serialization-ok"));
             } else {
-               this.getLogger().severe("[商店] 物品序列化自检失败：上架的自定义物品可能存不住，先别上架");
+               this.getLogger().severe(Lang.text("service.plugin.shop.serialization-failed"));
             }
 
             this.rank = new Ranking(this);
@@ -137,7 +167,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
             this.machines.load();
             int var4 = this.machines.cleanStale();
             if (var4 > 0) {
-               this.getLogger().info("清掉 " + var4 + " 个上次遗留的展示实体");
+               this.getLogger().info(Lang.text("service.plugin.stale-displays-cleared", var4));
             }
 
             try {
@@ -147,14 +177,13 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
                   }
                }, 20L);
             } catch (Throwable var3) {
-               this.getLogger().warning("机器启动排期失败，改由区块加载时自愈：" + var3);
+               this.getLogger().warning(Lang.text("service.plugin.machine-start-schedule-failed", var3));
             }
 
             CmdSlot var5 = new CmdSlot(this);
-            if (this.getCommand("slot") != null) {
-               this.getCommand("slot").setExecutor(var5);
-               this.getCommand("slot").setTabCompleter(var5);
-            }
+            var slotCommand = java.util.Objects.requireNonNull(this.getCommand("slot"), "Missing slot command in plugin.yml");
+            slotCommand.setExecutor(var5);
+            slotCommand.setTabCompleter(var5);
 
             this.getServer().getPluginManager().registerEvents(new Listeners(this), this);
             this.getServer().getPluginManager().registerEvents(this.chat, this);
@@ -223,7 +252,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    private void logEntityAudit() {
       this.machines.ensureAll(var1 -> {
          if (var1 > 0) {
-            this.getLogger().warning("[巡检] 补齐了 " + var1 + " 台机器的展示实体");
+            this.getLogger().warning(Lang.text("service.plugin.audit.displays-restored", var1));
          }
 
          this.machines.audit(this::logAuditRows);
@@ -245,30 +274,27 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
       Runtime var9 = Runtime.getRuntime();
       long var10 = 1048576L;
-      this.getLogger()
-         .info(
-            String.format(
-               "[巡检] 机器 %d 台（%d 台在加载区）· 实体 实际 %d / 应有 %d · 累计 建%d 拆%d 重建%d · 对局中 %d · 在线 %d · 堆 %d/%d MB",
-               var1.size(),
-               var4,
-               var3,
-               var2,
-               this.machines.spawnedTotal(),
-               this.machines.despawnedTotal(),
-               this.machines.rebuildTotal(),
-               this.running.size(),
-               Bukkit.getOnlinePlayers().size(),
-               (var9.totalMemory() - var9.freeMemory()) / var10,
-               var9.maxMemory() / var10
-            )
-         );
+      this.getLogger().info(Lang.text(
+         "service.plugin.audit.summary",
+         var1.size(),
+         var4,
+         var3,
+         var2,
+         this.machines.spawnedTotal(),
+         this.machines.despawnedTotal(),
+         this.machines.rebuildTotal(),
+         this.running.size(),
+         Bukkit.getOnlinePlayers().size(),
+         (var9.totalMemory() - var9.freeMemory()) / var10,
+         var9.maxMemory() / var10
+      ));
       if (var3 > var2) {
          int var8 = var3 - var2;
-         this.machines.purgeEach(var2x -> this.getLogger().warning("[巡检] 实体比应有多了 " + var8 + " 个，已自动清掉 " + var2x + " 个孤儿"));
+         this.machines.purgeEach(var2x -> this.getLogger().warning(Lang.text("service.plugin.audit.orphans-cleared", var8, var2x)));
       }
 
       if (this.machines.rebuildTotal() - this.lastRebuild > 0L) {
-         this.getLogger().warning("[巡检] 本周期内有 " + (this.machines.rebuildTotal() - this.lastRebuild) + " 次整机重建，留意是不是区块反复加载/卸载");
+         this.getLogger().warning(Lang.text("service.plugin.audit.rebuilds", this.machines.rebuildTotal() - this.lastRebuild));
       }
 
       this.lastRebuild = this.machines.rebuildTotal();
@@ -326,36 +352,30 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
-   public boolean startSpin(Player var1, Machine var2) {
-      switch (var2.kind) {
-         case WHEEL:
-            return this.startWheel(var1, var2);
-         case DERBY:
-            return this.startRace(var1, var2);
-         case PLINKO:
-            return this.startPlinko(var1, var2);
-         case ROULETTE:
-            return this.startRoulette(var1, var2);
-         case BLACKJACK:
-            return this.startBlackjack(var1, var2);
-         case POKER:
-            return this.startPoker(var1, var2);
-         default:
-            return this.startSlot(var1, var2);
-      }
+   public boolean startSpin(Player player, Machine machine) {
+      return switch (machine.kind) {
+         case WHEEL -> this.startWheel(player, machine);
+         case DERBY -> this.startRace(player, machine);
+         case PLINKO -> this.startPlinko(player, machine);
+         case ROULETTE -> this.startRoulette(player, machine);
+         case BLACKJACK -> this.startBlackjack(player, machine);
+         case POKER -> this.startPoker(player, machine);
+         case SLOT -> this.startSlot(player, machine);
+      };
    }
 
-   private boolean nearMachine(Player var1, Machine var2) {
-      World var3 = Bukkit.getWorld(var2.worldName);
-      return var3 != null && var1.getWorld().equals(var3) ? var1.getLocation().distanceSquared(var2.center(var3)) <= 64.0 : false;
+   private boolean nearMachine(Player player, Machine machine) {
+      World world = Bukkit.getWorld(machine.worldName);
+      return world != null && player.getWorld().equals(world)
+         && player.getLocation().distanceSquared(machine.center(world)) <= 64.0;
    }
 
    private boolean charge(Player var1, Machine var2, int var3) {
       if (!this.config.ready()) {
-         this.msg.send(var1, "&c机器配置有问题，暂时不能玩。");
+         this.msg.send(var1, Lang.text("service.plugin.play.invalid-config"));
          return false;
       } else if (!var1.hasPermission("minevegascasino.use")) {
-         this.msg.send(var1, "&c你没有使用赌场机器的权限。");
+         this.msg.send(var1, Lang.text("service.plugin.play.no-permission"));
          return false;
       } else if (var2.busy) {
          this.msg.send(var1, this.config.msgSpinning);
@@ -367,14 +387,14 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          this.msg.send(var1, Msg.fill(this.config.msgNoMoney, "bet", String.valueOf(var3)));
          return false;
       } else if (!this.machines.ensure(var2)) {
-         this.msg.send(var1, "&c这台机器所在的世界没加载，先用不了。");
+         this.msg.send(var1, Lang.text("service.plugin.play.unloaded-world"));
          return false;
       } else if (!this.nearMachine(var1, var2)) {
-         this.msg.send(var1, "&c离机器太远了，走到机器旁边再玩。");
+         this.msg.send(var1, Lang.text("service.plugin.play.too-far"));
          return false;
       } else if (!this.eco.take(var1, var3)) {
-         this.msg.send(var1, "&c扣款失败，请稍后再试。");
-         this.getLogger().warning("[扣款失败] " + var1.getName() + " 注额 " + var3 + " @ " + var2.name);
+         this.msg.send(var1, Lang.text("service.plugin.play.charge-failed"));
+         this.getLogger().warning(Lang.text("service.plugin.play.charge-warning", var1.getName(), var3, var2.name));
          return false;
       } else {
          return true;
@@ -392,9 +412,9 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          return true;
       } catch (Throwable var7) {
          var2.busy = false;
-         this.getLogger().log(Level.SEVERE, "[开局失败] " + var1.getName() + " @" + var2.name + " 注额 " + var3 + " 已回滚", var7);
+         this.getLogger().log(Level.SEVERE, Lang.text("service.plugin.play.start-failed", var1.getName(), var2.name, var3), var7);
          boolean var6 = this.eco.give(var1, var3);
-         this.msg.send(var1, var6 ? "&c开局出了点问题，注额 &f" + var3 + " &c金币已经退回。" : "&c开局出了点问题，注额退回失败，请联系管理员。");
+         this.msg.send(var1, var6 ? Lang.text("service.plugin.play.refunded", var3) : Lang.text("service.plugin.play.refund-failed"));
          return false;
       }
    }
@@ -500,14 +520,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       return null;
    }
 
-   public PokerLobby lobby(Machine var1) {
-      PokerLobby var2 = this.lobbies.get(var1);
-      if (var2 == null) {
-         var2 = new PokerLobby(var1, this.config.defaultBet);
-         this.lobbies.put(var1, var2);
-      }
-
-      return var2;
+   public PokerLobby lobby(Machine machine) {
+      return this.lobbies.computeIfAbsent(machine, key -> new PokerLobby(key, this.config.defaultBet));
    }
 
    public void dropLobby(Machine var1) {
@@ -564,33 +578,22 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    private void loadBets() {
       this.bets.clear();
       if (this.betsFile.isFile()) {
-         YamlConfiguration var1 = YamlConfiguration.loadConfiguration(this.betsFile);
-         if (var1.getConfigurationSection("bets") != null) {
-            for (String var3 : var1.getConfigurationSection("bets").getKeys(false)) {
-               try {
-                  this.bets.put(UUID.fromString(var3), var1.getInt("bets." + var3));
-               } catch (IllegalArgumentException var7) {
-                  this.getLogger().warning("players.yml 里有非法 UUID：" + var3);
-               }
-            }
-         }
+         YamlConfiguration config = YamlConfiguration.loadConfiguration(this.betsFile);
+         this.loadPlayerChoices(config.getConfigurationSection("bets"), this.bets);
+         this.loadPlayerChoices(config.getConfigurationSection("colors"), this.colors);
+         this.loadPlayerChoices(config.getConfigurationSection("lanes"), this.lanes);
+      }
+   }
 
-         if (var1.getConfigurationSection("colors") != null) {
-            for (String var10 : var1.getConfigurationSection("colors").getKeys(false)) {
-               try {
-                  this.colors.put(UUID.fromString(var10), var1.getInt("colors." + var10));
-               } catch (IllegalArgumentException var6) {
-               }
-            }
-         }
-
-         if (var1.getConfigurationSection("lanes") != null) {
-            for (String var11 : var1.getConfigurationSection("lanes").getKeys(false)) {
-               try {
-                  this.lanes.put(UUID.fromString(var11), var1.getInt("lanes." + var11));
-               } catch (IllegalArgumentException var5) {
-               }
-            }
+   private void loadPlayerChoices(org.bukkit.configuration.ConfigurationSection section, Map<UUID, Integer> choices) {
+      if (section == null) {
+         return;
+      }
+      for (String id : section.getKeys(false)) {
+         try {
+            choices.put(UUID.fromString(id), section.getInt(id));
+         } catch (IllegalArgumentException invalidId) {
+            this.getLogger().warning(Lang.text("service.plugin.players.invalid-uuid", id));
          }
       }
    }
@@ -599,20 +602,20 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       if (this.betsFile != null) {
          int var1 = this.bets.size() + this.lanes.size() + this.colors.size();
          if (var1 > 20000) {
-            this.getLogger().warning("玩家人数偏好表已有 " + var1 + " 条（bets/lanes/colors），建议清理 players.yml 里长期不上线的条目");
+            this.getLogger().warning(Lang.text("service.plugin.players.large-table", var1));
          }
 
          YamlConfiguration var2 = new YamlConfiguration();
 
-         for (Entry var4 : this.bets.entrySet()) {
+         for (Entry<UUID, Integer> var4 : this.bets.entrySet()) {
             var2.set("bets." + var4.getKey(), var4.getValue());
          }
 
-         for (Entry var8 : this.lanes.entrySet()) {
+         for (Entry<UUID, Integer> var8 : this.lanes.entrySet()) {
             var2.set("lanes." + var8.getKey(), var8.getValue());
          }
 
-         for (Entry var9 : this.colors.entrySet()) {
+         for (Entry<UUID, Integer> var9 : this.colors.entrySet()) {
             var2.set("colors." + var9.getKey(), var9.getValue());
          }
 
@@ -623,7 +626,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
             var2.save(this.betsFile);
          } catch (IOException var5) {
-            this.getLogger().warning("保存 players.yml 失败：" + var5.getMessage());
+            this.getLogger().warning(Lang.text("service.plugin.players.save-failed", var5.getMessage()));
          }
       }
    }
@@ -642,9 +645,9 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
                Files.copy(var6.toPath(), var7.toPath(), StandardCopyOption.REPLACE_EXISTING);
                Files.deleteIfExists(var6.toPath());
-               this.getLogger().info("[数据] 已应用待替换的 " + var5 + "（" + var7.length() + " 字节）");
+               this.getLogger().info(Lang.text("service.plugin.pending.applied", var5, var7.length()));
             } catch (IOException var9) {
-               this.getLogger().severe("[数据] 应用 " + var5 + " 失败，继续用原文件：" + var9);
+               this.getLogger().severe(Lang.text("service.plugin.pending.failed", var5, var9));
             }
          }
       }
@@ -657,6 +660,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
       this.running.clear();
       this.reloadConfig();
+      Lang.load(this);
       this.config = new SlotConfig();
       this.config.load(this.getConfig(), this.getLogger());
       this.reportWarnings();
@@ -682,13 +686,13 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       this.shop = var1;
 
       for (String var3 : this.shop.warnings()) {
-         this.getLogger().warning("[商店] " + var3);
+         this.getLogger().warning(Lang.text("service.plugin.shop.warning", var3));
       }
    }
 
    private void reportWarnings() {
       for (String var2 : this.config.warnings) {
-         this.getLogger().warning("[配置] " + var2);
+         this.getLogger().warning(Lang.text("service.plugin.config-warning", var2));
       }
    }
 
@@ -696,42 +700,37 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       if (this.config.ready()) {
          Odds var1 = this.config.odds;
          double var2 = var1.rtpByEnumeration();
-         this.getLogger()
-            .info(
-               String.format(
-                  "符号表 %d 项 · 理论回收率 %.2f%% · 中奖率 %.2f%%（三连 %.2f%%）· 平均中奖 %.2fx",
-                  this.config.symbols.size(),
-                  var1.rtp() * 100.0,
-                  var1.hitRate() * 100.0,
-                  var1.tripleRate() * 100.0,
-                  var1.rtp() / Math.max(1.0E-9, var1.hitRate())
-               )
-            );
+         this.getLogger().info(Lang.text(
+            "service.plugin.summary.symbols",
+            this.config.symbols.size(),
+            String.format("%.2f", var1.rtp() * 100.0),
+            String.format("%.2f", var1.hitRate() * 100.0),
+            String.format("%.2f", var1.tripleRate() * 100.0),
+            String.format("%.2f", var1.rtp() / Math.max(1.0E-9, var1.hitRate()))
+         ));
          if (Math.abs(var2 - var1.rtp()) > 1.0E-9) {
-            this.getLogger().severe(String.format("赔率自检不一致：解析式 %.10f vs 枚举 %.10f —— 判定逻辑有 bug，先别开放。", var1.rtp(), var2));
+            this.getLogger().severe(Lang.text(
+               "service.plugin.summary.odds-mismatch", String.format("%.10f", var1.rtp()), String.format("%.10f", var2)
+            ));
          }
 
-         this.getLogger()
-            .info(
-               String.format(
-                  "命运之轮 · 回收率 %.2f%% · 空转 %.0f%% · 有回报 %.0f%% · 赚到 %.0f%%（盘面倍率原样，除数 %d）",
-                  WheelTable.rtp(this.config.wheelDivisor) * 100.0,
-                  (1.0 - WheelTable.hitRate()) * 100.0,
-                  WheelTable.hitRate() * 100.0,
-                  WheelTable.profitRate(this.config.wheelDivisor) * 100.0,
-                  this.config.wheelDivisor
-               )
-            );
-         this.getLogger()
-            .info(
-               String.format(
-                  "鸭子赛跑 · 回收率 %.2f%%（冠军 %d%% / 亚军 %d%%）",
-                  (this.config.derbyChampion + this.config.derbySecond) / 4.0,
-                  this.config.derbyChampion,
-                  this.config.derbySecond
-               )
-            );
-         this.getLogger().info("赌场机器就绪：" + this.machines.all().size() + " 台 · 注额档位 " + this.config.tiers + " · 默认 " + this.config.defaultBet);
+         this.getLogger().info(Lang.text(
+            "service.plugin.summary.wheel",
+            String.format("%.2f", WheelTable.rtp(this.config.wheelDivisor) * 100.0),
+            String.format("%.0f", (1.0 - WheelTable.hitRate()) * 100.0),
+            String.format("%.0f", WheelTable.hitRate() * 100.0),
+            String.format("%.0f", WheelTable.profitRate(this.config.wheelDivisor) * 100.0),
+            this.config.wheelDivisor
+         ));
+         this.getLogger().info(Lang.text(
+            "service.plugin.summary.derby",
+            String.format("%.2f", (this.config.derbyChampion + this.config.derbySecond) / 4.0),
+            this.config.derbyChampion,
+            this.config.derbySecond
+         ));
+         this.getLogger().info(Lang.text(
+            "service.plugin.summary.machines", this.machines.all().size(), this.config.tiers, this.config.defaultBet
+         ));
          if (this.rank != null) {
             int var4 = 0;
             int var5 = 0;
@@ -745,23 +744,16 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
                var5 += var8;
             }
 
-            this.getLogger()
-               .info("豪客榜 " + (this.config.rankEnabled ? "已开启（机器面板内，前 " + this.config.rankSize + " 名）" : "已关闭") + " · 有记录 " + var4 + " 台 / " + var5 + " 人");
+            this.getLogger().info(this.config.rankEnabled
+               ? Lang.text("service.plugin.summary.ranking-enabled", this.config.rankSize, var4, var5)
+               : Lang.text("service.plugin.summary.ranking-disabled", var4, var5));
          }
 
          if (this.points != null) {
-            this.getLogger()
-               .info(
-                  "积分 "
-                     + (this.config.pointsEnabled ? "已开启（消费 " + this.config.pointsPer + " 金币 = 1 积分）" : "已关闭")
-                     + " · 已有 "
-                     + this.points.size()
-                     + " 人 / 共 "
-                     + this.points.total()
-                     + " 分 · 兑换商品 "
-                     + (this.shop == null ? 0 : Math.min(this.shop.items().size(), 21))
-                     + " 种);"
-               );
+            int shopItemCount = this.shop == null ? 0 : Math.min(this.shop.items().size(), 21);
+            this.getLogger().info(this.config.pointsEnabled
+               ? Lang.text("service.plugin.summary.points-enabled", this.config.pointsPer, this.points.size(), this.points.total(), shopItemCount)
+               : Lang.text("service.plugin.summary.points-disabled", this.points.size(), this.points.total(), shopItemCount));
          }
 
          this.logBuildStamp();
@@ -779,14 +771,14 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
             var4.append(String.format("%02x", var3[var5]));
          }
 
-         this.getLogger().info("载入的 jar：" + var1.getName() + " · " + var2.length + " B · sha256 " + var4 + "…（改过 jar 就必须重载插件，否则会出现找不到类）");
+         this.getLogger().info(Lang.text("service.plugin.build-stamp", var1.getName(), var2.length, var4));
       } catch (Throwable var6) {
-         this.getLogger().fine("读取自身 jar 指纹失败（不影响运行）：" + var6);
+         this.getLogger().fine(Lang.text("service.plugin.build-stamp-failed", var6));
       }
    }
 
    public Set<UUID> runningPlayers() {
-      HashSet var1 = new HashSet();
+      HashSet<UUID> var1 = new HashSet<>();
 
       for (GameTask var3 : this.running) {
          if (var3 instanceof PokerRound var4) {
