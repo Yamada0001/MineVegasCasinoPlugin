@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "pack_format": 46,
+    "supported_formats": {
+      "min_inclusive": 46,
+      "max_inclusive": 999
+    },
+    "description": "MineVegas Casino 插件版资源包 · Models & textures from MineVegas Casino by byMehd"
+  }
+}

@@ -1,0 +1,173 @@
+# CE 自动构建：ceres 分支每次提交 → 打包资源包 → 更新滚动 Release（ce-latest）
+#
+# 与 main 分支的正式发布流程刻意区分：
+#   正式发布：tag = v<版本>-<commit7>，Release 标题 MineVegasCasino-<版本>-<commit7>，stable 发布
+#   CE 构建：tag = ce-latest，Release 标题带「[CE 自动构建]」，标记为预发布（Pre-release），资产名带 CE 前缀
+name: CE Build
+
+on:
+  push:
+    branches: ['ceres']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 滚动 Release 只能被一个构建同时改写，否则两次运行会互相覆盖资产。
+concurrency:
+  group: ce-build-release
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ce-latest
+  ASSET_PREFIX: MineVegasCasino-CE
+
+jobs:
+  package-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Validate resource pack layout
+        run: |
+          set -euo pipefail
+          test -f pack.yml || { echo "::error::仓库根缺少 pack.yml"; exit 1; }
+          test -d resourcepack || { echo "::error::仓库根缺少 resourcepack/"; exit 1; }
+          test -f resourcepack/pack.mcmeta ||
+            echo "::warning::resourcepack/pack.mcmeta 不存在，客户端可能无法识别这个资源包"
+
+      - name: Build zip
+        id: build
+        run: |
+          set -euo pipefail
+          NAME="${ASSET_PREFIX}-${{ github.run_number }}.zip"
+          OUT_DIR="${RUNNER_TEMP}/artifacts"
+          mkdir -p "$OUT_DIR"
+
+          # 平铺打包：zip 根目录直接是 pack.yml + resourcepack/，不套额外顶层文件夹，
+          # 解压后即可作为资源包根目录使用。
+          zip -r -q "${OUT_DIR}/${NAME}" pack.yml resourcepack \
+            -x '*.DS_Store' '*/.DS_Store' '*/Thumbs.db'
+
+          SIZE=$(du -h "${OUT_DIR}/${NAME}" | cut -f1)
+          SHA=$(sha256sum "${OUT_DIR}/${NAME}" | cut -d' ' -f1)
+          COUNT=$(zipinfo -t "${OUT_DIR}/${NAME}" | awk '{print $1}')
+
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "path=${OUT_DIR}/${NAME}" >> "$GITHUB_OUTPUT"
+          echo "size=${SIZE}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "entries=${COUNT}" >> "$GITHUB_OUTPUT"
+          echo "打包完成：${NAME}（${SIZE}，${COUNT} 个文件）"
+
+      - name: Write release notes
+        env:
+          ASSET_NAME: ${{ steps.build.outputs.name }}
+          ASSET_SIZE: ${{ steps.build.outputs.size }}
+          ASSET_SHA: ${{ steps.build.outputs.sha256 }}
+          ASSET_ENTRIES: ${{ steps.build.outputs.entries }}
+        run: |
+          set -euo pipefail
+          cat > "${RUNNER_TEMP}/release-notes.md" <<EOF
+          ### CE 自动构建（滚动更新）
+
+          > **这不是正式版本。** 本 Release 由 \`ceres\` 分支每次提交自动生成并覆盖更新，
+          > 正式版本请看带 \`v*\` 标签的那批发布，两者互不影响。
+
+          | 项目 | 内容 |
+          | --- | --- |
+          | 构建号 | \`${{ github.run_number }}\` |
+          | 提交 | \`${{ github.sha }}\` |
+          | 分支 | \`${{ github.ref_name }}\` |
+          | 触发者 | @${{ github.actor }} |
+          | 触发方式 | \`${{ github.event_name }}\` |
+          | 构建时间 | $(date -u '+%Y-%m-%d %H:%M:%S UTC') |
+          | 产物 | \`${ASSET_NAME}\` |
+          | 大小 | ${ASSET_SIZE} |
+          | 文件数 | ${ASSET_ENTRIES} |
+          | SHA-256 | \`${ASSET_SHA}\` |
+
+          本 Release 固定使用标签 \`ce-latest\`，每次构建都会用最新产物替换其中的 zip；
+          想回看历史构建，请到 [Actions 运行记录](https://github.com/${{ github.repository }}/actions/workflows/ce-build.yml)。
+          EOF
+
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_PATH: ${{ steps.build.outputs.path }}
+          ASSET_NAME: ${{ steps.build.outputs.name }}
+          NOTES_PATH: ${{ runner.temp }}/release-notes.md
+        run: |
+          set -euo pipefail
+          TITLE="[CE 自动构建] MineVegasCasino CE（最新）"
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            # 滚动 Release 只保留最新一个 CE zip：先清掉历史资产，再上传本次产物。
+            while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              echo "删除旧资产：${asset}"
+              gh release delete-asset "$RELEASE_TAG" "$asset" --yes
+            done < <(
+              gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' \
+                | grep -E "^${ASSET_PREFIX}-[0-9]+\.zip$" || true
+            )
+            gh release upload "$RELEASE_TAG" "$ASSET_PATH" --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "$TITLE" \
+              --notes-file "$NOTES_PATH" \
+              --prerelease
+            echo "已更新滚动 Release：${RELEASE_TAG} ← ${ASSET_NAME}"
+          else
+            gh release create "$RELEASE_TAG" "$ASSET_PATH" \
+              --title "$TITLE" \
+              --notes-file "$NOTES_PATH" \
+              --prerelease \
+              --target "${{ github.sha }}"
+            echo "已创建滚动 Release：${RELEASE_TAG} ← ${ASSET_NAME}"
+          fi
+
+      - name: Move ce-latest tag to this commit
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 让 ce-latest 始终指向最近一次构建的提交；失败只告警，不影响已发布的产物。
+          if gh api -X PATCH "repos/${{ github.repository }}/git/refs/tags/${RELEASE_TAG}" \
+               -f sha="${{ github.sha }}" -F force=true >/dev/null 2>&1; then
+            echo "ce-latest 已指向 ${{ github.sha }}"
+          else
+            echo "::warning::未能移动 ce-latest 标签，Release 产物不受影响"
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: ${{ steps.build.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Job summary
+        if: always()
+        env:
+          ASSET_NAME: ${{ steps.build.outputs.name }}
+          ASSET_SIZE: ${{ steps.build.outputs.size }}
+          ASSET_SHA: ${{ steps.build.outputs.sha256 }}
+        run: |
+          {
+            echo "### CE 资源包构建"
+            echo ""
+            echo "| 项目 | 内容 |"
+            echo "| --- | --- |"
+            echo "| 构建号 | \`${{ github.run_number }}\` |"
+            echo "| 产物 | \`${ASSET_NAME:-（未生成）}\` |"
+            echo "| 大小 | ${ASSET_SIZE:-—} |"
+            echo "| SHA-256 | \`${ASSET_SHA:-—}\` |"
+            echo "| Release | \`${RELEASE_TAG}\`（预发布） |"
+          } >> "$GITHUB_STEP_SUMMARY"

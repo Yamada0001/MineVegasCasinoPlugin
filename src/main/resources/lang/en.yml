@@ -1,5 +1,0 @@
-# Message prefix / 消息前缀：在这里修改
-prefix: '&8[&6&lMineVegas Casino&8] &r'
-language:
-  read-error: 'Could not load {0}; using bundled messages: {1}'
-  unsupported: Unsupported language '{0}'; using {1}.

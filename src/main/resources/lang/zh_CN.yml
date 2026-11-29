@@ -1,5 +1,0 @@
-# Message prefix / 消息前缀：在这里修改
-prefix: '&8[&6&lMineVegas Casino&8] &r'
-language:
-  read-error: 无法读取 {0}，使用内置语言：{1}
-  unsupported: 不支持语言 {0}，已回退到 {1}。

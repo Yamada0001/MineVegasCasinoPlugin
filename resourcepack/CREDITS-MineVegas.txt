@@ -1,0 +1,4 @@
+Models, textures and sounds: MineVegas Casino by byMehd
+https://www.curseforge.com/minecraft/mc-mods/minevegas-casino
+Licence: MIT with an attribution condition (Copyright (c) 2026 byMehd).
+Converted from the mod jar into Display-entity models for this server.

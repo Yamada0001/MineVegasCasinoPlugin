@@ -1,0 +1,1 @@
+{"textures":{"sheet":"roulettecasino:block/casino_entity/fortune_wheel","particle":"roulettecasino:block/casino_entity/fortune_wheel"},"elements":[{"from":[-12.0,-12.0,11.0],"to":[28.0,28.0,11.0],"faces":{"south":{"uv":[0.0078,0.0157,4.9922,9.9843],"texture":"#sheet"}}}]}

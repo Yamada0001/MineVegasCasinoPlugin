@@ -1,0 +1,1 @@
+{"textures":{"sheet":"roulettecasino:block/casino_entity/blackjack_cards","particle":"roulettecasino:block/casino_entity/blackjack_cards"},"elements":[{"from":[5.5,7.97,4.8],"to":[10.5,8.03,11.2],"faces":{"up":{"uv":[3.429486,8.0025,4.570514,11.9975],"texture":"#sheet"},"down":{"uv":[14.858057,0.0025,15.999086,3.9975],"texture":"#sheet"}}}]}
