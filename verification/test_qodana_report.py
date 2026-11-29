@@ -101,8 +101,10 @@ class ReportTests(unittest.TestCase):
 
     def test_all_supplied_rules_remain_enabled_in_pipeline(self):
         root = Path(__file__).resolve().parents[1]
-        original = json.loads((root / 'qodana.sarif.json').read_text(encoding='utf-8-sig'))
-        expected = {result['ruleId'] for run in original['runs'] for result in run.get('results', [])}
+        ledger = json.loads((root / 'verification/qodana-fixes.json').read_text(encoding='utf-8'))
+        expected = set(ledger['rules'])
+        self.assertEqual(expected, {finding['rule'] for finding in ledger['findings']})
+        self.assertEqual(sum(ledger['rules'].values()), ledger['finding_count'])
         config = (root / 'qodana.yaml').read_text(encoding='utf-8')
         include = config.split('include:', 1)[1].split('exclude:', 1)[0]
         for rule in expected:

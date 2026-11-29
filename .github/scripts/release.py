@@ -403,6 +403,25 @@ def ensure_latest(github: GitHub, metadata: dict, release: dict) -> None:
             "Existing release is not Latest; refusing an implicit metadata replacement")
 
 
+def find_release(github: GitHub, repository: str, tag: str) -> dict | None:
+    """The tag endpoint may omit drafts. List visible releases to recover one safely."""
+    release = github.api(repository + "/releases/tags/" + tag, allow_missing=True)
+    if release is not None:
+        return release
+    matches = []
+    for page in range(1, 101):
+        batch = github.api(repository + "/releases?per_page=100&page=" + str(page))
+        require(isinstance(batch, list) and len(batch) <= 100, "Invalid GitHub release inventory")
+        for candidate in batch:
+            require(isinstance(candidate, dict), "Invalid GitHub release inventory entry")
+            if candidate.get("tag_name") == tag:
+                matches.append(candidate)
+        if len(batch) < 100:
+            require(len(matches) <= 1, "Multiple releases use this tag; manual review required")
+            return matches[0] if matches else None
+    raise ReleaseError("Release inventory exceeds the safe search limit; manual review required")
+
+
 def publish(directory: Path, environment: dict[str, str] | None = None,
             github: GitHub | None = None) -> bool:
     environment = os.environ if environment is None else environment
@@ -419,8 +438,7 @@ def publish(directory: Path, environment: dict[str, str] | None = None,
     repository = "repos/" + metadata["repository"]
     qualified_repository = "github.com/" + metadata["repository"]
     tag_exists = check_tag(github, metadata)
-    release_endpoint = repository + "/releases/tags/" + metadata["tag"]
-    release = github.api(release_endpoint, allow_missing=True)
+    release = find_release(github, repository, metadata["tag"])
     if release is not None:
         require(tag_exists, "Existing release has no matching tag; manual review required")
         validate_release(release, metadata)
@@ -440,10 +458,11 @@ def publish(directory: Path, environment: dict[str, str] | None = None,
         github.command(["release", "create", metadata["tag"], "--repo", qualified_repository,
                         "--verify-tag", "--target", metadata["commit"], "--draft",
                         "--title", metadata["title"], "--notes-file", str(directory / NOTES_NAME)])
-        release = github.api(release_endpoint)
+        release = find_release(github, repository, metadata["tag"])
         validate_release(release, metadata)
         require(release["draft"], "New release unexpectedly became public before assets were verified")
         missing = verify_remote_assets(github, metadata, release)
+    release_endpoint = repository + "/releases/" + str(release["id"])
     # A draft is recoverable only when all metadata and every existing byte match.
     for name in sorted(missing):
         if not is_current_main(github, metadata):

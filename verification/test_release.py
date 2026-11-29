@@ -108,7 +108,16 @@ class FakeGitHub:
         if endpoint.startswith(base + "/git/tags/"):
             return {"object": copy.deepcopy(self.annotated_targets[endpoint.rsplit("/", 1)[-1]])}
         if endpoint == base + "/releases/tags/" + self.metadata["tag"]:
-            if self.release is None and not allow_missing:
+            if self.release is None or self.release["draft"]:
+                if not allow_missing:
+                    raise AssertionError("The tag endpoint does not expose drafts")
+                return None
+            return copy.deepcopy(self.release)
+        if endpoint.startswith(base + "/releases?per_page=100&page="):
+            page = int(endpoint.rsplit("=", 1)[-1])
+            return [copy.deepcopy(self.release)] if self.release is not None and page == 1 else []
+        if endpoint == base + "/releases/17":
+            if self.release is None:
                 raise AssertionError("Release does not exist")
             return copy.deepcopy(self.release)
         if endpoint.startswith(base + "/releases/17/assets?per_page=100&page="):
@@ -397,6 +406,27 @@ class PublishTests(ReleaseFixture):
         self.assertEqual(len(uploads), 7)
         self.assertEqual(self.github.mutations[-1][:3], ("release", "edit", self.metadata["tag"]))
         self.assertNotIn("--clobber", repr(self.github.mutations))
+
+    def test_draft_lookup_uses_inventory_and_id_after_tag_404(self):
+        self.github.seed_release(draft=True, names=[])
+        self.assertTrue(self.publish(self.github))
+        base = "repos/" + self.metadata["repository"]
+        self.assertIn(("GET", base + "/releases?per_page=100&page=1"), self.github.requests)
+        self.assertIn(("GET", base + "/releases/17"), self.github.requests)
+        self.assertFalse(any(row[:2] == ("release", "create") for row in self.github.mutations))
+
+    def test_draft_lookup_paginates(self):
+        github = mock.Mock()
+        draft = {"id": 23, "tag_name": self.metadata["tag"], "draft": True}
+        github.api.side_effect = [None, [{"tag_name": "other-" + str(n)} for n in range(100)], [draft]]
+        self.assertEqual(release.find_release(github, "repos/example/project", self.metadata["tag"]), draft)
+        self.assertEqual(github.api.call_args.args[0], "repos/example/project/releases?per_page=100&page=2")
+
+    def test_draft_lookup_rejects_ambiguous_inventory(self):
+        github = mock.Mock()
+        github.api.side_effect = [None, [{"tag_name": self.metadata["tag"]}, {"tag_name": self.metadata["tag"]}]]
+        with self.assertRaisesRegex(release.ReleaseError, "Multiple releases"):
+            release.find_release(github, "repos/example/project", self.metadata["tag"])
 
     def test_manual_main_dispatch_can_publish(self):
         self.environment["RELEASE_EVENT"] = "workflow_dispatch"
