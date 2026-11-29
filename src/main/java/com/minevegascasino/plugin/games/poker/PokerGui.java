@@ -66,7 +66,8 @@ public final class PokerGui {
       }
 
       var5.setItem(22, WheelGui.item(Material.GOLD_INGOT, Lang.text("poker.solo.deal"), List.of(Lang.text("poker.solo.pay_ante", var6), "", Lang.text("poker.solo.decide_after_deal"))));
-      var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), payTableLore(var6)));
+      var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), payTableLore(var6, var2)));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine);
       var1.openInventory(var5);
    }
 
@@ -89,6 +90,17 @@ public final class PokerGui {
       var1.add("");
       var1.add(Lang.text("poker.pay_table.example", var0, var0 * PokerTable.antePaysByCategory(9)));
       return var1;
+   }
+
+   static List<String> payTableLore(int ante, Machine machine) {
+      var lore = new ArrayList<>(payTableLore(ante));
+      lore.add(Lang.text("admin.factor.poker-rule"));
+      for (int category = 9; category >= 0; category--) {
+         long base = PokerTable.payout(ante, 1, category << 20);
+         lore.add(Lang.text("poker.betting.solo-payout", PokerTable.categoryNameByIndex(category),
+            com.minevegascasino.plugin.machine.Payouts.preview(base, machine)));
+      }
+      return lore;
    }
 
    public static void openTurn(MineVegasCasinoPlugin var0, Player var1, PokerTask var2) {
@@ -118,6 +130,7 @@ public final class PokerGui {
       var4.setItem(15, WheelGui.item(Material.BOOK, Lang.text("poker.gui.pay_table"), payTableLore(var2.ante())));
       var4.setItem(8, WheelGui.item(Material.BARRIER, Lang.text("poker.gui.hide"), List.of(Lang.text("poker.gui.reopen"), Lang.text("poker.gui.auto_fold"))));
       var4.setItem(26, WheelGui.item(Material.CLOCK, Lang.text("poker.gui.time_limit"), List.of(Lang.text("poker.solo.action_hint"), Lang.text("poker.gui.timeout_hint"))));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var4, var3.machine);
       var1.openInventory(var4);
    }
 

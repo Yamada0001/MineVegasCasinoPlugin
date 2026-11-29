@@ -1,0 +1,93 @@
+game:
+  common:
+    animation-failed: '[赌场] {0} 动画异常，按中断处理（退款并解锁）'
+    back: '&e返回'
+    balance: '&7你的金币：&f{0}'
+    bet-amount: '&7注额 &e{0} &7金币'
+    bet-button: '{0}{1} &7金币'
+    bet-select: '&7点一下换成 &f{0} &7金币'
+    bet-selected: '&a▶ 当前注额'
+    close: '&c关闭'
+    current-bet: '&7当前注额：&e{0}'
+    how-to: '&e&l怎么玩'
+    max-payout: '&7最高可得：&e{0} &7金币'
+    observed-rtp: '&7实测回收：&f{0}'
+    refund-failed: '&c机器维护，这一转已取消，但注额退回失败，请联系管理员。'
+    refund-ok: '&e机器维护，这一转已取消，注额 &f{0} &e金币已退回。'
+    refund-skipped: '[中断] {0} @ {1} 已结算，跳过退款'
+    result-payout: '&f+{0} &f金币'
+    spin-stats: '&7本机累计：&f{0} &7次 / 投入 &f{1} &7/ 派出 &f{2}'
+  rank:
+    back-panel: '&7回到机器面板'
+    empty-first: '&8第一个上桌的就是榜首'
+    entry-count: '&7上榜人数：&f{0}'
+    entry-name: '&6&l豪客榜'
+    entry-open: '&e▶ 点开看完整榜'
+    entry-top: '&7累计投入（金币）前 &f{0} &7位'
+    name: '&6&l{0} · 豪客榜'
+    preview-row: '{0}{1} &f{2} &8· {0}{3}'
+    rounds: '&7已结算：&f{0} &7局'
+    row-machine: '&8{0} · {1}'
+    row-name: '{0}#{1} &f{2}'
+    row-share: '&7占本机：&f{0}'
+    rule: '&8榜按这台机器真正结算掉的下注累计，退款局不算'
+    title: '&8豪客榜 · {0}'
+    total-paid: '&7累计派出：&f{0} &7金币'
+    total-wagered: '&7累计投入：&e{0} &7金币'
+hardening:
+  chat:
+    action_error: '[商店编辑] 处理聊天输入时发生错误。'
+    cancelled: '&7已取消。'
+    empty: '&c内容不能是空的，请重新点击按钮。'
+    expired: '&c请求已过期，请重新点击按钮。'
+    failed: '&c应用改动时发生错误，请查看控制台。'
+    prompt: '&8请在两分钟内在聊天框输入，输入 &f取消 &8可放弃。'
+    schedule_error: '[商店编辑] 无法调度聊天输入处理任务。'
+  listeners:
+    dealing: '&7还在发牌，请稍等。'
+    denied: '&c你没有使用赌场机器的权限。'
+    distance: '&7离机器太远了，请走近一些。'
+    not_turn: '&7还没轮到你，可以先看牌。'
+    occupied: '&e这张桌子有人在玩，请等这一局打完。'
+    result_pending: '&7这局还在发牌或摊牌，请等待结果。'
+    round_occupied: '&e这张桌子正在多人对局，请等他们打完。'
+    round_over: '&7这一局已结算，请等桌面清台。'
+  points:
+    bad_records: points.yml 有 {0} 条无法解析的记录，已跳过。
+    file_format: 格式：`积分|名字|累计消费金币|累计兑换积分`
+    file_header: MineVegas Casino · 玩家积分（插件自动维护，请勿手改）
+    ledger_give: 管理员发放积分
+    ledger_set: 管理员设置积分
+    ledger_take: 管理员扣除积分
+    mkdir_failed: 无法创建积分数据目录：{0}
+    save_failed: 无法保存 points.yml：{0}
+messages:
+  busy: '&e你手上还有一摇没结算完。'
+  lose: '&7空转，这次没有回奖。'
+  no-money: '&c金币不够，这一摇要 &e{bet} &c金币。'
+  pair: '&e双星 · {name}'
+  spinning: '&e这台机器正在转动，稍等这一摇结束。'
+  triple: '&6&l三轴同花 · {name}'
+  win: '&a{line} &f{pay} &a金币'
+odds:
+  error:
+    length_mismatch: 权重/赔率数组长度不一致
+    negative_weight: 权重不能为负
+    no_symbols: 符号表不能为空
+    zero_total_weight: 权重总和必须大于 0
+race:
+  plan:
+    invalid_lane: 无效赛道：{0}
+rank:
+  no-data: '&8还没有人在这里下过注'
+roulette:
+  table:
+    color:
+      black: 黑
+      green: 绿
+      green_zero: 绿 · 0
+      red: 红
+wheel:
+  table:
+    multiplier: '{0}x'
+    no_multiplier: '-'

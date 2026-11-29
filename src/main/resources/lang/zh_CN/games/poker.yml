@@ -1,0 +1,240 @@
+poker:
+  category:
+    flush: 同花
+    four_of_a_kind: 四条
+    full_house: 葫芦
+    high_card: 高牌
+    pair: 一对
+    royal_flush: 皇家同花顺
+    straight: 顺子
+    straight_flush: 同花顺
+    three_of_a_kind: 三条
+    two_pair: 两对
+  gui:
+    auto_fold: '&730 秒不操作会自动弃牌'
+    board: '&7公共牌：{0}'
+    cannot_afford: '&c金币不够，只能弃牌'
+    close: '&c关闭'
+    current_hand: '&7现在能成的牌型：&e{0}'
+    fold: '&c&l弃牌'
+    fold_hint: '&7不要这把了'
+    hand_heading: '&6&l你的牌'
+    hand_title: '&8你的牌 · {0}'
+    hide: '&7收起界面'
+    hole_cards: '&7你的底牌：{0}'
+    pay_table: '&7赔率表'
+    reopen: '&7牌还在桌上，右键桌子可以再打开'
+    time_limit: '&7限时 &f30 &7秒'
+    timeout_hint: '&8超时按弃牌处理'
+  label:
+    dealing: '&6&l德州扑克 &e&l▶ 发牌中'
+  lobby:
+    ante: '&7底注 &e{0} &7金币 &8· &7入座免费'
+    ante_locked: '&8桌上已经有人，注额锁定'
+    charge_ante: '&7开局时一次性扣全桌底注 &e{0}'
+    deal: '&a&l开局发牌'
+    deal_disabled: '&8&l开局发牌'
+    heading: '&6&l德州扑克 &8· &7多人桌'
+    host_sets_ante: '&8底注由房主定'
+    machine_totals: '&8本机累计 {0} 局 &8· &7投入 {1} &8· &7派出 {2}'
+    message:
+      ante_locked: '&e已经有人入座，底注锁定了。'
+      busy: '&e桌子还在打牌。'
+      deal_failed: '&c开局失败，底注已全部退回。'
+      full: '&e桌子满了。'
+      host_sets_ante: '&e底注由房主定。'
+      invalid_config: '&c机器配置有问题，暂时不能玩。'
+      left: '&7你离开了 {0} 号位。'
+      no_permission: '&c你没有使用赌场机器的权限。'
+      not_enough_players: '&e至少两个人才能开多人局，一个人可以点「单人挑战庄家」。'
+      only_host_deals: '&e只有房主能开局。'
+      player_cannot_afford: '&e{0} 的金币不够 {1}，先让他起身。'
+      player_no_permission: '&e{0} 没有赌场权限，先让他起身。'
+      player_pending: '&e{0} 手上还有别的局没结算，稍等。'
+      player_too_far: '&e{0} 不在桌边，先让他回来。'
+      round_in_progress: '&e这张桌子正在打牌，等这一把结束。'
+      seat_taken: '&e这个位子有人了，选别的。'
+      seated: '&a你坐在 {0} 号位（{1}）。'
+      you_cannot_afford: '&c你的金币不够这一桌的底注 &f{0}&c。'
+      you_too_far: '&e你离 {0} 太远了，先回来再开局。'
+    not_seated: '&7已入座 &f{0} &7/ &f3 &8· &7你 &f还没入座'
+    only_host_deals: '&7只有房主（{0}）能开局'
+    payout_example: '&7赢家可以拿走 &e{0}'
+    play_solo: '&6单人挑战庄家'
+    players_needed: '&7还差 &f{0} &7个人'
+    points: '&7我的积分 &e{0} &8· &7每局按投入 &f{1}&7:&f1 &7计 &8（&f/slot points &8兑换）'
+    pot_example: '&7两人各跟一次注，池子 &e{0}'
+    ready: '&7人齐了，点这个开打'
+    rules:
+      call: '&8· &7无差额可过牌；跟注补差额；加注后其他人可继续再加注'
+      heading: '&e&l多人怎么玩'
+      hole_cards: '&8· &7每人两张暗牌，只有自己看得到'
+      rake: '&7池里只派出 &e80%&7，其余是抽水'
+      seat: '&8· &7点击指定空位入座；首位入座者为房主，换座不转移'
+      showdown: '&8· &7最后比牌，牌最大的赢走整池'
+      start: '&8· &7凑够两个人，房主点「开局发牌」&8（这时才扣底注）'
+      turn: '&8· &7翻牌/转牌/河牌分别下注，跟齐并响应完才进入下一轮'
+    seat:
+      left: 左侧
+      middle: 中间
+      right: 右侧
+    seat_card:
+      empty: '&7空着，可以坐'
+      heading: '{0} 号位 &8· &7{1}'
+      host: '&6★ 房主，由他开局'
+      leave: '&7再点一下起身'
+      location: '&8桌面{0}的那把椅子'
+      select: '&e▶ 点一下坐这里'
+      waiting: '&7已入座，点击其他空位可换座'
+      yours: '&a▶ 你就坐在这'
+    seat_map:
+      heading: '&7桌位示意'
+      left: '&7左侧 &8· &f1 号位'
+      middle: '&7中间 &8· &f2 号位'
+      right: '&7右侧 &8· &f3 号位'
+    seated: '&7已入座 &f{0} &7/ &f3 &8· &7你 &f{1} {2} 号位'
+    sit_first: '&7先坐下再开局'
+    solo_no_wait: '&7不想等人，就自己跟庄家打'
+    solo_rules: '&7规则和赔率在下一页'
+    title: '&8德州扑克 &8· &f{0}'
+  message:
+    maintenance_refund_failed: '&c机器维护，这一局已取消，但押注退回失败，请联系管理员。'
+    maintenance_refunded: '&e机器维护，这一局已取消，押注 &f{0} &e金币已退回。'
+    timeout: '&7超时没操作，自动弃牌。'
+  pay_table:
+    bonus_heading: '&7牌型奖励（按底注倍数）：'
+    bonus_line: '&7· {0} &e{1}:1'
+    example: '&8底注 {0} 时，皇家同花顺奖励 {1} 金币'
+    no_bonus: '&7· 顺子及以下 &8无'
+    not_qualified: '&7庄家不够牌：退还全部押注 + 牌型奖励'
+    push: '&7和局：退还全部押注'
+    win: '&7赢：净赚 &e2 倍底注 &7+ 牌型奖励'
+  points_suffix: ' &8· &7+{0} 积分'
+  result:
+    dealer_not_qualified: 庄家不够牌
+    fold: 弃牌
+    loss: 输
+    push: 和局
+    win: 赢
+  round:
+    ante_failed: '&c底注 &f{0} &c扣款失败，这桌取消了。'
+    broadcast: '&8[&6&l扑克&8] &r&e{0} &f在 &6{1} &f用 &6{2} &f赢下 &6{3} &f金币！'
+    called: '&a你跟注 &f{0} &a金币，现在池里 &f{1} &a金币。'
+    cannot_call: '&c金币不够跟注，只能弃牌。'
+    folded: '&7你弃牌了，这局投进去的 &f{0} &7金币留在池里。'
+    gui:
+      action_hint: '&7点过牌/跟注、加注或弃牌继续'
+      already_paid: '&7你这一把已投：&f{0}'
+      call: '&a&l跟注'
+      call_cost: '&7再押 &e{0} &7金币，继续比牌'
+      call_disabled: '&8跟注'
+      fold_disabled: '&8弃牌'
+      fold_loss: '&7已经投的 &e{0} &7金币留下，不退回'
+      folded: '&8弃牌'
+      in_hand: '&7在局'
+      not_your_turn: '&8还没轮到你'
+      pot: '&7池子：&e{0} &7金币'
+      pot_after_call: '&7跟注后池子：&e{0} &7金币'
+      seat_status: '&7{0} 号位 &f{1} &8· {2}'
+      seat_status_paid: '&7{0} 号位 &f{1} &8· {2} &8· 已投 &7{3}'
+      table_heading: '&7桌上的情况'
+      total_after_call: '&7跟注后这一把总共投 &e{0}'
+      winner_pays: '&7赢家能拿：&e{0}'
+      you: '&a你'
+    label:
+      collecting: '&6&l德州扑克 &e&l▶ 收池'
+      disconnected: '&6&l德州扑克 &7&l▶ {0} 掉线'
+      no_winner: 无
+      showdown: '&6&l德州扑克 &e&l▶ 摊牌'
+      turn_river: '&6&l德州扑克 &e&l▶ 转牌 · 河牌'
+      waiting: '&6&l德州扑克 &e&l▶ 等 {0}'
+      winner: '&6&l德州扑克 &e&l▶ {0} 赢 &f{1}'
+    log:
+      all_offline: '[多人扑克] {0} 全员离线，按中断退款'
+      exception: '[赌场] {0} 多人扑克异常，按中断处理（退款并解锁）'
+      refund: '[多人扑克中断] {0} @ {1} 退还 {2} 金币 -> 已退'
+      refund_failed: '[多人扑克中断] {0} @ {1} 退还 {2} 金币 -> 退还失败，需人工补发'
+    not_in_hand: '&e这一把没有你。'
+    note:
+      fold: 多人 弃牌
+      loss: 多人 {0} 输给 {1}
+      split: 多人 {0} 赢（平分）
+      win: 多人 {0} 赢
+    started: '&6&l德州扑克 &7开局，底注 &f{0} &7，同桌 &f{1} &7人，你坐 {2} 号位（{3}）。'
+    summary:
+      fold: '&7你弃牌，投进去 &f{0} &7金币留在池里 &8（池 {1} / 派出 {2}）'
+      loss: '&7你 &f{0}&7，没赢 &8（池 {1} / 派出 {2}）'
+      win: '&7你 &f{0}&7，赢下 &f{1} &8（池 {2} / 派出 {3}）'
+    title:
+      pot: '&7池 {0} &8· &7派 {1}{2}{3}'
+      split_suffix: ' &8· &7{0} 人平分'
+      won: '&6&l赢下 &f{0}'
+    waiting: '&7轮到 &f{0} &7决定，等他一下。'
+    winner_pot: '&8（{0} 赢，池 {1} 金币）'
+  solo:
+    action_hint: '&7点加注 / 弃牌继续'
+    actual_rtp: '&7实测回收：&f{0}'
+    ante: '&7当前底注：&e{0}'
+    ante_paid: '&7底注：&e{0} &7金币（已扣）'
+    balance: '&7你的金币：&f{0}'
+    broadcast: '&8[&6&l扑克&8] &r&e{0} &f在 &6{1} &f拿到 &6{2} &f，抱走 &6{3} &f金币！'
+    deal: '&6&l入座发牌'
+    decide_after_deal: '&8看完牌再决定加不加'
+    fold_loss: '&7只损失已经押的底注 &e{0} &7金币'
+    heading: '&6&l德州扑克'
+    label:
+      folded: '&6&l德州扑克 &7&l▶ 弃牌'
+      result: '&6&l德州扑克 {0}&l▶ {1}'
+      reveal: '&6&l德州扑克 &e&l▶ 开最后两张'
+      showdown: '&6&l德州扑克 &e&l▶ 开牌'
+      your_turn: '&6&l德州扑克 &e&l▶ 轮到你了'
+    log:
+      exception: '[赌场] {0} 扑克动画异常，按中断处理（退款并解锁）'
+      refund: '[扑克中断] {0} @ {1} 退还 {2} 金币 -> 已退'
+      refund_failed: '[扑克中断] {0} @ {1} 退还 {2} 金币 -> 退还失败，需人工补发'
+    machine_totals: '&7本机累计：&f{0} &7局 / 投入 &f{1} &7/ 派出 &f{2}'
+    menu_title: '&8德州扑克 · {0}'
+    message:
+      cannot_raise: '&c金币不够加注，只能弃牌。'
+      folded: '&7这把弃了，底注 &f{0} &7金币归庄家。'
+      hand_comparison: '&7你 &f{0} &7对庄家 &f{1}'
+      no_payout: '{0} &7· {1}{2}&7，没有回奖。'
+      raise_failed: '&c扣款失败，这次没加成。'
+    note:
+      bonus: '{0} 对 {1} {2} 奖励x{3}'
+      fold: '{0} 弃牌'
+      outcome: '{0} 对 {1} {2}'
+    pay_ante: '&7先押底注 &e{0} &7金币'
+    points: '&7我的积分：&e{0}'
+    raise: '&a&l加注'
+    raise_cost: '&7加注：再押 &e{0} &7金币'
+    raise_disabled: '&8加注'
+    raise_profit: '&7赢了净赚 &e{0} &7金币 + 牌型奖励'
+    raise_refund: '&7庄家不够牌就退还全部押注'
+    raise_reveal: '&7再押 &e{0} &7金币，翻完五张公共牌'
+    raise_total: '&7加注后这一局总共押 &e{0}'
+    rules:
+      best_hand: '&7比大小：各自底牌 + 公共牌里挑最好的五张'
+      cards: '&7你和庄家各两张底牌，桌面五张公共牌'
+      decision: '&7看过牌之后选加注还是弃牌'
+      heading: '&e&l怎么玩'
+      qualify: '&7庄家要有一对 4 以上才算够牌，否则直接赔底注'
+      stake: '&7弃牌只输底注，加注要再押两倍底注'
+    title:
+      fold: '&8&l弃牌'
+      fold_ante: '&7底注 &f{0} &7金币{1}'
+      payout: '&f+{0} &f金币 · &7{1}{2}'
+    total_after_raise: '&7加注后总共要押：&e{0}'
+  betting:
+    limit: '&c本次加注超过下注轮上限，请跟注或弃牌。'
+    insufficient: '&c本次需要 {0} 金币；未扣款，请选择其他合法操作。'
+    raised: '&a本次投入 {0} 金币完成加注，底池现为 {1} 金币。'
+    checked: '&a已过牌（本次投入 {0}），底池 {1} 金币。'
+    check: '&a&l过牌'
+    raise: '&6&l加注'
+    raise-info: '&7本次扣款 {0}；在跟齐后再加 {1}'
+    no-all-in: '&8未启用全押/边池；不足额不能加注'
+    next-street: '&e翻公共牌（现有 {0} 张），即将开始新一轮下注'
+    start-failed: 创建多人牌局失败，已尝试退还本次底注。
+    payout-failed: 玩家 {0} 在机台 {1} 的 {2} 金币派彩失败，请人工核对，勿重复结算整局。
+    solo-payout: '&7胜局牌型 {0}：实际总派彩 {1}'

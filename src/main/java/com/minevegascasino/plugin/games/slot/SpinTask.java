@@ -8,6 +8,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Sched;
 
 import java.time.Duration;
@@ -28,6 +29,7 @@ public final class SpinTask implements Runnable, GameTask {
    private static final int LAMP_DIM = 2;
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -50,11 +52,12 @@ public final class SpinTask implements Runnable, GameTask {
    public SpinTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, int[] var5, double var6, long var8) {
       this.plugin = var1;
       this.machine = var2;
+      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
       this.result = var5.clone();
-      this.multiplier = var6;
+      this.multiplier = var6 * this.payoutFactor;
       this.syms = new SymbolDef[3];
       int[] faces = new int[3];
 
@@ -64,7 +67,7 @@ public final class SpinTask implements Runnable, GameTask {
          faces[var10] = this.syms[var10].face();
       }
 
-      this.pay = var8;
+      this.pay = Payouts.scale(var8, this.payoutFactor);
       boolean var14 = var5[0] == var5[1] && var5[1] == var5[2];
       boolean var15 = var5[0] == var5[1];
       this.kind = var14 ? 4 : (var15 ? 2 : 0);

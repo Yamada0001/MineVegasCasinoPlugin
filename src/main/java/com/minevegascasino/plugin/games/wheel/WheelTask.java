@@ -6,6 +6,7 @@ import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Anim;
 import com.minevegascasino.plugin.util.Sched;
 
@@ -23,6 +24,7 @@ import org.bukkit.entity.Player;
 public final class WheelTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -43,12 +45,13 @@ public final class WheelTask implements Runnable, GameTask {
    public WheelTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, int var5, long var6) {
       this.plugin = var1;
       this.machine = var2;
+      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
       this.segment = var5;
       this.quarters = WheelTable.quarters(var5);
-      this.pay = var6;
+      this.pay = Payouts.scale(var6, this.payoutFactor);
       this.plan = new WheelPlan(var2.wheelStop, var5, System.nanoTime(), WheelTable.kindOf(this.quarters));
    }
 
@@ -163,8 +166,8 @@ public final class WheelTask implements Runnable, GameTask {
       }
 
       Sched.player(this.plugin, var2, () -> {
-         String var4x = WheelTable.multiplierText(this.segment, var1.wheelDivisor);
-         if (this.quarters <= 0) {
+         String var4x = Lang.text("wheel.table.multiplier", Payouts.format((double)this.pay / this.bet));
+         if (this.pay <= 0) {
             this.plugin.msg().send(var2, var1.msgLose);
             this.showResult(var2, Msg.c(Lang.text("game.wheel.blank-result")), Msg.c(Lang.text("game.wheel.blank-info")));
          } else {
@@ -174,12 +177,12 @@ public final class WheelTask implements Runnable, GameTask {
             this.showResult(var2, Msg.c(var6), Msg.c(Lang.text("game.common.result-payout", this.pay)));
          }
       });
-      double var7 = (double)this.quarters / var1.wheelDivisor;
+      double var7 = (double)this.pay / this.bet;
       if (this.pay > 0L && var1.broadcastMin > 0.0 && var7 >= var1.broadcastMin && this.pay >= var1.broadcastMinPay) {
          Sched.broadcast(
             this.plugin,
             Msg.c(
-               Lang.text("game.wheel.broadcast", this.playerName, this.machine.name, WheelTable.multiplierText(this.segment, var1.wheelDivisor), this.pay)
+               Lang.text("game.wheel.broadcast", this.playerName, this.machine.name, Lang.text("wheel.table.multiplier", Payouts.format((double)this.pay / this.bet)), this.pay)
             )
          );
       }

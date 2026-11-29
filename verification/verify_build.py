@@ -27,6 +27,7 @@ CHECKS = {
     "ShopChecks.java": "com.minevegascasino.plugin.shop.ShopChecks",
     "QodanaChecks.java": "QodanaChecks",
     "TextApiChecks.java": "TextApiChecks",
+    "ManagementChecks.java": "ManagementChecks",
 }
 
 
@@ -92,7 +93,8 @@ def verify_artifacts() -> Path:
         require(descriptor_value(descriptor, "main") == "com.minevegascasino.plugin.MineVegasCasinoPlugin",
                 "Plugin entrypoint changed")
         require("${project.version}" not in descriptor, "plugin.yml was not Maven-filtered")
-        for resource in ["config.yml", "shop.yml", "lang/en.yml", "lang/zh_CN.yml"]:
+        resources = ["config.yml", "shop.yml"] + [path.relative_to(ROOT / "src/main/resources").as_posix() for path in (ROOT / "src/main/resources/lang").rglob("*.yml")]
+        for resource in resources:
             expected = (ROOT / "src/main/resources" / resource).read_bytes()
             require(plugin.read(resource) == expected, f"Resource was filtered or changed: {resource}")
         verify_packages(plugin, sources)

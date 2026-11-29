@@ -1,0 +1,125 @@
+config:
+  warning:
+    default-tier: bet.default={0} is not a configured tier; using {1}.
+    invalid-material: '{0}={1} is not a valid material name.'
+    missing-symbols: config.yml is missing the symbols section; the plugin cannot run games.
+    points-rate: Invalid points.per={0}; reset to 10 coins per point.
+    symbol-face: symbols.{0}.face={1} is outside 0..7; using {2}.
+    symbol-material: Unrecognized material in symbols.{0}; skipping the symbol.
+    symbol-payout: symbols.{0} has a negative or non-finite payout; treating the invalid value as zero.
+    symbol-section: symbols.{0} is not a section; skipping it.
+    symbol-total-weight: Total symbol weight exceeds {0}; the plugin cannot run slot games.
+    symbol-weight: symbols.{0} has a nonpositive weight; skipping the symbol.
+    tier-not-positive: 'Ignoring nonpositive bet tier: {0}.'
+    tiers-empty: No usable bet tiers; using [10, 50, 100, 500, 1000].
+    tiers-gui-limit: There are {0} bet tiers; the menu shows the first 8. Use /slot 下注 for the rest.
+    too-few-symbols: At least 2 valid symbols are required; found {0}.
+    wheel-divisor-invalid: Invalid wheel.divisor={0}; reset to 4 to match the wheel markings.
+    wheel-divisor-mismatch: wheel.divisor={0} differs from 4; a sector marked 5 actually pays {1}x.
+service:
+  ledger:
+    close-failed: 'Could not close the ledger file: {0}'
+    console-only: Could not create ledger directory {0}; this run will log transactions to the console only.
+    console-warning: '[ledger] {0}'
+    create-dir-failed: Could not create directory {0}.
+    disabled: Transaction logging is disabled (ledger.enabled=false in config.yml).
+    flush-failed: 'Could not flush the ledger: {0}'
+    open-failed: 'Could not open ledger file {0}: {1}'
+    write-failed: 'Could not write ledger entry ({0}): {1}'
+    writing: Writing the ledger to {0} (one CSV per day, {1}-day retention).
+    writing-purged: 'Writing the ledger to {0} (one CSV per day, {1}-day retention). Expired files removed: {2}.'
+  machines:
+    additional-entities-cleared: Removed {0} additional entities after the spawn failure.
+    cleared-chunk-flag: Cleared the legacy persistent force-load flag on chunk {0},{1}; plugin chunk tickets are used instead.
+    create-failed: Could not create machine {0}; rolled back the changes.
+    data-dir-failed: Could not create data directory {0}.
+    folia-cleanup-skipped: 'Skipped Folia cleanup for machine {0}: {1}'
+    loaded: 'Loaded casino machines: {0}.'
+    missing-file: No machines.yml found. Use /slot admin create <name> to create the first machine.
+    missing-world: 'Skipping machine {0}: its world field is missing.'
+    nearby-entities-cleared: Removed {1} leftover entities near machine {0}.
+    parts:
+      body: body {0}/{1}
+      empty: all slots are empty
+      hitbox: hitbox
+      lever: lever
+      lights: light cover
+      moving: moving parts {0}/{1}
+      reel: reel {0}
+      separator: ', '
+      title: title
+    rebuild: '[Rebuild] Machine {0} is missing {1} parts ({2}); rebuilding its display.'
+    repair-failed: Could not repair machine {0}.
+    save-failed: 'Could not save machines.yml: {0}'
+    shutdown-cleanup-failed: 'Could not remove display entities on shutdown (Folia cross-thread access): {0}'
+    shutdown-orphans-cleared: Removed {0} untracked entities on shutdown.
+    spawn-batches: Spawning display entities over {0} ticks ({1} machines total, 2 per tick) to avoid a startup hitch.
+    spawn-complete: 'Display spawning complete: {0} machines / {1} entities.'
+    spawn-rolled-back: Entity spawning failed partway through for machine {0}; the partial display was removed.
+    unloaded-world: 'Skipping machine {0}: world {1} is not loaded.'
+    purge-failed: Could not remove stray entities for machine {0}; cleanup continues for other machines.
+    audit-failed: Could not inspect machine {0}; its live entity count remains unknown.
+    tag-count-failed: Could not count tagged entities for machine {0}; this machine is omitted from the snapshot.
+    shutdown-orphans-purge-failed: Could not remove untracked machine entities on shutdown.
+    label-update-failed: Could not update machine label entity {0}; a later update may retry.
+  plugin:
+    audit:
+      displays-restored: '[Audit] Restored displays for {0} machines.'
+      orphans-cleared: '[Audit] Found {0} more entities than expected; removed {1} orphaned entities.'
+      rebuilds: '[Audit] Full machine rebuilds this cycle: {0}. Check whether chunks are repeatedly loading and unloading.'
+      summary: '[Audit] Machines: {0} ({1} in loaded chunks) · Entities: {2}/{3} expected · Total: {4} spawned, {5} removed, {6} rebuilt · Active games: {7} · Players online: {8} · Heap: {9}/{10} MB'
+    build-stamp: 'Loaded JAR: {0} · {1} B · SHA-256 {2}… (reload the plugin after changing the JAR to avoid missing-class errors)'
+    build-stamp-failed: 'Could not read the plugin JAR fingerprint (the plugin can still run): {0}'
+    config-warning: '[Config] {0}'
+    economy-connected: 'Connected to economy provider: {0}'
+    invalid-symbols: The symbol table has fewer than two valid symbols. Disabling the plugin. Check the symbols section in config.yml.
+    machine-start-schedule-failed: 'Could not schedule machine startup. Machines will be repaired when their chunks load: {0}'
+    missing-economy: No Vault economy provider was found (for example, EssentialsX). Disabling the plugin.
+    pending:
+      applied: '[Data] Applied pending replacement for {0} ({1} bytes).'
+      failed: '[Data] Could not apply the pending replacement for {0}; continuing with the original file: {1}'
+    play:
+      charge-failed: '&cCould not charge your bet. Try again later.'
+      charge-warning: '[Charge failed] {0} bet {1} at {2}.'
+      invalid-config: '&cThe machine configuration has a problem. You cannot play right now.'
+      no-permission: '&cYou do not have permission to use casino machines.'
+      refund-failed: '&cThe game could not start and your bet could not be refunded. Please contact an administrator.'
+      refunded: '&cThe game could not start. Your bet of &f{0} &ccoins was refunded.'
+      start-failed: '[Game start failed] {0} at {1}; bet: {2}.'
+      too-far: '&cYou are too far away. Move closer to the machine to play.'
+      unloaded-world: '&cThis machine is unavailable because its world is not loaded.'
+    players:
+      invalid-uuid: 'Invalid UUID in players.yml: {0}'
+      large-table: There are {0} player preference entries (bets/lanes/colors). Consider removing long-inactive players from players.yml.
+      save-failed: 'Could not save players.yml: {0}'
+    shop:
+      serialization-failed: '[Shop] Item serialization self-test failed. Do not list custom items yet; they may not be saved correctly.'
+      serialization-ok: '[Shop] Item serialization self-test passed. Custom items can be saved and loaded.'
+      warning: '[Shop] {0}'
+    stale-displays-cleared: Removed {0} display entities left over from the previous run.
+    summary:
+      derby: 'Duck Race · RTP: {0}% (first place: {1}% / second place: {2}%)'
+      machines: 'Casino machines ready: {0} · Bet tiers: {1} · Default: {2}'
+      odds-mismatch: 'Odds self-test mismatch: formula {0} vs enumeration {1}. Keep the machines closed until the logic is fixed.'
+      points-disabled: 'Points disabled · {0} players / {1} total points · Redeemable items: {2}'
+      points-enabled: 'Points enabled ({0} coins spent = 1 point) · {1} players / {2} total points · Redeemable items: {3}'
+      ranking-disabled: 'High Roller Leaderboard disabled · Records: {0} machines / {1} players'
+      ranking-enabled: 'High Roller Leaderboard enabled (top {0} on machine panels) · Records: {1} machines / {2} players'
+      symbols: 'Symbols: {0} · Theoretical RTP: {1}% · Hit rate: {2}% ({3}% triples) · Average winning payout: {4}x'
+      wheel: 'Wheel of Fortune · RTP: {0}% · No payout: {1}% · Any payout: {2}% · Profit: {3}% (unchanged wheel multipliers; divisor {4})'
+  ranking:
+    file-header: MineVegas Casino · Total stakes by machine (coins; maintained by the plugin)
+    invalid-file: 'Invalid data in ranking.yml; starting with an empty leaderboard: {0}'
+    loaded: 'Loaded leaderboard: {0} machines / {1} bet records.'
+    read-failed: 'Could not read ranking.yml; starting with an empty leaderboard: {0}'
+    save-failed: 'Could not save ranking.yml: {0}'
+    uuid-migrated: Migrated {0} leaderboard players to their online-mode UUIDs and merged their old offline-mode records.
+  scheduler:
+    failed: '[Casino] Could not schedule a task: {0}'
+    folia-fallback: '[Casino] Could not initialize Folia schedulers; falling back to the Bukkit scheduler: {0}'
+    player-delayed-failed: '[Casino] Could not schedule a delayed player task: {0}'
+    player-failed: '[Casino] Could not schedule a task on the player thread: {0}'
+    timer-threw: '[Casino] Scheduled task failed.'
+diagnostics:
+  player-notification-failed: Could not notify the player about a completed round.
+  ledger-read-failed: Could not read ledger file {0}.

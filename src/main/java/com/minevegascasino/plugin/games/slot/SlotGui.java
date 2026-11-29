@@ -8,6 +8,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,7 @@ public final class SlotGui {
             List.of(
                Lang.text("game.common.balance", fmt(var6)),
                Lang.text("game.common.current-bet", var8),
-               Lang.text("game.common.max-payout", Math.round(var8 * peakMultiplier(var3))),
+               Lang.text("game.common.max-payout", Payouts.preview(Math.round(var8 * peakMultiplier(var3)), var2)),
                "",
                Lang.text("game.common.spin-stats", var2.spins, fmt(var2.moneyIn), fmt(var2.moneyOut)),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
@@ -58,7 +59,7 @@ public final class SlotGui {
       for (int var13 = 0; var13 < var9.size() && var13 < 9; var13++) {
          int var14 = var9.get(var13);
          var5.setItem(
-            var10 + var13, WheelGui.betButton(var14 == var8, var13, var14, List.of(Lang.text("game.slot.bet-max-payout", trim(var11), Math.round(var14 * var11))))
+            var10 + var13, WheelGui.betButton(var14 == var8, var13, var14, List.of(Lang.text("game.slot.bet-max-payout", Payouts.odds(var11, var2), Payouts.preview(Math.round(var14 * var11), var2))))
          );
       }
 
@@ -68,6 +69,7 @@ public final class SlotGui {
          var5.setItem(22, item(Material.LEVER, Lang.text("game.slot.spin", var8), List.of(Lang.text("game.slot.spin-close"), Lang.text("game.slot.spin-screen"))));
       }
 
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
 
@@ -90,7 +92,7 @@ public final class SlotGui {
             Material.SUNFLOWER,
             Lang.text("game.slot.paytable-name"),
             List.of(
-               Lang.text("game.slot.paytable-rtp", String.format("%.2f%%", var4.rtp() * 100.0)),
+               Lang.text("game.slot.paytable-rtp", String.format("%.2f%%", var4.rtp() * var2.payoutFactor() * 100.0)),
                Lang.text("game.slot.paytable-hit", String.format("%.2f%%", var4.hitRate() * 100.0), String.format("%.2f%%", var4.tripleRate() * 100.0)),
                Lang.text("game.slot.paytable-bet", var18),
                Lang.text("game.slot.paytable-summary")
@@ -106,15 +108,16 @@ public final class SlotGui {
          ArrayList<String> var17 = new ArrayList<>();
          var17.add(Lang.text("game.slot.symbol-weight", var4.weight(var9)));
          var17.add(Lang.text("game.slot.symbol-reel", String.format("%.2f%%", var11 * 100.0)));
-         var17.add(Lang.text("game.slot.symbol-pair", String.format("%.2f%%", var15 * 100.0), trim(var4.pairPay(var9))));
-         var17.add(Lang.text("game.slot.symbol-triple", String.format("%.3f%%", var13 * 100.0), trim(var4.triplePay(var9))));
+         var17.add(Lang.text("game.slot.symbol-pair", String.format("%.2f%%", var15 * 100.0), Payouts.odds(var4.pairPay(var9), var2)));
+         var17.add(Lang.text("game.slot.symbol-triple", String.format("%.3f%%", var13 * 100.0), Payouts.odds(var4.triplePay(var9), var2)));
          var17.add("");
-         var17.add(Lang.text("game.slot.symbol-payout", var18, Math.round(var18 * var4.pairPay(var9)), Math.round(var18 * var4.triplePay(var9))));
+         var17.add(Lang.text("game.slot.symbol-payout", var18, Payouts.preview(Math.round(var18 * var4.pairPay(var9)), var2), Payouts.preview(Math.round(var18 * var4.triplePay(var9)), var2)));
          var6.setItem(9 + var9, item(var10.material(), var10.name(), var17));
       }
 
       var6.setItem(40, item(Material.ARROW, Lang.text("game.common.back"), List.of(Lang.text("game.slot.back-panel"))));
       var6.setItem(44, item(Material.BARRIER, Lang.text("game.common.close"), List.of()));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var6, var2);
       var1.openInventory(var6);
    }
 

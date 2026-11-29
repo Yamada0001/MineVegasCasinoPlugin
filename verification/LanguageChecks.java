@@ -37,21 +37,8 @@ public final class LanguageChecks {
       System.out.println("LanguageChecks: " + english.size() + " bilingual keys and formatting checks passed");
    }
 
-   private static Map<String, String> load(String language) throws Exception {
-      String resource = "lang/" + language + ".yml";
-      var stream = LanguageChecks.class.getClassLoader().getResourceAsStream(resource);
-      require(stream != null, "Missing resource: " + resource);
-      var config = new YamlConfiguration();
-      try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
-         config.load(reader);
-      }
-      var strings = new TreeMap<String, String>();
-      config.getValues(true).forEach((key, value) -> {
-         if (value instanceof String string) {
-            strings.put(key, string);
-         }
-      });
-      return strings;
+   private static Map<String, String> load(String language) {
+      return com.minevegascasino.plugin.i18n.LanguageFiles.bundled(language);
    }
 
    private static ArrayList<String> placeholders(String message) {

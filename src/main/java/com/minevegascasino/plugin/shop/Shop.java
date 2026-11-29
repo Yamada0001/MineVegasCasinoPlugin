@@ -38,6 +38,9 @@ public final class Shop {
       return Lang.legacy("shop.defaults.footer", this.footer, "");
    }
 
+   public void title(String value) { this.title = value; }
+   public void footer(String value) { this.footer = value; }
+
    public List<Shop.Item> items() {
       return this.items;
    }

@@ -5,6 +5,7 @@ import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Sched;
 
 import java.time.Duration;
@@ -35,6 +36,7 @@ public final class BlackjackTask implements Runnable, GameTask {
    private static final int PHASE_DONE = 5;
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final BlackjackTable.Shoe shoe;
@@ -68,6 +70,7 @@ public final class BlackjackTask implements Runnable, GameTask {
    public BlackjackTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5, boolean var7) {
       this.plugin = var1;
       this.machine = var2;
+      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
@@ -341,7 +344,8 @@ public final class BlackjackTask implements Runnable, GameTask {
          this.phase = 4;
          this.resultUntil = this.frame + 45;
          int var1 = BlackjackTable.result(this.player, this.pn, this.dealer, this.dn);
-         long var2 = BlackjackTable.payout(this.bet, var1);
+         long basePay = BlackjackTable.payout(this.bet, var1);
+         long var2 = var1 == 1 ? basePay : Payouts.scale(basePay, this.payoutFactor);
          if (var2 > 0L) {
             this.plugin.eco().give(Bukkit.getOfflinePlayer(this.playerId), var2);
             this.machine.moneyOut += var2;

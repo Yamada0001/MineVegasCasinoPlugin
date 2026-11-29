@@ -55,6 +55,8 @@ public final class Listeners implements Listener {
    @EventHandler
    public void onQuit(PlayerQuitEvent var1) {
       this.lastOpen.remove(var1.getPlayer().getUniqueId());
+      this.plugin.leavePokerLobbies(var1.getPlayer().getUniqueId());
+      ShopEdit.invalidate(var1.getPlayer().getUniqueId());
    }
 
    @EventHandler

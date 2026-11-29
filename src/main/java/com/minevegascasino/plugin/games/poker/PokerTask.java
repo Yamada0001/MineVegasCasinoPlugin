@@ -5,6 +5,7 @@ import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Sched;
 
 import java.time.Duration;
@@ -37,6 +38,7 @@ public final class PokerTask implements Runnable, GameTask {
    private static final int SEAT = 1;
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final PokerTable.Shoe shoe;
@@ -67,6 +69,7 @@ public final class PokerTask implements Runnable, GameTask {
    public PokerTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5) {
       this.plugin = var1;
       this.machine = var2;
+      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.ante = Math.max(1, var4);
@@ -371,7 +374,8 @@ public final class PokerTask implements Runnable, GameTask {
          this.playerScore = PokerTable.score(var1, 7);
          this.dealerScore = PokerTable.score(var2, 7);
          this.result = PokerTable.result(this.playerScore, this.dealerScore);
-         long var6 = PokerTable.payout(this.ante, this.result, this.playerScore);
+         long var6 = Payouts.withReturnedStake(PokerTable.payout(this.ante, this.result, this.playerScore),
+            this.result == 2 || this.result == 3 ? this.charge : 0, this.payoutFactor);
          this.phase = 4;
          this.resultUntil = this.frame + 60;
          if (var6 > 0L) {
@@ -395,7 +399,7 @@ public final class PokerTask implements Runnable, GameTask {
       this.machine.moneyIn = this.machine.moneyIn + this.charge;
       this.plugin.rank().add(this.machine, this.playerId, this.playerName, this.charge);
       this.plugin.requestSave();
-      this.pointGain = this.plugin.book(this.machine, this.playerId, this.playerName, this.charge, (int)var1, this.note());
+      this.pointGain = this.plugin.book(this.machine, this.playerId, this.playerName, this.charge, var1, this.note());
    }
 
    private String note() {
@@ -458,7 +462,8 @@ public final class PokerTask implements Runnable, GameTask {
    }
 
    private long settledPay() {
-      return this.playerScore < 0 ? 0L : PokerTable.payout(this.ante, this.result, this.playerScore);
+      return this.playerScore < 0 ? 0L : Payouts.withReturnedStake(PokerTable.payout(this.ante, this.result, this.playerScore),
+         this.result == 2 || this.result == 3 ? this.charge : 0, this.payoutFactor);
    }
 
    private void finish() {

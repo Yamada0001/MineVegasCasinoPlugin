@@ -1,0 +1,240 @@
+poker:
+  category:
+    flush: Flush
+    four_of_a_kind: Four of a Kind
+    full_house: Full House
+    high_card: High Card
+    pair: Pair
+    royal_flush: Royal Flush
+    straight: Straight
+    straight_flush: Straight Flush
+    three_of_a_kind: Three of a Kind
+    two_pair: Two Pair
+  gui:
+    auto_fold: '&7You automatically fold after 30 seconds without a decision.'
+    board: '&7Community cards: {0}'
+    cannot_afford: '&cNot enough coins. You can only fold.'
+    close: '&cClose'
+    current_hand: '&7Your best hand so far: &e{0}'
+    fold: '&c&lFold'
+    fold_hint: '&7Give up this hand.'
+    hand_heading: '&6&lYour Hand'
+    hand_title: '&8Your Hand · {0}'
+    hide: '&7Hide Menu'
+    hole_cards: '&7Your hole cards: {0}'
+    pay_table: '&7Pay Table'
+    reopen: '&7Your cards stay on the table. Right-click it to reopen the menu.'
+    time_limit: '&7Time limit: &f30 &7seconds'
+    timeout_hint: '&8Running out of time counts as folding.'
+  label:
+    dealing: '&6&lTexas Hold’em &e&l▶ Dealing'
+  lobby:
+    ante: '&7Ante: &e{0} &7coins &8· &7Free to sit'
+    ante_locked: '&8Players are seated. The ante is locked.'
+    charge_ante: '&7When dealt, each player posts an ante of &e{0}'
+    deal: '&a&lDeal'
+    deal_disabled: '&8&lDeal'
+    heading: '&6&lTexas Hold’em &8· &7Multiplayer'
+    host_sets_ante: '&8The host sets the ante.'
+    machine_totals: '&8Machine totals: {0} rounds &8· &7Wagered {1} &8· &7Paid {2}'
+    message:
+      ante_locked: '&ePlayers are already seated, so the ante is locked.'
+      busy: '&eThe table is still playing a hand.'
+      deal_failed: '&cThe hand could not start. All antes were refunded.'
+      full: '&eThe table is full.'
+      host_sets_ante: '&eThe host sets the ante.'
+      invalid_config: '&cThis machine is misconfigured and cannot be played right now.'
+      left: '&7You left seat {0}.'
+      no_permission: '&cYou do not have permission to use casino machines.'
+      not_enough_players: '&eMultiplayer needs at least two players. To play alone, choose Play the Dealer Solo.'
+      only_host_deals: '&eOnly the host can deal.'
+      player_cannot_afford: '&e{0} cannot afford the {1}-coin ante. Ask them to leave their seat.'
+      player_no_permission: '&e{0} cannot use the casino. Ask them to leave their seat.'
+      player_pending: '&e{0} has another game that has not settled. Please wait.'
+      player_too_far: '&e{0} is away from the table. Ask them to come back.'
+      round_in_progress: '&eA hand is in progress at this table. Wait for it to end.'
+      seat_taken: '&eThat seat is taken. Choose another one.'
+      seated: '&aYou took seat {0} ({1}).'
+      you_cannot_afford: '&cYou cannot afford the ante of &f{0} &ccoins at this table.'
+      you_too_far: '&eYou are too far from {0}. Return to the table before dealing.'
+    not_seated: '&7Seated: &f{0} &7/ &f3 &8· &7You have not taken a seat.'
+    only_host_deals: '&7Only the host ({0}) can deal.'
+    payout_example: '&7The winner can take &e{0}'
+    play_solo: '&6Play the Dealer Solo'
+    players_needed: '&7More players needed: &f{0}'
+    points: '&7Your points: &e{0} &8· &7Earn &f1 &7per &f{1} &7coins wagered &8(redeem with &f/slot points&8)'
+    pot_example: '&7With one call per player, the pot is &e{0}'
+    ready: '&7Enough players are seated. Select Deal to start.'
+    rules:
+      call: '&8· &7Check when matched, call the difference, or raise to reopen action.'
+      heading: '&e&lHow to Play Multiplayer'
+      hole_cards: '&8· &7Each player gets two hole cards visible only to them.'
+      rake: '&7Winners receive &e80% &7of the pot. The house keeps the rest.'
+      seat: '&8· &7Choose an empty seat. The first player to join hosts; moving does not transfer hosting.'
+      showdown: '&8· &7At showdown, the best hand wins the pot.'
+      start: '&8· &7With at least two players, the host selects Deal. &8(The ante is charged then.)'
+      turn: '&8· &7Bet on flop, turn and river; every active player must respond and match.'
+    seat:
+      left: Left
+      middle: Middle
+      right: Right
+    seat_card:
+      empty: '&7Seat available'
+      heading: Seat {0} &8· &7{1}
+      host: '&6★ Host. Only they can deal.'
+      leave: '&7Click again to leave the seat'
+      location: '&8Table seat: {0}'
+      select: '&e▶ Click to take this seat'
+      waiting: '&7Seated; choose another empty seat to move'
+      yours: '&a▶ This is your seat'
+    seat_map:
+      heading: '&7Seat Map'
+      left: '&7Left &8· &fSeat 1'
+      middle: '&7Middle &8· &fSeat 2'
+      right: '&7Right &8· &fSeat 3'
+    seated: '&7Seated: &f{0} &7/ &f3 &8· &7Your seat: &f{2} ({1})'
+    sit_first: '&7Take a seat before dealing.'
+    solo_no_wait: '&7Play against the dealer without waiting for others.'
+    solo_rules: '&7See the rules and pay table in the next menu.'
+    title: '&8Texas Hold’em &8· &f{0}'
+  message:
+    maintenance_refund_failed: '&cThe machine is under maintenance. The hand was canceled, but the refund failed. Contact an administrator.'
+    maintenance_refunded: '&eThe machine is under maintenance. The hand was canceled, and your wager of &f{0} &ecoins was refunded.'
+    timeout: '&7Time ran out. You folded automatically.'
+  pay_table:
+    bonus_heading: '&7Hand bonuses (as multiples of the ante):'
+    bonus_line: '&7· {0} &e{1}:1'
+    example: '&8With an ante of {0}, a royal flush pays a bonus of {1} coins.'
+    no_bonus: '&7· Straight or lower: &8None'
+    not_qualified: '&7Dealer does not qualify: all wagers returned, plus the hand bonus.'
+    push: '&7Push: all wagers returned.'
+    win: '&7Win: profit of &e2× the ante &7plus the hand bonus.'
+  points_suffix: ' &8· &7+{0} points'
+  result:
+    dealer_not_qualified: Dealer Does Not Qualify
+    fold: Fold
+    loss: Loss
+    push: Push
+    win: Win
+  round:
+    ante_failed: '&cThe &f{0} &ccoin ante could not be charged. The hand was canceled.'
+    broadcast: '&8[&6&lPoker&8] &r&e{0} &fwon &6{3} &fcoins at &6{1} &fwith &6{2}&f!'
+    called: '&aYou called for &f{0} &acoins. The pot now holds &f{1} &acoins.'
+    cannot_call: '&cNot enough coins to call. You can only fold.'
+    folded: '&7You folded. The &f{0} &7coins you wagered stay in the pot.'
+    gui:
+      action_hint: '&7Check/call, raise or fold to continue'
+      already_paid: '&7You have already wagered: &f{0}'
+      call: '&a&lCall'
+      call_cost: '&7Wager &e{0} &7more coins to stay in the hand.'
+      call_disabled: '&8Call'
+      fold_disabled: '&8Fold'
+      fold_loss: '&7The &e{0} &7coins you already wagered stay in the pot.'
+      folded: '&8Folded'
+      in_hand: '&7In hand'
+      not_your_turn: '&8Not your turn yet'
+      pot: '&7Pot: &e{0} &7coins'
+      pot_after_call: '&7Pot after calling: &e{0} &7coins'
+      seat_status: '&7Seat {0}: &f{1} &8· {2}'
+      seat_status_paid: '&7Seat {0}: &f{1} &8· {2} &8· Wagered &7{3}'
+      table_heading: '&7Table Status'
+      total_after_call: '&7Total wager after calling: &e{0}'
+      winner_pays: '&7The winner can take: &e{0}'
+      you: '&aYou'
+    label:
+      collecting: '&6&lTexas Hold’em &e&l▶ Settling the Pot'
+      disconnected: '&6&lTexas Hold’em &7&l▶ {0} disconnected'
+      no_winner: None
+      showdown: '&6&lTexas Hold’em &e&l▶ Showdown'
+      turn_river: '&6&lTexas Hold’em &e&l▶ Turn · River'
+      waiting: '&6&lTexas Hold’em &e&l▶ Waiting for {0}'
+      winner: '&6&lTexas Hold’em &e&l▶ {0} won &f{1}'
+    log:
+      all_offline: '[Multiplayer Poker] All players at {0} went offline; aborting and issuing refunds'
+      exception: '[Casino] Multiplayer poker failed at {0}; aborting, refunding, and unlocking the table'
+      refund: '[Multiplayer Poker Canceled] Refunded {2} coins to {0} at {1}'
+      refund_failed: '[Multiplayer Poker Canceled] Failed to refund {2} coins to {0} at {1}; manual payment required'
+    not_in_hand: '&eYou are not in this hand.'
+    note:
+      fold: 'Multiplayer: Folded'
+      loss: 'Multiplayer: {0} lost to {1}'
+      split: 'Multiplayer: {0} won (split pot)'
+      win: 'Multiplayer: {0} won'
+    started: '&6&lTexas Hold’em &7has started. Ante: &f{0}&7; players: &f{1}&7. You are in seat {2} ({3}).'
+    summary:
+      fold: '&7You folded, leaving &f{0} &7coins in the pot. &8(Pot: {1} / Paid: {2})'
+      loss: '&7Your &f{0} &7did not win. &8(Pot: {1} / Paid: {2})'
+      win: '&7Your &f{0} &7won &f{1} &8(Pot: {2} / Paid: {3})'
+    title:
+      pot: '&7Pot: {0} &8· &7Paid: {1}{2}{3}'
+      split_suffix: ' &8· &7Split among {0} players'
+      won: '&6&lWon &f{0}'
+    waiting: '&7Waiting for &f{0} &7to decide.'
+    winner_pot: '&8({0} won; pot: {1} coins)'
+  solo:
+    action_hint: '&7Select Raise or Fold to continue.'
+    actual_rtp: '&7Actual return: &f{0}'
+    ante: '&7Current ante: &e{0}'
+    ante_paid: '&7Ante: &e{0} &7coins (paid)'
+    balance: '&7Your balance: &f{0}'
+    broadcast: '&8[&6&lPoker&8] &r&e{0} &fwon &6{3} &fcoins at &6{1} &fwith &6{2}&f!'
+    deal: '&6&lSit and Deal'
+    decide_after_deal: '&8Decide whether to raise after seeing your cards.'
+    fold_loss: '&7You lose only the &e{0} &7coins already posted as the ante.'
+    heading: '&6&lTexas Hold’em'
+    label:
+      folded: '&6&lTexas Hold’em &7&l▶ Folded'
+      result: '&6&lTexas Hold’em {0}&l▶ {1}'
+      reveal: '&6&lTexas Hold’em &e&l▶ Revealing the Last Two Cards'
+      showdown: '&6&lTexas Hold’em &e&l▶ Showdown'
+      your_turn: '&6&lTexas Hold’em &e&l▶ Your Turn'
+    log:
+      exception: '[Casino] Poker animation failed at {0}; aborting, refunding, and unlocking the table'
+      refund: '[Poker Canceled] Refunded {2} coins to {0} at {1}'
+      refund_failed: '[Poker Canceled] Failed to refund {2} coins to {0} at {1}; manual payment required'
+    machine_totals: '&7Machine totals: &f{0} &7rounds / wagered &f{1} &7/ paid &f{2}'
+    menu_title: '&8Texas Hold’em · {0}'
+    message:
+      cannot_raise: '&cNot enough coins to raise. You can only fold.'
+      folded: '&7You folded. The dealer keeps the &f{0} &7coin ante.'
+      hand_comparison: '&7You: &f{0} &7vs. dealer: &f{1}'
+      no_payout: '{0} &7· {1}{2}&7, no payout.'
+      raise_failed: '&cThe charge failed. Your raise did not go through.'
+    note:
+      bonus: '{0} vs. {1}: {2}, bonus ×{3}'
+      fold: '{0} folded'
+      outcome: '{0} vs. {1}: {2}'
+    pay_ante: '&7Post an ante of &e{0} &7coins.'
+    points: '&7Your points: &e{0}'
+    raise: '&a&lRaise'
+    raise_cost: '&7Raise: wager &e{0} &7more coins.'
+    raise_disabled: '&8Raise'
+    raise_profit: '&7Win &e{0} &7coins in profit, plus the hand bonus.'
+    raise_refund: '&7If the dealer does not qualify, all wagers are returned.'
+    raise_reveal: '&7Wager &e{0} &7more coins to reveal all five community cards.'
+    raise_total: '&7Total wager after raising: &e{0}'
+    rules:
+      best_hand: '&7Make the best five-card hand using your hole cards and the board.'
+      cards: '&7You and the dealer get two hole cards each. The board has five community cards.'
+      decision: '&7Look at your cards, then raise or fold.'
+      heading: '&e&lHow to Play'
+      qualify: '&7The dealer needs at least a pair of fours to qualify.'
+      stake: '&7Folding forfeits the ante. Raising costs twice the ante.'
+    title:
+      fold: '&8&lFolded'
+      fold_ante: '&7Ante: &f{0} &7coins{1}'
+      payout: '&f+{0} coins · &7{1}{2}'
+    total_after_raise: '&7Total stake after raising: &e{0}'
+  betting:
+    limit: '&cThis raise exceeds the street limit. Call or fold instead.'
+    insufficient: '&cThis action costs {0} coins. Nothing was charged; choose another action.'
+    raised: '&aRaised with a payment of {0} coins. The pot is now {1}.'
+    checked: '&aChecked (payment {0}); pot {1} coins.'
+    check: '&a&lCheck'
+    raise: '&6&lRaise'
+    raise-info: '&7Pay {0}: call the difference and raise by {1}'
+    no-all-in: '&8No all-in or side pots; raises must be paid in full'
+    next-street: '&eRevealing the board ({0} cards); a new betting street follows'
+    start-failed: Could not start multiplayer poker; a refund of charged antes was attempted.
+    payout-failed: Payout of {2} coins to {0} at {1} failed; review manually rather than settling the entire round again.
+    solo-payout: '&7Winning hand {0}: actual total payout {1}'

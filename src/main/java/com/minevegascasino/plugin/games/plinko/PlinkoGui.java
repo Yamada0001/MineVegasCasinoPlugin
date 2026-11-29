@@ -7,6 +7,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,12 +64,13 @@ public final class PlinkoGui {
       for (int var14 = 0; var14 < 9; var14++) {
          double var15 = PlinkoTable.probability(var14);
          var13.add(
-            Lang.text("game.plinko.pocket-row", var14 + 1, PlinkoTable.multiplierText(var14), String.format("%.2f%%", var15 * 100.0), var6, PlinkoTable.payout(var6, var14))
+            Lang.text("game.plinko.pocket-row", var14 + 1, Payouts.odds(PlinkoTable.multiplier(var14), var2), String.format("%.2f%%", var15 * 100.0), var6, Payouts.preview(PlinkoTable.payout(var6, var14), var2))
          );
       }
 
       var5.setItem(18, WheelGui.item(Material.PAPER, Lang.text("game.plinko.pockets"), var13));
       var5.setItem(22, WheelGui.item(Material.GOLD_INGOT, Lang.text("game.plinko.drop"), List.of(Lang.text("game.common.bet-amount", var6), "", Lang.text("game.plinko.drop-info"))));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
 

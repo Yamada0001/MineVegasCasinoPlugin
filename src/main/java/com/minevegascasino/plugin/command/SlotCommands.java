@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 public final class SlotCommands {
    public static final String USE_PERMISSION = "minevegascasino.use";
    public static final String ADMIN_PERMISSION = "minevegascasino.admin";
+   public static final String PANEL_PERMISSION = "minevegascasino.admin.panel";
 
    private SlotCommands() {
    }
@@ -46,6 +47,9 @@ public final class SlotCommands {
       POINTS_SET(Permission.ADMIN, false, "设置", "set", "设"),
       POINTS_USAGE(Permission.ADMIN, false),
       ADMIN(Permission.ADMIN, false, "管理", "admin"),
+      ADMIN_HELP(Permission.ADMIN, false, "帮助", "help", "?"),
+      PANEL(Permission.ADMIN, true, "面板", "panel", "gui"),
+      FACTOR(Permission.ADMIN, false, "倍率", "factor", "multiplier"),
       CREATE(Permission.ADMIN, true, "创建", "create"),
       REMOVE(Permission.ADMIN, false, "删除", "remove"),
       LIST(Permission.ADMIN, false, "列表", "list"),
@@ -127,7 +131,7 @@ public final class SlotCommands {
 
    private static final List<Action> ROOTS = List.of(Action.BET, Action.RATE, Action.STATS, Action.POINTS, Action.ADMIN, Action.HELP);
    private static final List<Action> ADMIN_ACTIONS = List.of(
-      Action.CREATE, Action.REMOVE, Action.LIST, Action.ODDS, Action.ENTITIES, Action.DOCTOR, Action.DEBUG, Action.SHOP, Action.RELOAD
+      Action.CREATE, Action.REMOVE, Action.LIST, Action.ODDS, Action.ENTITIES, Action.DOCTOR, Action.DEBUG, Action.SHOP, Action.RELOAD, Action.FACTOR, Action.PANEL, Action.ADMIN_HELP
    );
    private static final List<Action> STATS_ACTIONS = List.of(Action.STATS_TODAY, Action.STATS_ME);
    private static final List<Action> POINTS_ACTIONS = List.of(
@@ -246,7 +250,16 @@ public final class SlotCommands {
       if (args.length == 3) {
          switch (action) {
             case POINTS_LOOK, POINTS_GIVE, POINTS_TAKE, POINTS_SET -> addNames(results, playerNames.get(), prefix);
-            case REMOVE -> addNames(results, machineNames.get(), prefix);
+            case CREATE -> {
+               if (prefix.isEmpty()) {
+                  String name = "新机台";
+                  java.util.Set<String> occupied = new java.util.HashSet<>();
+                  machineNames.get().forEach(value -> occupied.add(fold(value)));
+                  for (int number = 2; occupied.contains(fold(name)); number++) name = "新机台" + number;
+                  results.add(name);
+               }
+            }
+            case REMOVE, FACTOR -> addNames(results, machineNames.get(), prefix);
             case ENTITIES -> add(results, Option.CLEAN, prefix);
             case DEBUG -> {
                for (DebugAction mode : DebugAction.values()) {
@@ -262,6 +275,7 @@ public final class SlotCommands {
             }
          }
       } else if (args.length == 4) {
+         if (action == Action.FACTOR) addNames(results, List.of("0", "0.5", "1", "1.5", "2", "10"), prefix);
          if (action == Action.CREATE && !args[2].isEmpty()) {
             for (GameType type : GameType.values()) {
                add(results, type, prefix);

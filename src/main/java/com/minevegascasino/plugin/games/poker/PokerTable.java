@@ -83,7 +83,8 @@ public final class PokerTable {
 
    public static long[] multiPayout(long var0, int var2) {
       int var3 = Math.max(1, var2);
-      long var4 = (long)Math.floor(Math.max(0L, var0) * 0.8);
+      long pot = Math.max(0L, var0);
+      long var4 = pot / 5 * 4 + pot % 5 * 4 / 5;
       long var6 = var4 / var3;
       long var8 = var4 % var3;
       long[] var10 = new long[var3];

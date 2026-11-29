@@ -7,6 +7,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,8 +51,8 @@ public final class DerbyGui {
                Lang.text("game.derby.how-lanes"),
                Lang.text("game.derby.how-first"),
                "",
-               Lang.text("game.derby.how-first-payout", var3.derbyChampion),
-               Lang.text("game.derby.how-second-payout", var3.derbySecond),
+               Lang.text("game.derby.how-first-payout", Payouts.odds(var3.derbyChampion, var2)),
+               Lang.text("game.derby.how-second-payout", Payouts.odds(var3.derbySecond, var2)),
                Lang.text("game.derby.how-second")
             )
          )
@@ -96,6 +97,7 @@ public final class DerbyGui {
       }
 
       var5.setItem(24, WheelGui.item(Material.GOLD_INGOT, Lang.text("game.derby.start"), List.of(Lang.text("game.derby.start-lane", laneName(var7)), Lang.text("game.common.bet-amount", var6), "", Lang.text("game.derby.start-info"))));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
 

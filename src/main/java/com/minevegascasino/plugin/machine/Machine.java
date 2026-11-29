@@ -54,6 +54,12 @@ public final class Machine {
       Arrays.fill(this.pkCard, -2);
    }
 
+   private volatile double payoutFactor = 1.0;
+
+   public double payoutFactor() { return this.payoutFactor; }
+
+   public void payoutFactor(double factor) { this.payoutFactor = Payouts.validate(factor); }
+
    public Location center(World var1) {
       return new Location(var1, this.bx + 0.5, this.by + 0.5, this.bz + 0.5, this.yaw, 0.0F);
    }

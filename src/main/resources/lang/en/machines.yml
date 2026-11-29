@@ -1,0 +1,24 @@
+machine:
+  kind:
+    blackjack: Blackjack
+    derby: Duck Derby
+    plinko: Plinko
+    poker: Poker Table
+    roulette: Roulette Table
+    slot: Slot Machine
+    wheel: Wheel of Fortune
+  label: '&6&lMineVegas &7&oRight-click to play'
+  label-blackjack: '&6&lBlackjack &7&oRight-click to sit'
+  label-derby: '&6&lDuck Derby &7&oRight-click to bet'
+  label-plinko: '&6&lPlinko &7&oRight-click to drop a ball'
+  label-poker: '&6&lTexas Hold''em &7&oRight-click to sit'
+  label-roulette: '&6&lRoulette &7&oRight-click to bet'
+  label-wheel: '&6&lWheel of Fortune &7&oRight-click to play'
+symbols:
+  amethyst: '&d&lAmethyst'
+  dew: '&3&lMoon Dew'
+  diamond: '&b&lDiamond'
+  emerald: '&a&lEmerald'
+  fate: '&5&lFortune'
+  gold: '&6&lGold'
+  star: '&f&lStarlight'

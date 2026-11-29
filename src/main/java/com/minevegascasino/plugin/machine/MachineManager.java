@@ -123,6 +123,8 @@ public final class MachineManager {
                      var7.moneyIn = var5.getDouble("money-in", 0.0);
                      var7.moneyOut = var5.getDouble("money-out", 0.0);
                      var7.wheelStop = var5.getInt("wheel-stop", 0);
+                     try { var7.payoutFactor(var5.getDouble("payout-factor", 1.0)); }
+                     catch (IllegalArgumentException invalidFactor) { this.plugin.getLogger().warning(Lang.text("admin.factor.load-invalid", var4)); }
                      this.machines.put(var4.toLowerCase(Locale.ROOT), var7);
                   } else {
                      this.plugin.getLogger().warning(Lang.text("service.machines.missing-world", var4));
@@ -147,6 +149,7 @@ public final class MachineManager {
          var1.set(var4 + "z", var3.bz);
          var1.set(var4 + "yaw", var3.yaw);
          var1.set(var4 + "wheel-stop", var3.wheelStop);
+         var1.set(var4 + "payout-factor", var3.payoutFactor());
          var1.set(var4 + "spins", var3.spins);
          var1.set(var4 + "money-in", var3.moneyIn);
          var1.set(var4 + "money-out", var3.moneyOut);

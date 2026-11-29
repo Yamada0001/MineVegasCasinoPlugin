@@ -6,6 +6,7 @@ import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Anim;
 import com.minevegascasino.plugin.util.Sched;
 
@@ -23,6 +24,7 @@ import org.bukkit.entity.Player;
 public final class PlinkoTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -44,12 +46,13 @@ public final class PlinkoTask implements Runnable, GameTask {
    public PlinkoTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5, int var7) {
       this.plugin = var1;
       this.machine = var2;
+      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
       this.plan = new PlinkoPlan(var5, var7);
       this.pocket = this.plan.pocket();
-      this.pay = PlinkoTable.payout(var4, this.pocket);
+      this.pay = Payouts.scale(PlinkoTable.payout(var4, this.pocket), this.payoutFactor);
    }
 
    @Override
@@ -134,18 +137,18 @@ public final class PlinkoTask implements Runnable, GameTask {
       this.plugin.machines().setPlinkoRim(this.machine, this.pocket, var2 >= 2);
       Sched.player(this.plugin, var1, () -> {
          SlotConfig var3x = this.plugin.cfg();
-         String var4x = PlinkoTable.multiplierText(this.pocket);
+         String var4x = Payouts.format((double)this.pay / this.bet);
          String var5 = Msg.c(Lang.text("game.plinko.pocket-result", this.pocket + 1, var4x));
          this.plugin.msg().send(var1, Msg.fill(var3x.msgWin, "line", var5, "pay", String.valueOf(this.pay)));
          String var6 = var2 == 4 ? Lang.text("game.plinko.jackpot-result") : (var2 == 3 ? Lang.text("game.plinko.high-result", var4x) : Lang.text("game.plinko.normal-result", var4x));
          this.showResult(var1, Msg.c(var6), Msg.c(Lang.text("game.common.result-payout", this.pay)));
       });
       SlotConfig var4 = this.plugin.cfg();
-      if (this.pay > 0L && var4.broadcastMin > 0.0 && PlinkoTable.multiplier(this.pocket) >= var4.broadcastMin && this.pay >= var4.broadcastMinPay) {
+      if (this.pay > 0L && var4.broadcastMin > 0.0 && (double)this.pay / this.bet >= var4.broadcastMin && this.pay >= var4.broadcastMinPay) {
          Sched.broadcast(
             this.plugin,
             Msg.c(
-               Lang.text("game.plinko.broadcast", this.playerName, this.machine.name, PlinkoTable.multiplierText(this.pocket), this.pay)
+               Lang.text("game.plinko.broadcast", this.playerName, this.machine.name, Payouts.format((double)this.pay / this.bet), this.pay)
             )
          );
       }

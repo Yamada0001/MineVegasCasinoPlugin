@@ -186,6 +186,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
             slotCommand.setTabCompleter(var5);
 
             this.getServer().getPluginManager().registerEvents(new Listeners(this), this);
+            this.getServer().getPluginManager().registerEvents(new com.minevegascasino.plugin.command.AdminPanel(this), this);
             this.getServer().getPluginManager().registerEvents(this.chat, this);
             this.rankTicker = Sched.timerGlobal(this, () -> {
                if (this.rank != null) {
@@ -207,6 +208,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
    @Override
    public void onDisable() {
+      com.minevegascasino.plugin.command.AdminPanel.invalidate();
+      com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
       for (GameTask var3 : new ArrayList<>(this.running)) {
          var3.abort();
       }
@@ -370,6 +373,28 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          && player.getLocation().distanceSquared(machine.center(world)) <= 64.0;
    }
 
+   private boolean safePayout(Machine machine, int bet) {
+      if (bet <= 0 || machine.kind == Machine.Kind.BLACKJACK && bet > Integer.MAX_VALUE / 2
+         || machine.kind == Machine.Kind.POKER && bet > Integer.MAX_VALUE / 3) return false;
+      double maximum = switch (machine.kind) {
+         case SLOT -> this.config.symbols.stream().mapToDouble(symbol -> Math.max(symbol.pair(), symbol.triple())).max().orElse(0);
+         case WHEEL -> 5.0;
+         case DERBY -> Math.max(this.config.derbyChampion, this.config.derbySecond) / 100.0;
+         case PLINKO -> 7.0;
+         case ROULETTE -> 27.75;
+         case BLACKJACK -> 4.0;
+         case POKER -> 55.0;
+      };
+      try {
+         if (!Double.isFinite(maximum) || maximum < 0) return false;
+         var amount = java.math.BigDecimal.valueOf(bet).multiply(java.math.BigDecimal.valueOf(maximum));
+         com.minevegascasino.plugin.machine.Payouts.scale(amount, machine.payoutFactor());
+         return amount.compareTo(java.math.BigDecimal.valueOf(Long.MAX_VALUE)) < 0;
+      } catch (ArithmeticException | IllegalArgumentException ex) {
+         return false;
+      }
+   }
+
    private boolean charge(Player var1, Machine var2, int var3) {
       if (!this.config.ready()) {
          this.msg.send(var1, Lang.text("service.plugin.play.invalid-config"));
@@ -382,6 +407,9 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          return false;
       } else if (this.isSpinning(var1)) {
          this.msg.send(var1, this.config.msgBusy);
+         return false;
+      } else if (!this.safePayout(var2, var3)) {
+         this.msg.send(var1, Lang.text("admin.factor.overflow"));
          return false;
       } else if (!this.eco.has(var1, var3)) {
          this.msg.send(var1, Msg.fill(this.config.msgNoMoney, "bet", String.valueOf(var3)));
@@ -530,6 +558,12 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
+   public void leavePokerLobbies(UUID player) {
+      for (PokerLobby lobby : this.lobbies.values()) {
+         if (lobby.leave(player)) PokerLobby.refresh(this, lobby.machine());
+      }
+   }
+
    public void track(GameTask var1) {
       this.running.add(var1);
    }
@@ -654,6 +688,9 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    }
 
    public void reloadEverything() {
+      com.minevegascasino.plugin.command.AdminPanel.invalidate();
+      com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
+      this.lobbies.clear();
       for (GameTask var3 : new ArrayList<>(this.running)) {
          var3.abort();
       }

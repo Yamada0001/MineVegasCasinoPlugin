@@ -7,6 +7,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +42,8 @@ public final class RouletteGui {
                Lang.text("game.roulette.how-bet"),
                Lang.text("game.roulette.how-pocket"),
                "",
-               Lang.text("game.roulette.how-red-black-pay", RouletteTable.multiplierText(0)),
-               Lang.text("game.roulette.how-zero-pay", RouletteTable.multiplierText(2)),
+               Lang.text("game.roulette.how-red-black-pay", Payouts.odds(RouletteTable.multiplier(0), var2)),
+               Lang.text("game.roulette.how-zero-pay", Payouts.odds(RouletteTable.multiplier(2), var2)),
                Lang.text("game.roulette.how-colors")
             )
          )
@@ -78,7 +79,7 @@ public final class RouletteGui {
          int var16 = RouletteTable.count(var14);
          ArrayList<String> var13 = new ArrayList<>();
          var13.add(Lang.text("game.roulette.color-odds", var16, String.format("%.1f%%", RouletteTable.probability(var14) * 100.0)));
-         var13.add(Lang.text("game.roulette.color-payout", Math.round(var6 * RouletteTable.multiplier(var14))));
+         var13.add(Lang.text("game.roulette.color-payout", Payouts.preview(Math.round(var6 * RouletteTable.multiplier(var14)), var2)));
          var13.add("");
          var13.add(var15 ? Lang.text("game.roulette.color-selected") : Lang.text("game.roulette.color-select"));
          var5.setItem(18 + var14, WheelGui.item(ICON[var14], (var15 ? "&a&l▶ " : "&f") + RouletteTable.betName(var14), var13));
@@ -92,6 +93,7 @@ public final class RouletteGui {
             List.of(Lang.text("game.roulette.spin-color", RouletteTable.colorTag(var7), RouletteTable.betName(var7)), Lang.text("game.common.bet-amount", var6), "", Lang.text("game.roulette.spin-info"))
          )
       );
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
 

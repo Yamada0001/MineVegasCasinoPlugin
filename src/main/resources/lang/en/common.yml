@@ -1,0 +1,93 @@
+game:
+  common:
+    animation-failed: '[Casino] Animation failed on {0}; handling as an interruption (refund and unlock)'
+    back: '&eBack'
+    balance: '&7Your coins: &f{0}'
+    bet-amount: '&7Bet: &e{0} &7coins'
+    bet-button: '{0}{1} &7coins'
+    bet-select: '&7Click to bet &f{0} &7coins'
+    bet-selected: '&a▶ Current bet'
+    close: '&cClose'
+    current-bet: '&7Current bet: &e{0}'
+    how-to: '&e&lHow to Play'
+    max-payout: '&7Maximum payout: &e{0} &7coins'
+    observed-rtp: '&7Observed RTP: &f{0}'
+    refund-failed: '&cThe machine is under maintenance. This spin was canceled, but the refund failed. Please contact an administrator.'
+    refund-ok: '&eThe machine is under maintenance. This spin was canceled, and your bet of &f{0} &ecoins was refunded.'
+    refund-skipped: '[Interrupted] {0} @ {1}: Already settled; skipping refund'
+    result-payout: '&f+{0} &fcoins'
+    spin-stats: '&7Spins: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
+  rank:
+    back-panel: '&7Return to the machine panel'
+    empty-first: '&8Be the first to play and take the top spot.'
+    entry-count: '&7Ranked players: &f{0}'
+    entry-name: '&6&lHigh Rollers'
+    entry-open: '&e▶ View the full leaderboard'
+    entry-top: '&7Top &f{0} &7by total coins wagered'
+    name: '&6&l{0} · High Rollers'
+    preview-row: '{0}{1} &f{2} &8· {0}{3}'
+    rounds: '&7Rounds settled: &f{0}'
+    row-machine: '&8{0} · {1}'
+    row-name: '{0}#{1} &f{2}'
+    row-share: '&7Share of the machine wagers: &f{0}'
+    rule: '&8Only settled bets on this machine count. Refunded bets are excluded.'
+    title: '&8High Rollers · {0}'
+    total-paid: '&7Total paid out: &f{0} &7coins'
+    total-wagered: '&7Total wagered: &e{0} &7coins'
+hardening:
+  chat:
+    action_error: '[Shop editor] Error processing chat input.'
+    cancelled: '&7Cancelled.'
+    empty: '&cYour input was empty. Click the button again.'
+    expired: '&cThis request expired. Click the button again.'
+    failed: '&cAn error occurred while applying the change. Check the console.'
+    prompt: '&8Type in chat within two minutes. Enter &fcancel &8to stop.'
+    schedule_error: '[Shop editor] Could not schedule chat input handling.'
+  listeners:
+    dealing: '&7Cards are being dealt. Please wait.'
+    denied: '&cYou do not have permission to use casino games.'
+    distance: '&7Move closer to the machine before using it.'
+    not_turn: '&7It is not your turn yet. You can look at your cards.'
+    occupied: '&eThis table is occupied. Wait until the round ends.'
+    result_pending: '&7Cards are being dealt or revealed. Wait for the result.'
+    round_occupied: '&eA multiplayer round is in progress. Wait until it ends.'
+    round_over: '&7This round has settled. Wait for the table to reset.'
+  points:
+    bad_records: Skipped {0} unreadable records in points.yml.
+    file_format: 'Format: `points|name|lifetime coins spent|lifetime points redeemed`'
+    file_header: MineVegas Casino · Player points (managed by the plugin; do not edit)
+    ledger_give: Admin granted points
+    ledger_set: Admin set points
+    ledger_take: Admin removed points
+    mkdir_failed: 'Could not create the points data directory: {0}'
+    save_failed: 'Could not save points.yml: {0}'
+messages:
+  busy: '&eYour previous spin has not settled yet.'
+  lose: '&7No payout this time.'
+  no-money: '&cNot enough coins. This spin costs &e{bet} &ccoins.'
+  pair: '&eTwo of a kind · {name}'
+  spinning: '&eThis machine is spinning. Please wait for the round to finish.'
+  triple: '&6&lThree of a kind · {name}'
+  win: '&a{line} &f{pay} &acoins'
+odds:
+  error:
+    length_mismatch: The weight and payout arrays must have the same length
+    negative_weight: Weights cannot be negative
+    no_symbols: The symbol list cannot be empty
+    zero_total_weight: The total weight must be greater than zero
+race:
+  plan:
+    invalid_lane: 'Invalid lane: {0}'
+rank:
+  no-data: '&8Nobody has placed a bet here yet'
+roulette:
+  table:
+    color:
+      black: Black
+      green: Green
+      green_zero: Green · 0
+      red: Red
+wheel:
+  table:
+    multiplier: '{0}x'
+    no_multiplier: '-'

@@ -1,10 +1,6 @@
 package com.minevegascasino.plugin.i18n;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -13,7 +9,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /** The server-wide language, published as an immutable snapshot on reload. */
@@ -32,33 +27,29 @@ public final class Lang {
     public static void load(JavaPlugin plugin) {
         String configured = plugin.getConfig().getString("language", CHINESE).trim();
         String language = ENGLISH.equalsIgnoreCase(configured) ? ENGLISH : CHINESE;
-        Map<String, String> defaults = language.equals(ENGLISH) ? Bundled.EN : Bundled.ZH;
         Map<String, String> messages = new HashMap<>(language.equals(ENGLISH) ? Bundled.ZH : Bundled.EN);
-        messages.putAll(defaults);
+        messages.putAll(language.equals(ENGLISH) ? Bundled.EN : Bundled.ZH);
         if (!configured.equalsIgnoreCase(language)) {
             plugin.getLogger().warning(render(messages, "language.unsupported", configured, language));
         }
-
-        // Export both languages for operators, but never overwrite their edited files.
         for (String code : new String[]{CHINESE, ENGLISH}) {
-            String resource = resource(code);
+            try {
+                LanguageFiles.prepare(plugin.getDataFolder().toPath(), code, plugin.getConfig().getString("msg.prefix"));
+            } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
+                plugin.getLogger().warning(render(messages, "language.read-error", code, ex.getMessage()));
+            }
+        }
+        Map<String, String> overrides = new LinkedHashMap<>();
+        for (String resource : LanguageFiles.resources(language)) {
             Path path = plugin.getDataFolder().toPath().resolve(resource);
-            if (!Files.exists(path)) {
-                try {
-                    plugin.saveResource(resource, false);
-                } catch (RuntimeException ex) {
-                    plugin.getLogger().warning(render(messages, "language.read-error", resource, ex.getMessage()));
-                }
-            }
-            if (!language.equals(code) || !Files.isRegularFile(path)) {
-                continue;
-            }
-            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                messages.putAll(read(reader));
-            } catch (IOException | InvalidConfigurationException ex) {
+            if (!Files.isRegularFile(path) || Files.isSymbolicLink(path)) continue;
+            try {
+                LanguageFiles.merge(overrides, LanguageFiles.readFile(path), resource);
+            } catch (IOException | InvalidConfigurationException | RuntimeException ex) {
                 plugin.getLogger().warning(render(messages, "language.read-error", resource, ex.getMessage()));
             }
         }
+        messages.putAll(overrides);
         active = Map.copyOf(messages);
     }
 
@@ -110,33 +101,11 @@ public final class Lang {
         return Template.replace(template, Template.POSITIONAL, values);
     }
 
-    private static String resource(String language) {
-        return "lang/" + language + ".yml";
-    }
 
     private static Map<String, String> bundled(String language) {
-        String resource = resource(language);
-        try (InputStream stream = Lang.class.getClassLoader().getResourceAsStream(resource)) {
-            if (stream == null) {
-                throw new IllegalStateException("Missing bundled resource: " + resource);
-            }
-            return Map.copyOf(read(new InputStreamReader(stream, StandardCharsets.UTF_8)));
-        } catch (IOException | InvalidConfigurationException ex) {
-            throw new IllegalStateException("Invalid bundled resource: " + resource, ex);
-        }
+        return LanguageFiles.bundled(language);
     }
 
-    private static Map<String, String> read(Reader reader) throws IOException, InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        yaml.load(reader);
-        Map<String, String> result = new HashMap<>();
-        yaml.getValues(true).forEach((key, value) -> {
-            if (value instanceof String message) {
-                result.put(key, message);
-            }
-        });
-        return result;
-    }
 
     private static final class Template {
         static final Pattern POSITIONAL = Pattern.compile("\\{(\\d+)}");

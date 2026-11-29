@@ -6,6 +6,7 @@ import com.minevegascasino.plugin.data.RankGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.machine.MachineManager;
 
 import java.util.ArrayList;
@@ -66,7 +67,7 @@ public final class WheelGui {
             List.of(
                Lang.text("game.common.balance", fmt(var6)),
                Lang.text("game.common.current-bet", var8),
-               Lang.text("game.common.max-payout", WheelTable.payout(var8, jackpotSegment(), var3.wheelDivisor)),
+               Lang.text("game.common.max-payout", Payouts.preview(WheelTable.payout(var8, jackpotSegment(), var3.wheelDivisor), var2)),
                "",
                Lang.text("game.common.spin-stats", var2.spins, fmt(var2.moneyIn), fmt(var2.moneyOut)),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
@@ -85,6 +86,7 @@ public final class WheelGui {
       }
 
       var5.setItem(22, item(Material.GOLD_INGOT, Lang.text("game.wheel.spin"), List.of(Lang.text("game.wheel.spin-bet", var8), "", Lang.text("game.wheel.spin-info"))));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
 
@@ -122,12 +124,12 @@ public final class WheelGui {
             default -> Material.COAL;
          };
          ArrayList<String> var13 = new ArrayList<>();
-         var13.add(Lang.text("game.wheel.segment-multiplier", WheelTable.multiplierText(var6, var3.wheelDivisor)));
+         var13.add(Lang.text("game.wheel.segment-multiplier", Lang.text("wheel.table.multiplier", Payouts.odds((double)WheelTable.quarters(var6) / var3.wheelDivisor, var2))));
          var13.add(Lang.text("game.wheel.segment-weight", WheelTable.weight(var6)));
          var13.add(Lang.text("game.wheel.segment-chance", String.format("%.2f%%", WheelTable.weight(var6) * 100.0 / 100.0)));
          if (var10 > 0) {
             var13.add("");
-            var13.add(Lang.text("game.wheel.segment-payout", var3.defaultBet, WheelTable.payout(var3.defaultBet, var6, var3.wheelDivisor)));
+            var13.add(Lang.text("game.wheel.segment-payout", var3.defaultBet, Payouts.preview(WheelTable.payout(var3.defaultBet, var6, var3.wheelDivisor), var2)));
          }
 
          var5.setItem(var9, item(var12, Lang.text("game.wheel.segment", var6 + 1), var13));
@@ -135,6 +137,7 @@ public final class WheelGui {
 
       var5.setItem(40, item(Material.ARROW, Lang.text("game.wheel.back"), List.of()));
       var5.setItem(44, item(Material.BARRIER, Lang.text("game.common.close"), List.of()));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
 

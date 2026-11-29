@@ -92,12 +92,16 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
          return true;
       }
 
+      if (args.length >= 3 && List.of("帮助", "help", "?").contains(args[args.length - 1].toLowerCase(Locale.ROOT))) {
+         HelpLinks.usage(sender, action);
+         return true;
+      }
       switch (action) {
          case BET -> this.bet(sender, (Player)sender, args);
          case RATE -> this.rate(sender);
          case STATS, STATS_TODAY, STATS_ME, STATS_OTHER -> this.stats(sender, action, args);
          case POINTS, POINTS_ME, POINTS_EDIT, POINTS_LOOK, POINTS_GIVE, POINTS_TAKE, POINTS_SET, POINTS_USAGE -> this.pointsCmd(sender, action, args);
-         case ADMIN, CREATE, REMOVE, LIST, ODDS, ENTITIES, DOCTOR, DEBUG, SHOP, RELOAD -> this.admin(sender, access, action, args);
+         case ADMIN, ADMIN_HELP, PANEL, FACTOR, CREATE, REMOVE, LIST, ODDS, ENTITIES, DOCTOR, DEBUG, SHOP, RELOAD -> this.admin(sender, access, action, args);
          case HELP -> this.help(sender, access);
       }
       return true;
@@ -207,11 +211,20 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
          this.reload(sender);
          return;
       }
+      if (action == Action.ADMIN_HELP || action == Action.ADMIN) {
+         this.adminHelp(sender, access);
+         return;
+      }
+      if (action == Action.PANEL) {
+         AdminPanel.open(this.plugin, (Player)sender);
+         return;
+      }
       if (!this.plugin.cfg().ready()) {
          this.plugin.msg().send(sender, Lang.text("command.admin.config-unavailable"));
          return;
       }
       switch (action) {
+         case FACTOR -> this.factor(sender, args);
          case CREATE -> {
             if (args.length < 3) {
                this.plugin.msg().send(sender, Lang.text("command.admin.create-usage"));
@@ -250,9 +263,36 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
          case DOCTOR -> this.doctor(sender);
          case DEBUG -> this.debug(sender, args);
          case SHOP -> ShopEdit.openList(this.plugin, (Player)sender);
-         case ADMIN -> this.adminHelp(sender, access);
          default -> throw new IllegalArgumentException(action.name());
       }
+   }
+
+   private void factor(CommandSender sender, String[] args) {
+      if (args.length < 3) {
+         HelpLinks.send(sender, "admin.factor.help", "/slot 管理 倍率 ");
+         return;
+      }
+      Machine machine = this.plugin.machines().get(args[2]);
+      if (machine == null) { this.plugin.msg().send(sender, Lang.text("command.errors.machine-not-found", args[2])); return; }
+      if (args.length == 3) {
+         this.plugin.msg().send(sender, Lang.text("admin.factor.current", machine.name, com.minevegascasino.plugin.machine.Payouts.format(machine.payoutFactor())));
+         return;
+      }
+      double factor;
+      try { factor = com.minevegascasino.plugin.machine.Payouts.validate(Double.parseDouble(args[3])); }
+      catch (IllegalArgumentException ex) { this.plugin.msg().send(sender, Lang.text("admin.factor.invalid")); return; }
+      final double selectedFactor = factor;
+      Runnable update = () -> {
+         if (!sender.hasPermission(SlotCommands.ADMIN_PERMISSION)) return;
+         if (this.plugin.machines().get(machine.name) != machine) return;
+         if (machine.busy) { this.plugin.msg().send(sender, Lang.text("admin.factor.busy")); return; }
+         machine.payoutFactor(selectedFactor);
+         this.plugin.requestSave();
+         this.plugin.msg().send(sender, Lang.text("admin.factor.updated", machine.name, com.minevegascasino.plugin.machine.Payouts.format(selectedFactor)));
+      };
+      var location = machine.at();
+      if (location == null || !Sched.folia()) update.run();
+      else Sched.runAt(this.plugin, location, update);
    }
 
    private void create(CommandSender var1, Player var2, String var3, Machine.Kind var4) {
@@ -872,19 +912,19 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
       if (SlotCommands.allowed(Action.BET, access)) {
          this.plugin.msg().raw(sender, Lang.text("command.help.right-click"));
          this.plugin.msg().raw(sender, Lang.text("command.help.spin"));
-         this.plugin.msg().raw(sender, Lang.text("command.help.bet"));
+         HelpLinks.send(sender, "command.help.bet", "/slot 下注 ");
       }
       if (SlotCommands.allowed(Action.RATE, access)) {
-         this.plugin.msg().raw(sender, Lang.text("command.help.rate"));
+         HelpLinks.send(sender, "command.help.rate", "/slot 回报率");
       }
       if (SlotCommands.allowed(Action.STATS, access)) {
-         this.plugin.msg().raw(sender, Lang.text("command.help.stats"));
+         HelpLinks.send(sender, "command.help.stats", "/slot 总账 ");
       }
       if (SlotCommands.allowed(Action.STATS_ME, access)) {
-         this.plugin.msg().raw(sender, Lang.text("command.help.my-stats"));
+         HelpLinks.send(sender, "command.help.my-stats", "/slot 总账 我的");
       }
       if (SlotCommands.allowed(Action.POINTS, access)) {
-         this.plugin.msg().raw(sender, Lang.text("command.help.points"));
+         HelpLinks.send(sender, "command.help.points", "/slot 积分");
       }
       if (access.admin()) {
          this.adminHelp(sender, access);
@@ -895,22 +935,24 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
 
    private void adminHelp(CommandSender sender, Access access) {
       this.plugin.msg().raw(sender, Lang.text("command.help.admin"));
+      HelpLinks.send(sender, "admin.factor.help", "/slot 管理 倍率 ");
+      if (sender.hasPermission(SlotCommands.PANEL_PERMISSION)) HelpLinks.send(sender, "admin.panel.help", "/slot 管理 面板");
       if (SlotCommands.allowed(Action.CREATE, access)) {
-         this.plugin.msg().raw(sender, Lang.text("command.help.admin-create"));
+         HelpLinks.send(sender, "command.help.admin-create", "/slot 管理 创建 ");
       }
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-delete"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-list"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-entities"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-doctor"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-debug"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-odds"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-reload"));
+      HelpLinks.send(sender, "command.help.admin-delete", "/slot 管理 删除 ");
+      HelpLinks.send(sender, "command.help.admin-list", "/slot 管理 列表");
+      HelpLinks.send(sender, "command.help.admin-entities", "/slot 管理 实体 ");
+      HelpLinks.send(sender, "command.help.admin-doctor", "/slot 管理 体检");
+      HelpLinks.send(sender, "command.help.admin-debug", "/slot 管理 调试 ");
+      HelpLinks.send(sender, "command.help.admin-odds", "/slot 管理 赔率");
+      HelpLinks.send(sender, "command.help.admin-reload", "/slot 管理 重载");
       if (SlotCommands.allowed(Action.POINTS_EDIT, access)) {
-         this.plugin.msg().raw(sender, Lang.text("command.help.admin-points-edit"));
+         HelpLinks.send(sender, "command.help.admin-points-edit", "/slot 积分 编辑");
       }
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-points-query"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-points-write"));
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin-player-stats"));
+      HelpLinks.send(sender, "command.help.admin-points-query", "/slot 积分 查询 ");
+      HelpLinks.send(sender, "command.help.admin-points-write", "/slot 积分 发放 ");
+      HelpLinks.send(sender, "command.help.admin-player-stats", "/slot 总账 ");
    }
 
    private static String fmt(double var0) {
@@ -923,9 +965,12 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
 
    @Override
    public List<String> onTabComplete(@org.jetbrains.annotations.NotNull CommandSender sender, @org.jetbrains.annotations.NotNull Command command, @org.jetbrains.annotations.NotNull String label, String @org.jetbrains.annotations.NotNull [] args) {
-      return SlotCommands.complete(args, this.access(sender),
+      var completions = SlotCommands.complete(args, this.access(sender),
          () -> this.plugin.cfg().tiers.stream().map(String::valueOf).toList(),
          () -> Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(),
          () -> this.plugin.machines().all().stream().map(machine -> machine.name).toList());
+      boolean managementOptions = args.length == 2 && SlotCommands.resolve(new String[]{args[0]}) == Action.ADMIN;
+      return !managementOptions || sender.hasPermission(SlotCommands.PANEL_PERMISSION) ? completions
+         : completions.stream().filter(value -> !Action.PANEL.spellings().contains(value)).toList();
    }
 }

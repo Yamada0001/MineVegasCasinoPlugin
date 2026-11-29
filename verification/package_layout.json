@@ -52,5 +52,10 @@
   "Anim": "util",
   "Sched": "util",
   "Debug": "util",
-  "ChatInput": "util"
+  "ChatInput": "util",
+  "LanguageFiles": "i18n",
+  "Payouts": "machine",
+  "HelpLinks": "command",
+  "AdminPanel": "command",
+  "BettingRound": "games.poker"
 }

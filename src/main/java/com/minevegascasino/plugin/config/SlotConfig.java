@@ -115,7 +115,7 @@ public final class SlotConfig {
       }
 
       this.pointsPer = var17;
-      this.prefix = Lang.legacy("messages.prefix", var1.getString("msg.prefix"), "");
+      this.prefix = Lang.text("messages.prefix");
       this.msgNoMoney = Lang.legacy("messages.no-money", var1.getString("msg.no-money"), "");
       this.msgSpinning = Lang.legacy("messages.spinning", var1.getString("msg.spinning"), "");
       this.msgBusy = Lang.legacy("messages.busy", var1.getString("msg.busy"), "");

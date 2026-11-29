@@ -7,6 +7,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Anim;
 import com.minevegascasino.plugin.util.Sched;
 
@@ -24,6 +25,7 @@ import org.bukkit.entity.Player;
 public final class RouletteTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -41,13 +43,14 @@ public final class RouletteTask implements Runnable, GameTask {
    public RouletteTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, int var5, int var6) {
       this.plugin = var1;
       this.machine = var2;
+      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
       this.color = var5;
       this.plan = new RoulettePlan(var6, var2.rotorAngle);
       this.pocket = this.plan.pocket();
-      this.pay = RouletteTable.payout(var4, var5, this.pocket);
+      this.pay = Payouts.scale(RouletteTable.payout(var4, var5, this.pocket), this.payoutFactor);
    }
 
    @Override
@@ -157,7 +160,7 @@ public final class RouletteTask implements Runnable, GameTask {
          }
       });
       SlotConfig var3 = this.plugin.cfg();
-      double var4 = RouletteTable.multiplier(this.color);
+      double var4 = (double)this.pay / this.bet;
       if (this.pay > 0L && var3.broadcastMin > 0.0 && var4 >= var3.broadcastMin && this.pay >= var3.broadcastMinPay) {
          Sched.broadcast(
             this.plugin,

@@ -22,6 +22,9 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 public final class ShopEdit {
+   private static final java.util.Map<UUID, View> ACTIVE = new java.util.concurrent.ConcurrentHashMap<>();
+   public static void invalidate(UUID player) { ACTIVE.remove(player); }
+   public static void invalidateAll() { ACTIVE.clear(); }
    private static final long DELETE_WINDOW_MS = 5000L;
 
    private ShopEdit() {
@@ -74,6 +77,10 @@ public final class ShopEdit {
       inventory.setItem(4, WheelGui.item(Material.WRITABLE_BOOK, text("help_title"), List.of(text("help_add"), text("help_edit"), text("count", holder.products.size()))));
       inventory.setItem(8, WheelGui.item(Material.CLOCK, text("reload_title"), List.of(text("reload_hint"))));
       inventory.setItem(45, WheelGui.item(Material.ENDER_EYE, text("preview_title"), List.of(text("preview_hint"))));
+      inventory.setItem(47, WheelGui.item(Material.NAME_TAG, text("shop_title"), List.of(text("shop_text_hint"))));
+      inventory.setItem(51, WheelGui.item(Material.BOOK, text("shop_footer"), List.of(text("shop_text_hint"))));
+      if (player.hasPermission(com.minevegascasino.plugin.command.SlotCommands.PANEL_PERMISSION))
+         inventory.setItem(46, WheelGui.item(Material.COMMAND_BLOCK, Lang.text("admin.panel.title"), List.of()));
       inventory.setItem(0, closeButton());
       inventory.setItem(49, closeButton());
       player.openInventory(inventory);
@@ -174,6 +181,17 @@ public final class ShopEdit {
             plugin.reloadShop();
             plugin.msg().send(player, text("reloaded", plugin.shop().items().size()));
             openList(plugin, player);
+         } else if (slot == 46) {
+            com.minevegascasino.plugin.command.AdminPanel.open(plugin, player);
+         } else if (slot == 47 || slot == 51) {
+            player.closeInventory();
+            plugin.chat().ask(player, text("shop_text_hint"), value -> {
+               if (!canEdit(plugin, player) || !holder.activeView() || plugin.shop() != holder.shop) return;
+               if (value.length() > 120) { plugin.msg().send(player, text("shop_text_long")); return; }
+               if (slot == 47) holder.shop.title(value); else holder.shop.footer(value);
+               notifySave(plugin, player, holder.shop, text("shop_text_saved"));
+               openList(plugin, player);
+            });
          } else if (slot == 45) {
             PointsGui.open(plugin, player);
          } else {
@@ -332,7 +350,7 @@ public final class ShopEdit {
    private static boolean acceptClick(MineVegasCasinoPlugin plugin, Player player, InventoryClickEvent event, Inventory top, View holder) {
       boolean cancelled = event.isCancelled();
       event.setCancelled(true);
-      return !cancelled && event.getClickedInventory() == top && holder.viewer.equals(player.getUniqueId()) && !holder.queued
+      return !cancelled && event.getClickedInventory() == top && holder.viewer.equals(player.getUniqueId()) && holder.activeView() && !holder.queued
          && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT) && canEdit(plugin, player);
    }
 
@@ -340,7 +358,7 @@ public final class ShopEdit {
       holder.queued = true;
       Sched.playerLater(plugin, player, () -> {
          holder.queued = false;
-         if (canEdit(plugin, player) && player.getOpenInventory().getTopInventory() == holder.inventory) {
+         if (canEdit(plugin, player) && holder.activeView() && player.getOpenInventory().getTopInventory() == holder.inventory) {
             action.run();
          }
       }, 1L);
@@ -411,7 +429,10 @@ public final class ShopEdit {
       View(UUID viewer, Shop shop) {
          this.viewer = viewer;
          this.shop = shop;
+         ACTIVE.put(viewer, this);
       }
+
+      boolean activeView() { return ACTIVE.get(this.viewer) == this; }
 
       @Override
       public @org.jetbrains.annotations.NotNull Inventory getInventory() {
@@ -432,7 +453,7 @@ public final class ShopEdit {
       }
 
       boolean current(MineVegasCasinoPlugin plugin) {
-         return plugin.shop() == shop && index < shop.items().size() && shop.items().get(index) == item;
+         return activeView() && plugin.shop() == shop && index < shop.items().size() && shop.items().get(index) == item;
       }
    }
 

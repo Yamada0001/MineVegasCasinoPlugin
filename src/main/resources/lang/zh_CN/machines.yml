@@ -1,0 +1,24 @@
+machine:
+  kind:
+    blackjack: 二十一点
+    derby: 鸭子赛跑
+    plinko: 弹珠台
+    poker: 扑克桌
+    roulette: 轮盘赌桌
+    slot: 老虎机
+    wheel: 财富轮盘
+  label: '&6&lMineVegas &7&o右键开始'
+  label-blackjack: '&6&l二十一点 &7&o右键坐下'
+  label-derby: '&6&l鸭子赛跑 &7&o右键押注'
+  label-plinko: '&6&l弹珠台 &7&o右键放球'
+  label-poker: '&6&l德州扑克 &7&o右键入座'
+  label-roulette: '&6&l轮盘赌桌 &7&o右键押注'
+  label-wheel: '&6&l命运之轮 &7&o右键开始'
+symbols:
+  amethyst: '&d&l紫晶'
+  dew: '&3&l月露'
+  diamond: '&b&l钻石'
+  emerald: '&a&l翡翠'
+  fate: '&5&l命轮'
+  gold: '&6&l鎏金'
+  star: '&f&l星辉'
