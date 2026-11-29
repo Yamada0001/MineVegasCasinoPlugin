@@ -70,7 +70,7 @@ class FakeGitHub:
             "body": (self.directory / release.NOTES_NAME).read_text(encoding="utf-8"),
         }
         if names is None:
-            names = self.metadata["assets"]
+            names = release.published_assets(self.metadata)
         self.assets = [self.record(name, i + 1) for i, name in enumerate(names)]
         if not draft:
             self.latest_id = 17
@@ -91,6 +91,24 @@ class FakeGitHub:
             self.mutations.append(("tag", copy.deepcopy(fields)))
             self.tag_target = {"type": "commit", "sha": fields["sha"]}
             return {"object": copy.deepcopy(self.tag_target)}
+        if method == "POST" and endpoint == base + "/releases":
+            expected = {"tag_name": self.metadata["tag"], "target_commitish": COMMIT,
+                        "name": self.metadata["title"],
+                        "body": (self.directory / release.NOTES_NAME).read_text(encoding="utf-8"),
+                        "draft": True, "prerelease": False}
+            if fields != expected or self.release is not None or self.tag_target is None:
+                raise AssertionError("Creation must be a new draft using a verified existing tag")
+            self.mutations.append(("release", "create", self.metadata["tag"]))
+            self.seed_release(draft=True, names=[])
+            return copy.deepcopy(self.release)
+        if method == "PATCH" and endpoint == base + "/releases/17":
+            if fields != {"draft": False, "prerelease": False, "make_latest": "true"} or self.release is None:
+                raise AssertionError("Publication must use the fixed release ID and explicit stable Latest fields")
+            self.mutations.append(("release", "edit", 17))
+            self.release["draft"] = False
+            self.release["prerelease"] = False
+            self.latest_id = 17
+            return copy.deepcopy(self.release)
         if method != "GET":
             raise AssertionError("Unexpected API mutation: " + endpoint)
         if endpoint == base:
@@ -127,26 +145,14 @@ class FakeGitHub:
             return {"id": self.latest_id}
         raise AssertionError("Unexpected API read: " + endpoint)
 
-    def command(self, arguments):
-        self.mutations.append(tuple(arguments))
-        if arguments[:2] == ["release", "create"]:
-            if self.release is not None or "--draft" not in arguments or "--verify-tag" not in arguments:
-                raise AssertionError("Creation must be a new verified draft")
-            self.seed_release(draft=True, names=[])
-        elif arguments[:2] == ["release", "upload"]:
-            name = Path(arguments[3]).name
-            if any(asset["name"] == name for asset in self.assets) or "--clobber" in arguments:
-                raise AssertionError("Never replace a remote asset")
-            self.assets.append(self.record(name, len(self.assets) + 1))
-        elif arguments[:2] == ["release", "edit"]:
-            for flag in ("--draft=false", "--prerelease=false", "--latest=true"):
-                if flag not in arguments:
-                    raise AssertionError("Stable Latest flags must be explicit")
-            self.release["draft"] = False
-            self.release["prerelease"] = False
-            self.latest_id = self.release["id"]
-        else:
-            raise AssertionError("Unexpected gh command: " + repr(arguments))
+    def upload_asset(self, repository, release_id, path):
+        if repository != self.metadata["repository"] or release_id != 17:
+            raise AssertionError("Uploads must use the fixed repository and release ID")
+        name = Path(path).name
+        if any(asset["name"] == name for asset in self.assets):
+            raise AssertionError("Never replace a remote asset")
+        self.mutations.append(("release", "upload", release_id, str(path)))
+        self.assets.append(self.record(name, len(self.assets) + 1))
 
     def asset_bytes(self, repository, asset_id):
         self.downloads.append(asset_id)
@@ -180,7 +186,22 @@ class ReleaseFixture(unittest.TestCase):
         report.write_text(json.dumps({"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "Qodana", "version": "fixture"}}, "invocations": [{"executionSuccessful": True}], "versionControlProvenance": [{"revisionId": COMMIT}], "results": []}]}), encoding="utf-8")
         self.environment = ci_environment(RELEASE_QODANA_SARIF=str(report))
         self.directory = self.root / "release-assets"
+        self.ce_payload = b"offline CE resource fixture"
+        self.ce_asset = {"id": 91, "name": "MineVegasCasino-CE-2.zip", "state": "uploaded",
+                         "size": len(self.ce_payload), "digest": "sha256:" + hashlib.sha256(self.ce_payload).hexdigest()}
+        self.ce_source = {"id": 23, "tag_name": release.CE_TAG, "draft": False, "prerelease": True}
+        self.ce_github = mock.Mock()
+        self.ce_github.api.side_effect = self.ce_api
+        self.ce_github.asset_bytes.return_value = self.ce_payload
         self.metadata = self.prepare()
+
+    def ce_api(self, endpoint):
+        base = "repos/" + release.CE_REPOSITORY
+        if endpoint == base + "/releases/tags/" + release.CE_TAG:
+            return copy.deepcopy(self.ce_source)
+        if endpoint == base + "/releases/23/assets?per_page=100&page=1":
+            return [copy.deepcopy(self.ce_asset)]
+        raise AssertionError("Unexpected CE API read: " + endpoint)
 
     def write_jar(self, *, version=VERSION, plugin_name="ActualPlugin", descriptor_version=None, crlf=False):
         with zipfile.ZipFile(self.jar, "w") as archive:
@@ -194,7 +215,7 @@ class ReleaseFixture(unittest.TestCase):
 
     def prepare(self, *, output=Path("release-assets"), environment=None):
         with mock.patch.object(release, "maven_value", side_effect=lambda root, key: self.values[key]):
-            return release.prepare(self.root, output, environment or self.environment)
+            return release.prepare(self.root, output, environment or self.environment, self.ce_github)
 
     def publish(self, github, environment=None):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -238,7 +259,8 @@ class PrepareTests(ReleaseFixture):
         self.assertEqual(metadata["title"], "ActualPlugin-" + VERSION + "-aaaaaaa")
         self.assertEqual(metadata["tag"], "v" + VERSION + "-aaaaaaa")
         self.assertEqual(metadata["run_url"], "https://github.com/example/project/actions/runs/123456")
-        self.assertEqual(len(metadata["assets"]), 7)
+        self.assertEqual(len(metadata["assets"]), 8)
+        self.assertEqual(len(release.published_assets(metadata)), 3)
         restored = release.load_assets(self.directory, release.context_from_env(self.environment))
         self.assertEqual(restored, metadata)
         self.assertEqual((self.directory / (metadata["title"] + ".jar")).read_bytes(), self.jar.read_bytes())
@@ -246,7 +268,7 @@ class PrepareTests(ReleaseFixture):
     def test_prepare_only_evaluates_metadata_never_builds_or_tests(self):
         with mock.patch.object(release, "maven_value", side_effect=lambda root, key: self.values[key]) as evaluator:
             with mock.patch.object(release.subprocess, "run") as process:
-                release.prepare(self.root, Path("other-assets"), self.environment)
+                release.prepare(self.root, Path("other-assets"), self.environment, self.ce_github)
         process.assert_not_called()
         self.assertEqual({call.args[1] for call in evaluator.call_args_list}, set(self.values))
 
@@ -259,7 +281,7 @@ class PrepareTests(ReleaseFixture):
         for value in (COMMIT, "aaaaaaa", VERSION, "refs/heads/main", "/actions/runs/123456", "JDK 25", "Java 21"):
             self.assertIn(value, notes)
         sums = (self.directory / release.SUMS_NAME).read_text(encoding="utf-8").splitlines()
-        self.assertEqual(len(sums), 6)
+        self.assertEqual(len(sums), 7)
         for row in sums:
             digest, name = row.split("  ", 1)
             self.assertEqual(digest, hashlib.sha256((self.directory / name).read_bytes()).hexdigest())
@@ -327,6 +349,102 @@ class PrepareTests(ReleaseFixture):
             json.loads('{"schema":1,"schema":1}', object_pairs_hook=release.unique_json)
 
 
+class CeAssetTests(ReleaseFixture):
+    def test_snapshot_uses_exact_requested_tag_and_verified_bytes(self):
+        self.assertEqual((self.directory / self.ce_asset["name"]).read_bytes(), self.ce_payload)
+        self.assertEqual(self.metadata["ce_release"]["release_id"], 23)
+        self.ce_github.asset_bytes.assert_called_once_with(release.CE_REPOSITORY, 91)
+        endpoints = [call.args[0] for call in self.ce_github.api.call_args_list]
+        self.assertTrue(all("/releases/latest" not in endpoint for endpoint in endpoints))
+        self.assertEqual(endpoints.count("repos/" + release.CE_REPOSITORY + "/releases/tags/ce-latest"), 2)
+
+    def test_public_allowlist_excludes_internal_build_material(self):
+        names = set(release.published_assets(self.metadata))
+        self.assertEqual(names, {self.metadata["title"] + ".jar", "qodana.sarif.json", self.ce_asset["name"]})
+        for name in (release.NOTES_NAME, release.SUMS_NAME, release.MANIFEST_NAME,
+                     release.qodana_report.REPORT_NAME, release.qodana_report.SUMMARY_NAME,
+                     self.metadata["title"] + "-sources.jar"):
+            self.assertNotIn(name, names)
+            self.assertTrue((self.directory / name).is_file())
+
+    def test_bad_download_fails_and_removes_preparation_output(self):
+        self.ce_github.asset_bytes.return_value = b"tampered"
+        with self.assertRaisesRegex(release.ReleaseError, "checksum or size mismatch"):
+            self.prepare(output=Path("bad-ce"))
+        self.assertFalse((self.root / "bad-ce").exists())
+
+    def test_changed_upstream_snapshot_is_not_silently_used(self):
+        inventory = release.ce_inventory(self.ce_github)
+        changed = copy.deepcopy(inventory)
+        changed["assets"][0]["id"] = 92
+        with mock.patch.object(release, "ce_inventory", side_effect=[inventory, changed]):
+            with self.assertRaisesRegex(release.ReleaseError, "changed during preparation"):
+                self.prepare(output=Path("moving-ce"))
+        self.assertFalse((self.root / "moving-ce").exists())
+
+    def test_multiple_current_assets_are_all_included(self):
+        inventory = release.ce_inventory(self.ce_github)
+        extra = dict(inventory["assets"][0], id=92, name="CE-extra.zip")
+        inventory["assets"].append(extra)
+        with mock.patch.object(release, "ce_inventory", return_value=inventory):
+            metadata = self.prepare(output=Path("multi-ce"))
+        self.assertEqual(len(release.published_assets(metadata)), 4)
+        self.assertEqual(release.load_assets(self.root / "multi-ce", release.context_from_env(self.environment)), metadata)
+
+    def test_release_metadata_must_identify_public_ce_tag(self):
+        for field, value in (("id", True), ("id", 0), ("draft", True), ("tag_name", "other")):
+            with self.subTest(field=field):
+                original = dict(self.ce_source)
+                self.ce_source[field] = value
+                with self.assertRaisesRegex(release.ReleaseError, "missing or invalid"):
+                    release.ce_inventory(self.ce_github)
+                self.ce_source = original
+
+    def test_asset_validation_rejects_unsafe_incomplete_and_oversized_records(self):
+        cases = (("name", "../escape.zip"), ("name", "--option.zip"), ("state", "starter"),
+                 ("id", True), ("id", 0), ("size", True), ("size", 0),
+                 ("size", release.MAX_CE_BYTES + 1), ("digest", None), ("digest", "sha256:invalid"))
+        for field, value in cases:
+            with self.subTest(field=field, value=value):
+                original = dict(self.ce_asset)
+                self.ce_asset[field] = value
+                with self.assertRaises(release.ReleaseError):
+                    release.ce_inventory(self.ce_github)
+                self.ce_asset = original
+
+    def test_empty_and_duplicate_asset_inventories_fail_closed(self):
+        original = self.ce_api
+        for rows in ([], [self.ce_asset, self.ce_asset]):
+            with self.subTest(rows=len(rows)):
+                self.ce_github.api.side_effect = lambda endpoint: copy.deepcopy(rows) if "/assets?" in endpoint else original(endpoint)
+                with self.assertRaises(release.ReleaseError):
+                    release.ce_inventory(self.ce_github)
+        self.ce_github.api.side_effect = original
+
+    def test_ce_cannot_overwrite_plugin_reports_or_internal_files(self):
+        for name in (release.MANIFEST_NAME, "QODANA_REPORT.md", "qodana.sarif.json",
+                     self.metadata["title"] + ".jar", "sha256sums"):
+            with self.subTest(name=name):
+                self.ce_asset["name"] = name
+                with self.assertRaisesRegex(release.ReleaseError, "collides|safe ASCII"):
+                    self.prepare(output=Path("colliding-ce"))
+                self.assertFalse((self.root / "colliding-ce").exists())
+
+    def test_manifest_source_checksum_must_match_local_asset_record(self):
+        metadata = copy.deepcopy(self.metadata)
+        metadata["ce_release"]["assets"][0]["sha256"] = "0" * 64
+        (self.directory / release.MANIFEST_NAME).write_text(json.dumps(metadata), encoding="utf-8")
+        with self.assertRaisesRegex(release.ReleaseError, "records disagree"):
+            release.load_assets(self.directory, release.context_from_env(self.environment))
+
+    def test_manifest_ce_names_cannot_escape_output_directory(self):
+        metadata = copy.deepcopy(self.metadata)
+        metadata["ce_release"]["assets"][0]["name"] = "../../escape"
+        (self.directory / release.MANIFEST_NAME).write_text(json.dumps(metadata), encoding="utf-8")
+        with self.assertRaises(release.ReleaseError):
+            release.load_assets(self.directory, release.context_from_env(self.environment))
+
+
 class InputSafetyTests(unittest.TestCase):
     def test_descriptor_comments_require_yaml_whitespace(self):
         self.assertEqual(release.descriptor_scalar("name: ActualPlugin # comment\r\n", "name"), "ActualPlugin")
@@ -381,6 +499,26 @@ class InputSafetyTests(unittest.TestCase):
         self.assertIn("ref=refs/tags/v1-aaaaaaa", process.call_args.args[0])
         self.assertNotIn("shell", process.call_args.kwargs)
 
+    def test_upload_uses_fixed_release_id_without_cli_tag_lookup(self):
+        with mock.patch.object(release.subprocess, "run") as process:
+            process.return_value = subprocess.CompletedProcess([], 0, "{}", "")
+            release.GitHub().upload_asset("example/project", 17, Path("assets/name+tag.zip"))
+        arguments = process.call_args.args[0]
+        self.assertEqual(arguments[:6], ["gh", "api", "--hostname", "github.com", "--method", "POST"])
+        self.assertIn("https://uploads.github.com/repos/example/project/releases/17/assets?name=name%2Btag.zip", arguments)
+        self.assertIn("Content-Type: application/octet-stream", arguments)
+        self.assertEqual(arguments[-2:], ["--input", str(Path("assets/name+tag.zip"))])
+
+    def test_boolean_api_fields_are_typed_for_draft_creation(self):
+        with mock.patch.object(release.subprocess, "run") as process:
+            process.return_value = subprocess.CompletedProcess([], 0, '{"id":17}', "")
+            release.GitHub().api("repos/example/project/releases", method="POST",
+                                 fields={"draft": True, "prerelease": False, "name": "Draft"})
+        arguments = process.call_args.args[0]
+        self.assertEqual(arguments[arguments.index("draft=true") - 1], "--field")
+        self.assertEqual(arguments[arguments.index("prerelease=false") - 1], "--field")
+        self.assertEqual(arguments[arguments.index("name=Draft") - 1], "--raw-field")
+
     @mock.patch.object(release.subprocess, "run")
     def test_only_explicit_404_is_treated_as_missing(self, process):
         github = release.GitHub()
@@ -403,9 +541,30 @@ class PublishTests(ReleaseFixture):
         self.assertFalse(self.github.release["prerelease"])
         self.assertEqual(self.github.latest_id, 17)
         uploads = [row for row in self.github.mutations if row[:2] == ("release", "upload")]
-        self.assertEqual(len(uploads), 7)
-        self.assertEqual(self.github.mutations[-1][:3], ("release", "edit", self.metadata["tag"]))
+        self.assertEqual(len(uploads), 3)
+        self.assertEqual({Path(row[3]).name for row in uploads}, set(release.published_assets(self.metadata)))
+        self.assertEqual(self.github.mutations[-1][:3], ("release", "edit", 17))
         self.assertNotIn("--clobber", repr(self.github.mutations))
+
+    def test_created_draft_uses_response_id_without_eventually_consistent_lookup(self):
+        original = self.github.api
+        def api(endpoint, **kwargs):
+            if endpoint == "repos/example/project/releases/tags/" + self.metadata["tag"]:
+                return None
+            if "/releases?per_page=" in endpoint:
+                return []
+            return original(endpoint, **kwargs)
+        self.github.api = api
+        self.assertTrue(self.publish(self.github))
+        self.assertEqual(len(self.github.assets), 3)
+        self.assertFalse(self.github.release["draft"])
+
+    def test_internal_material_is_never_accepted_as_a_public_attachment(self):
+        self.github.seed_release()
+        self.github.assets.append(self.github.record(release.SUMS_NAME, 99))
+        with self.assertRaisesRegex(release.ReleaseError, "unexpected or duplicate"):
+            self.publish(self.github)
+        self.assertEqual(self.github.mutations, [])
 
     def test_draft_lookup_uses_inventory_and_id_after_tag_404(self):
         self.github.seed_release(draft=True, names=[])
@@ -566,7 +725,7 @@ class PublishTests(ReleaseFixture):
         self.assertTrue(self.publish(self.github))
         self.assertEqual(self.github.assets[0], original)
         uploads = [row for row in self.github.mutations if row[:2] == ("release", "upload")]
-        self.assertEqual(len(uploads), 6)
+        self.assertEqual(len(uploads), 2)
         self.assertNotIn(existing, [Path(row[3]).name for row in uploads])
 
     def test_incomplete_draft_asset_is_not_deleted_or_replaced(self):
@@ -632,7 +791,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("permissions: {}", build)
         self.assertIn("contents: read", build)
         self.assertNotIn("contents: write", build)
-        self.assertNotIn("GH_TOKEN", build)
+        self.assertEqual(build.count("GH_TOKEN:"), 1)
+        prepare_step = build.split("      - name: Prepare immutable release assets", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("GH_TOKEN: ${{ github.token }}", prepare_step)
         self.assertIn("contents: write", publisher)
         self.assertEqual(publisher.count("GH_TOKEN:"), 1)
         self.assertIn("cancel-in-progress: false", publisher)

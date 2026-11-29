@@ -56,11 +56,11 @@ public final class PokerLobby {
       return this.machine;
    }
 
-   public int ante() {
+   public synchronized int ante() {
       return this.ante;
    }
 
-   public void ante(int var1) {
+   public synchronized void ante(int var1) {
       int next = Math.max(1, var1);
       if (this.ante != next) { this.ante = next; this.version++; }
    }

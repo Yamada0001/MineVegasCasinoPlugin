@@ -25,7 +25,6 @@ import org.bukkit.entity.Player;
 public final class DerbyTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
-   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -50,7 +49,7 @@ public final class DerbyTask implements Runnable, GameTask {
    public DerbyTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, int var5, RacePlan.Plan var6) {
       this.plugin = var1;
       this.machine = var2;
-      this.payoutFactor = var2.payoutFactor();
+      double payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
@@ -60,7 +59,7 @@ public final class DerbyTask implements Runnable, GameTask {
       this.second = var5 != this.winner && var6.rank(var5) == 1;
       SlotConfig var7 = var1.cfg();
       int var8 = var5 == this.winner ? var7.derbyChampion : (this.second ? var7.derbySecond : 0);
-      this.pay = Payouts.scale((long)var4 * var8 / 100L, this.payoutFactor);
+      this.pay = Payouts.scale((long)var4 * var8 / 100L, payoutFactor);
 
       for (int var9 = 0; var9 < 4; var9++) {
          this.poses[var9] = new RacePlan.Pose();

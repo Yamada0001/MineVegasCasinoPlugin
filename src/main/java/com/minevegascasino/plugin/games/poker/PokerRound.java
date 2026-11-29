@@ -311,9 +311,10 @@ public final class PokerRound implements Runnable, GameTask {
       int index = this.seats.indexOf(seat);
       long increment = this.betting.minimumRaise();
       long cost;
+      long totalPaid;
       try {
          cost = raise ? this.betting.raiseCost(index, increment) : this.betting.callCost(index);
-         Math.addExact(seat.paid, cost);
+         totalPaid = Math.addExact(seat.paid, cost);
       } catch (ArithmeticException | IllegalArgumentException ex) {
          tell(this.plugin, player, Lang.text("poker.betting.limit")); return;
       }
@@ -322,7 +323,7 @@ public final class PokerRound implements Runnable, GameTask {
          Sched.player(this.plugin, player, () -> { if (this.canAct(id)) openTurn(this.plugin, player, this, seat); });
          return;
       }
-      seat.paid += cost;
+      seat.paid = totalPaid;
       seat.acted = true;
       if (raise) this.betting.raise(index, increment); else this.betting.call(index);
       this.closeTurnGui(seat);
@@ -697,10 +698,12 @@ public final class PokerRound implements Runnable, GameTask {
 
       var5.setItem(11, WheelGui.item(var13 && var12 ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE, var13 && var12 ? Lang.text(callCost == 0 ? "poker.betting.check" : "poker.round.gui.call") : Lang.text("poker.round.gui.call_disabled"), var14));
       long raiseCost = 0;
-      boolean canRaise = false;
+      boolean canRaise;
       if (var13) {
          try { raiseCost = var2.betting.raiseCost(var2.seats.indexOf(var3), var2.betting.minimumRaise()); canRaise = var0.eco().has(var1, raiseCost); }
          catch (IllegalArgumentException limit) { canRaise = false; }
+      } else {
+         canRaise = false;
       }
       var5.setItem(12, WheelGui.item(canRaise ? Material.GOLD_BLOCK : Material.GRAY_CONCRETE, Lang.text("poker.betting.raise"),
          List.of(Lang.text("poker.betting.raise-info", raiseCost, var2.betting.minimumRaise()), Lang.text("poker.betting.no-all-in"))));

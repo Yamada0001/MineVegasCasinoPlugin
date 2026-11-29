@@ -54,6 +54,8 @@ jobs:
           retention-days: 14
       - name: Prepare immutable release assets including Qodana findings
         env:
+          # This step only reads public CE resources; the build job has contents: read.
+          GH_TOKEN: ${{ github.token }}
           RELEASE_QODANA_SARIF: ${{ runner.temp }}/casino-qodana-results/qodana.sarif.json
           RELEASE_SHA: ${{ github.sha }}
           RELEASE_REPOSITORY: ${{ github.repository }}

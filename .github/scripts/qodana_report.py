@@ -115,14 +115,14 @@ def markdown(summary, limit=None):
         message = row['message'] if limit is None else row['message'][:400]
         lines.append('| ' + ' | '.join(escaped(v) for v in [row['level'], row['rule'], location, state, message]) + ' |')
     if limit is not None and len(summary['findings']) > limit:
-        lines += ['', f'正文仅列前 {limit} 条；完整问题见 QODANA_REPORT.md 和 qodana.sarif.json 附件。']
+        lines += ['', f'正文仅列前 {limit} 条；完整问题见 qodana.sarif.json 附件；QODANA_REPORT.md 保留在 Actions 构建产物中。']
     return '\n'.join(lines) + '\n'
 
 
 def release_excerpt(summary):
     text = markdown(summary, limit=20)
     if len(text) > 6000:
-        return text[:5800] + '\n\n摘要已截断；完整问题见 QODANA_REPORT.md 和 qodana.sarif.json 附件。\n'
+        return text[:5800] + '\n\n摘要已截断；完整问题见 qodana.sarif.json 附件；QODANA_REPORT.md 保留在 Actions 构建产物中。\n'
     return text
 
 

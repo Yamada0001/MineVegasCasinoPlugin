@@ -281,18 +281,21 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
       double factor;
       try { factor = com.minevegascasino.plugin.machine.Payouts.validate(Double.parseDouble(args[3])); }
       catch (IllegalArgumentException ex) { this.plugin.msg().send(sender, Lang.text("admin.factor.invalid")); return; }
-      final double selectedFactor = factor;
-      Runnable update = () -> {
-         if (!sender.hasPermission(SlotCommands.ADMIN_PERMISSION)) return;
-         if (this.plugin.machines().get(machine.name) != machine) return;
-         if (machine.busy) { this.plugin.msg().send(sender, Lang.text("admin.factor.busy")); return; }
-         machine.payoutFactor(selectedFactor);
-         this.plugin.requestSave();
-         this.plugin.msg().send(sender, Lang.text("admin.factor.updated", machine.name, com.minevegascasino.plugin.machine.Payouts.format(selectedFactor)));
-      };
+      Runnable update = this.factorUpdate(sender, machine, factor);
       var location = machine.at();
       if (location == null || !Sched.folia()) update.run();
       else Sched.runAt(this.plugin, location, update);
+   }
+
+   private Runnable factorUpdate(CommandSender sender, Machine machine, double factor) {
+      return () -> {
+         if (!sender.hasPermission(SlotCommands.ADMIN_PERMISSION)) return;
+         if (this.plugin.machines().get(machine.name) != machine) return;
+         if (machine.busy) { this.plugin.msg().send(sender, Lang.text("admin.factor.busy")); return; }
+         machine.payoutFactor(factor);
+         this.plugin.requestSave();
+         this.plugin.msg().send(sender, Lang.text("admin.factor.updated", machine.name, com.minevegascasino.plugin.machine.Payouts.format(factor)));
+      };
    }
 
    private void create(CommandSender var1, Player var2, String var3, Machine.Kind var4) {

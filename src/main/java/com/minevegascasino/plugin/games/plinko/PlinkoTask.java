@@ -24,7 +24,6 @@ import org.bukkit.entity.Player;
 public final class PlinkoTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
-   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -46,13 +45,13 @@ public final class PlinkoTask implements Runnable, GameTask {
    public PlinkoTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5, int var7) {
       this.plugin = var1;
       this.machine = var2;
-      this.payoutFactor = var2.payoutFactor();
+      double payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
       this.plan = new PlinkoPlan(var5, var7);
       this.pocket = this.plan.pocket();
-      this.pay = Payouts.scale(PlinkoTable.payout(var4, this.pocket), this.payoutFactor);
+      this.pay = Payouts.scale(PlinkoTable.payout(var4, this.pocket), payoutFactor);
    }
 
    @Override

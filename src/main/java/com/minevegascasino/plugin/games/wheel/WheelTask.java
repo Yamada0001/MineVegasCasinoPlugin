@@ -24,12 +24,10 @@ import org.bukkit.entity.Player;
 public final class WheelTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
-   private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
    private final int segment;
-   private final int quarters;
    private final long pay;
    private final WheelPlan plan;
    private int lastBulbs = -1;
@@ -45,14 +43,14 @@ public final class WheelTask implements Runnable, GameTask {
    public WheelTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, int var5, long var6) {
       this.plugin = var1;
       this.machine = var2;
-      this.payoutFactor = var2.payoutFactor();
+      double payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;
       this.segment = var5;
-      this.quarters = WheelTable.quarters(var5);
-      this.pay = Payouts.scale(var6, this.payoutFactor);
-      this.plan = new WheelPlan(var2.wheelStop, var5, System.nanoTime(), WheelTable.kindOf(this.quarters));
+      int quarters = WheelTable.quarters(var5);
+      this.pay = Payouts.scale(var6, payoutFactor);
+      this.plan = new WheelPlan(var2.wheelStop, var5, System.nanoTime(), WheelTable.kindOf(quarters));
    }
 
    @Override

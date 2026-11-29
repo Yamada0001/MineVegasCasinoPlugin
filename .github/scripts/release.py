@@ -2,8 +2,9 @@
 """Prepare verified Maven artifacts; publish them using gh without replacing assets.
 
 Only the Python standard library is required. `prepare` evaluates Maven metadata
-but never builds or tests. `publish` requires GH_TOKEN and matching RELEASE_* CI
-context, and only permits push/workflow_dispatch on the default main branch.
+and snapshots ce-latest assets through gh but never builds or tests. CI uses a
+read-only GH_TOKEN for preparation; only `publish` receives contents:write and
+permits push/workflow_dispatch on the default main branch.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import urlencode
 import zipfile
 
 
@@ -174,7 +176,12 @@ def render_notes(metadata: dict, binary_digests: dict[str, dict]) -> str:
         "- Build: Temurin JDK 25; Java 21 bytecode\n"
         "- Verification: Maven clean verify; verification/verify_build.py; Python unit tests\n\n"
         "## SHA-256\n\n```text\n" + render_checksums(binary_digests) + "```\n\n"
-        "`SHA256SUMS` also covers these release notes and Qodana reports. Assets are never replaced automatically.\n\n"
+        "Public Assets contain only the plugin JAR, `qodana.sarif.json` and the CE snapshot. "
+        "Source JAR, `SHA256SUMS`, rendered reports and preparation metadata remain in the Actions artifact. "
+        "Assets are never replaced automatically.\n\n"
+        "## CE resource snapshot\n\n"
+        "- Source: https://github.com/" + CE_REPOSITORY + "/releases/tag/" + CE_TAG + "\n"
+        "- Pinned release ID: `" + str(metadata["ce_release"]["release_id"]) + "`\n\n"
         + metadata["qodana_notes"]
     )
 
@@ -183,13 +190,94 @@ def file_record(path: Path) -> dict:
     return {"sha256": sha256(path), "size": path.stat().st_size}
 
 
-def prepare(root: Path, output: Path, environment: dict[str, str] | None = None) -> dict:
+CE_REPOSITORY = "Yamada0001/MineVegasCasinoPlugin"
+CE_TAG = "ce-latest"
+MAX_CE_ASSETS = 16
+MAX_CE_BYTES = 64 * 1024 * 1024
+
+
+def ce_inventory(github: GitHub) -> dict:
+    """Resolve the explicitly requested moving tag, never the stable Latest alias."""
+    source = github.api("repos/" + CE_REPOSITORY + "/releases/tags/" + CE_TAG)
+    require(isinstance(source, dict) and type(source.get("id")) is int and source["id"] > 0
+            and source.get("tag_name") == CE_TAG and source.get("draft") is False,
+            "The requested ce-latest release is missing or invalid")
+    rows = remote_assets(github, {"repository": CE_REPOSITORY}, source["id"])
+    require(0 < len(rows) <= MAX_CE_ASSETS, "ce-latest must have a bounded nonempty asset inventory")
+    assets = []
+    names, identities = set(), set()
+    for row in rows:
+        require(isinstance(row, dict), "Invalid CE asset inventory entry")
+        name = safe_name(row.get("name"))
+        require(name.casefold() not in names and type(row.get("id")) is int
+                and row["id"] > 0 and row["id"] not in identities, "Duplicate or invalid CE asset identity")
+        require(row.get("state") == "uploaded" and type(row.get("size")) is int
+                and 0 < row["size"] <= MAX_CE_BYTES, "CE asset is incomplete or oversized")
+        digest = row.get("digest")
+        require(isinstance(digest, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", digest) is not None,
+                "CE asset requires a GitHub SHA-256 digest")
+        names.add(name.casefold())
+        identities.add(row["id"])
+        assets.append({"id": row["id"], "name": name, "size": row["size"], "sha256": digest[7:]})
+    require(sum(asset["size"] for asset in assets) <= 2 * MAX_CE_BYTES, "CE assets exceed the transfer budget")
+    return {"release_id": source["id"], "assets": sorted(assets, key=lambda asset: asset["name"])}
+
+
+def fetch_ce_assets(github: GitHub, output: Path, reserved: set[str]) -> dict:
+    """Snapshot exact upstream bytes and fail closed if the moving release changes."""
+    inventory = ce_inventory(github)
+    reserved = {name.casefold() for name in reserved}
+    for asset in inventory["assets"]:
+        require(asset["name"].casefold() not in reserved, "CE asset collides with a local release file")
+        payload = github.asset_bytes(CE_REPOSITORY, asset["id"])
+        require(len(payload) == asset["size"] and hashlib.sha256(payload).hexdigest() == asset["sha256"],
+                "CE asset download checksum or size mismatch: " + asset["name"])
+        (output / asset["name"]).write_bytes(payload)
+    require(ce_inventory(github) == inventory, "ce-latest changed during preparation; rerun with a fresh snapshot")
+    return inventory
+
+
+def ce_asset_names(metadata: dict, reserved: set[str]) -> set[str]:
+    source = metadata.get("ce_release")
+    require(isinstance(source, dict) and set(source) == {"release_id", "assets"}
+            and type(source["release_id"]) is int and source["release_id"] > 0
+            and isinstance(source["assets"], list) and 0 < len(source["assets"]) <= MAX_CE_ASSETS,
+            "Invalid CE source manifest")
+    names, identities = set(), set()
+    folded = {name.casefold() for name in reserved}
+    total = 0
+    for asset in source["assets"]:
+        require(isinstance(asset, dict) and set(asset) == {"id", "name", "size", "sha256"},
+                "Invalid CE asset manifest")
+        name = safe_name(asset["name"])
+        require(name.casefold() not in folded and type(asset["id"]) is int and asset["id"] > 0
+                and asset["id"] not in identities, "Duplicate or colliding CE manifest asset")
+        require(type(asset["size"]) is int and 0 < asset["size"] <= MAX_CE_BYTES
+                and isinstance(asset["sha256"], str)
+                and re.fullmatch(r"[0-9a-f]{64}", asset["sha256"]) is not None, "Invalid CE checksum record")
+        folded.add(name.casefold())
+        names.add(name)
+        identities.add(asset["id"])
+        total += asset["size"]
+    require(total <= 2 * MAX_CE_BYTES, "CE manifest exceeds the transfer budget")
+    return names
+
+
+def published_assets(metadata: dict) -> dict:
+    """Only the plugin, original SARIF and pinned CE assets are public attachments."""
+    names = {metadata["title"] + ".jar", qodana_report.SARIF_NAME}
+    names.update(asset["name"] for asset in metadata["ce_release"]["assets"])
+    return {name: metadata["assets"][name] for name in sorted(names)}
+
+
+def prepare(root: Path, output: Path, environment: dict[str, str] | None = None,
+            github: GitHub | None = None) -> dict:
     root = root.resolve(strict=True)
     output = output if output.is_absolute() else root / output
     output = output.resolve()
     require(output.is_relative_to(root) and output != root, "Asset output must stay inside the project")
     require(not output.exists(), "Asset output already exists; refusing to overwrite it")
-    metadata = {"schema": 1, **context_from_env(environment)}
+    metadata = {"schema": 2, **context_from_env(environment)}
     environment = os.environ if environment is None else environment
     report_path = environment.get("RELEASE_QODANA_SARIF")
     require(bool(report_path), "A fresh Qodana report is required; RELEASE_QODANA_SARIF is missing")
@@ -227,7 +315,12 @@ def prepare(root: Path, output: Path, environment: dict[str, str] | None = None)
         qodana_report.write_assets(Path(report_path), output, metadata["commit"])
         binary_assets = {name: file_record(output / name) for name in binary_names}
         assets = {**binary_assets, **{name: file_record(output / name) for name in qodana_report.ASSETS}}
-        (output / NOTES_NAME).write_text(render_notes(metadata, binary_assets), encoding="utf-8", newline="\n")
+        metadata["ce_release"] = fetch_ce_assets(GitHub() if github is None else github, output,
+                                                set(assets) | {NOTES_NAME, SUMS_NAME, MANIFEST_NAME})
+        for asset in metadata["ce_release"]["assets"]:
+            assets[asset["name"]] = file_record(output / asset["name"])
+        metadata["assets"] = assets
+        (output / NOTES_NAME).write_text(render_notes(metadata, published_assets(metadata)), encoding="utf-8", newline="\n")
         assets[NOTES_NAME] = file_record(output / NOTES_NAME)
         (output / SUMS_NAME).write_text(render_checksums(assets), encoding="utf-8", newline="\n")
         assets[SUMS_NAME] = file_record(output / SUMS_NAME)
@@ -253,8 +346,8 @@ def load_assets(directory: Path, context: dict) -> dict:
     require(manifest_path.is_file() and not manifest_path.is_symlink(), "Missing regular release manifest")
     require(manifest_path.stat().st_size <= 65536, "Release manifest is too large")
     metadata = json.loads(manifest_path.read_text(encoding="utf-8"), object_pairs_hook=unique_json)
-    expected_fields = {"schema", "plugin_name", "version", "group_id", "artifact_id", "title", "tag", "assets", "qodana_notes"} | set(context)
-    require(isinstance(metadata, dict) and set(metadata) == expected_fields and metadata.get("schema") == 1,
+    expected_fields = {"schema", "plugin_name", "version", "group_id", "artifact_id", "title", "tag", "assets", "qodana_notes", "ce_release"} | set(context)
+    require(isinstance(metadata, dict) and set(metadata) == expected_fields and metadata.get("schema") == 2,
             "Unsupported release manifest schema")
     for key, value in context.items():
         require(metadata.get(key) == value, "Artifact CI context mismatch: " + key)
@@ -263,7 +356,9 @@ def load_assets(directory: Path, context: dict) -> dict:
     for key in ("group_id", "artifact_id"):
         require(isinstance(metadata[key], str) and COORDINATE_PATTERN.fullmatch(metadata[key]) is not None,
                 "Unsafe Maven coordinate in manifest")
-    expected_names = set(binary_names) | {NOTES_NAME, SUMS_NAME} | qodana_report.ASSETS
+    expected_names = set(binary_names) | {NOTES_NAME, SUMS_NAME, MANIFEST_NAME} | qodana_report.ASSETS
+    ce_names = ce_asset_names(metadata, expected_names)
+    expected_names = (expected_names - {MANIFEST_NAME}) | ce_names
     assets = metadata["assets"]
     require(isinstance(assets, dict) and set(assets) == expected_names, "Unexpected manifest asset list")
     require({p.name for p in directory.iterdir()} == expected_names | {MANIFEST_NAME},
@@ -277,12 +372,15 @@ def load_assets(directory: Path, context: dict) -> dict:
                 and re.fullmatch(r"[0-9a-f]{64}", record["sha256"]) is not None,
                 "Invalid asset checksum record")
         require(file_record(path) == record, "Local artifact checksum mismatch: " + name)
+    for asset in metadata["ce_release"]["assets"]:
+        require(assets[asset["name"]] == {key: asset[key] for key in ("size", "sha256")},
+                "CE source and local asset records disagree")
     scan_summary = qodana_report.verify_assets(directory, context["commit"])
     require(metadata["qodana_notes"] == qodana_report.release_excerpt(scan_summary), "Qodana release text mismatch")
     plugin_name, version = read_jar_identity(directory / binary_names[0], metadata["group_id"], metadata["artifact_id"])
     require((plugin_name, version) == (metadata["plugin_name"], metadata["version"]), "JAR identity mismatch")
     require((directory / NOTES_NAME).read_text(encoding="utf-8") ==
-            render_notes(metadata, {name: assets[name] for name in binary_names}), "Release notes mismatch")
+            render_notes(metadata, published_assets(metadata)), "Release notes mismatch")
     require((directory / SUMS_NAME).read_text(encoding="utf-8") ==
             render_checksums({name: assets[name] for name in assets if name != SUMS_NAME}),
             "SHA256SUMS does not match the artifact manifest")
@@ -308,12 +406,18 @@ class GitHub:
             allow_missing: bool = False):
         arguments = ["api", "--hostname", "github.com", "--method", method, endpoint]
         for key, value in (fields or {}).items():
-            arguments.extend(["--raw-field", key + "=" + value])
+            if type(value) is bool:
+                arguments.extend(["--field", key + "=" + str(value).lower()])
+            else:
+                arguments.extend(["--raw-field", key + "=" + value])
         result = self._run(arguments, allow_missing=allow_missing)
         return None if result is None else json.loads(result, object_pairs_hook=unique_json)
 
-    def command(self, arguments: list[str]) -> None:
-        self._run(arguments)
+    def upload_asset(self, repository: str, release_id: int, path: Path) -> None:
+        endpoint = ("https://uploads.github.com/repos/" + safe_repository(repository)
+                    + "/releases/" + str(release_id) + "/assets?" + urlencode({"name": path.name}))
+        self._run(["api", "--hostname", "github.com", "--method", "POST", endpoint,
+                   "--header", "Content-Type: application/octet-stream", "--input", str(path)])
 
     def asset_bytes(self, repository: str, asset_id: int) -> bytes:
         return self._run(["api", "--hostname", "github.com", "repos/" + repository + "/releases/assets/" + str(asset_id),
@@ -377,7 +481,7 @@ def remote_assets(github: GitHub, metadata: dict, release_id: int) -> list[dict]
 
 def verify_remote_assets(github: GitHub, metadata: dict, release: dict) -> set[str]:
     seen = set()
-    expected = metadata["assets"]
+    expected = published_assets(metadata)
     for asset in remote_assets(github, metadata, release["id"]):
         name = asset.get("name")
         require(name in expected and name not in seen, "Release has an unexpected or duplicate asset")
@@ -436,7 +540,6 @@ def publish(directory: Path, environment: dict[str, str] | None = None,
         print("Skip publication: this build is no longer the main head.")
         return False
     repository = "repos/" + metadata["repository"]
-    qualified_repository = "github.com/" + metadata["repository"]
     tag_exists = check_tag(github, metadata)
     release = find_release(github, repository, metadata["tag"])
     if release is not None:
@@ -455,10 +558,12 @@ def publish(directory: Path, environment: dict[str, str] | None = None,
             github.api(repository + "/git/refs", method="POST",
                        fields={"ref": "refs/tags/" + metadata["tag"], "sha": metadata["commit"]})
             require(check_tag(github, metadata), "New tag was not observed after creation")
-        github.command(["release", "create", metadata["tag"], "--repo", qualified_repository,
-                        "--verify-tag", "--target", metadata["commit"], "--draft",
-                        "--title", metadata["title"], "--notes-file", str(directory / NOTES_NAME)])
-        release = find_release(github, repository, metadata["tag"])
+        # Use the creation response's exact ID: a newly created draft may not yet
+        # be visible through tag or list queries (observed on GitHub Actions).
+        release = github.api(repository + "/releases", method="POST", fields={
+            "tag_name": metadata["tag"], "target_commitish": metadata["commit"],
+            "name": metadata["title"], "body": metadata["notes"], "draft": True, "prerelease": False,
+        })
         validate_release(release, metadata)
         require(release["draft"], "New release unexpectedly became public before assets were verified")
         missing = verify_remote_assets(github, metadata, release)
@@ -468,8 +573,7 @@ def publish(directory: Path, environment: dict[str, str] | None = None,
         if not is_current_main(github, metadata):
             print("Leave draft untouched: main advanced before the next asset upload.")
             return False
-        github.command(["release", "upload", metadata["tag"], str(directory / name),
-                        "--repo", qualified_repository])  # Never pass --clobber.
+        github.upload_asset(metadata["repository"], release["id"], directory / name)
     release = github.api(release_endpoint)
     validate_release(release, metadata)
     require(not verify_remote_assets(github, metadata, release), "Draft is missing assets after upload")
@@ -479,9 +583,9 @@ def publish(directory: Path, environment: dict[str, str] | None = None,
     if not is_current_main(github, metadata):
         print("Leave verified draft unpublished: main advanced before the Latest update.")
         return False
-    github.command(["release", "edit", metadata["tag"], "--repo", qualified_repository,
-                    "--draft=false", "--prerelease=false", "--latest=true"])
-    release = github.api(release_endpoint)
+    release = github.api(release_endpoint, method="PATCH", fields={
+        "draft": False, "prerelease": False, "make_latest": "true",
+    })
     validate_release(release, metadata)
     require(not verify_remote_assets(github, metadata, release), "Published asset verification failed")
     ensure_latest(github, metadata, release)

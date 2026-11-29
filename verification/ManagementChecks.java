@@ -25,6 +25,7 @@ public final class ManagementChecks {
         languageMigration();
         payouts();
         seats();
+        concurrentLobbyVersion();
         betting();
         bettingConservation();
         panelSessions();
@@ -113,6 +114,32 @@ public final class ManagementChecks {
         check(lobby.sitAt(a, 0) == 0 && lobby.seatOf(a.getUniqueId()) == 0, "Second-round seat stale");
     }
 
+    private static void concurrentLobbyVersion() throws Exception {
+        var lobby = new PokerLobby(new Machine(Machine.Kind.POKER, "concurrent", "world", 0, 0, 0, 0), 50);
+        Player player = player("Concurrent", new AtomicBoolean(), new AtomicBoolean());
+        var version = PokerLobby.class.getDeclaredField("version");
+        version.setAccessible(true);
+        long before = version.getLong(lobby);
+        int iterations = 10_000;
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var antes = pool.submit(() -> {
+                start.await();
+                for (int i = 0; i < iterations; i++) lobby.ante(100 + i);
+                return null;
+            });
+            var seats = pool.submit(() -> {
+                start.await();
+                for (int i = 0; i < iterations; i++) lobby.sitAt(player, i % PokerLobby.SEATS);
+                return null;
+            });
+            start.countDown();
+            antes.get();
+            seats.get();
+        }
+        check(version.getLong(lobby) == before + 2L * iterations, "Concurrent ante/seat updates lost a lobby version increment");
+        check(lobby.ante() == 100 + iterations - 1 && lobby.count() == 1, "Concurrent lobby state was not preserved");
+    }
     private static void betting() {
         for (long pot : new long[]{0, 1, 5, 101, BettingRound.MAX_STREET_BET * 9, Long.MAX_VALUE}) {
             long actual = java.util.Arrays.stream(com.minevegascasino.plugin.games.poker.PokerTable.multiPayout(pot, 3)).sum();
