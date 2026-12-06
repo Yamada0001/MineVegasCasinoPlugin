@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "roulettecasino:block/arcade/icons/common/chip_gold",
+    "particle": "roulettecasino:block/arcade/icons/common/chip_gold"
+  }
+}

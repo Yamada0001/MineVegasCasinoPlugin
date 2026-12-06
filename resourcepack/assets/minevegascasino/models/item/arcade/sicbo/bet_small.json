@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "roulettecasino:block/arcade/icons/sicbo/bet_small",
+    "particle": "roulettecasino:block/arcade/icons/sicbo/bet_small"
+  }
+}
