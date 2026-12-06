@@ -27,6 +27,8 @@ public final class Shop {
    public static final long MAX_COST = 100000000L;
    private String title;
    private String footer;
+   private long revision;
+   long revision() { return revision; }
    private final List<Shop.Item> items = new ArrayList<>();
    private final List<String> warnings = new ArrayList<>();
 
@@ -63,7 +65,53 @@ public final class Shop {
       return null;
    }
 
-   Shop.Item addStack(ItemStack var1, long var2) {
+   Shop.Item addStack(ItemStack stack, long cost) {
+      return addStack(stack, cost, firstEmptySlot());
+   }
+
+   static boolean legalSlot(int slot) {
+      return slot >= 10 && slot <= 34 && slot % 9 >= 1 && slot % 9 <= 7;
+   }
+
+   Shop.Item atSlot(int slot) {
+      if (!legalSlot(slot)) return null;
+      for (Shop.Item item : items) {
+         if (item.slot == slot) return item;
+      }
+      return null;
+   }
+
+   private int firstEmptySlot() {
+      for (int slot : PointsGui.ITEM_SLOTS) {
+         if (atSlot(slot) == null) return slot;
+      }
+      return -1;
+   }
+
+   /** Reserve explicit positions first; legacy/invalid/duplicate entries fill remaining holes in file order. */
+   void assignSlots() {
+      java.util.Set<Integer> occupied = new java.util.HashSet<>();
+      List<Item> pending = new ArrayList<>();
+      for (Item item : items) {
+         if (legalSlot(item.slot) && occupied.add(item.slot)) continue;
+         if (item.slot != -1) warnings.add(Lang.text("shop.warning.slot", item.id, item.slot));
+         item.slot = -1;
+         pending.add(item);
+      }
+      for (Item item : pending) {
+         for (int slot : PointsGui.ITEM_SLOTS) {
+            if (occupied.add(slot)) {
+               item.slot = slot;
+               break;
+            }
+         }
+      }
+   }
+
+   Shop.Item addStack(ItemStack var1, long var2, int slot) {
+      if (!legalSlot(slot) || atSlot(slot) != null || items.size() >= MAX_ITEMS) {
+         throw new IllegalArgumentException("An empty product slot is required");
+      }
       Shop.Item var4 = new Shop.Item(
          this.newId(var1.getType()),
          Math.max(1L, var2),
@@ -77,6 +125,7 @@ public final class Shop {
          null
       );
       var4.setStack(var1);
+      var4.slot = slot;
       this.items.add(var4);
       return var4;
    }
@@ -102,50 +151,62 @@ public final class Shop {
       }
    }
 
-   void move(int var1, int var2) {
-      int var3 = var1 + var2;
-      if (var1 >= 0 && var1 < this.items.size() && var3 >= 0 && var3 < this.items.size()) {
-         this.items.add(var3, this.items.remove(var1));
+   void move(int index, int direction) {
+      if (index < 0 || index >= items.size() || (direction != -1 && direction != 1)) return;
+      Item item = items.get(index);
+      for (int position = 0; position < PointsGui.ITEM_SLOTS.length; position++) {
+         if (PointsGui.ITEM_SLOTS[position] != item.slot) continue;
+         int target = position + direction;
+         if (target < 0 || target >= PointsGui.ITEM_SLOTS.length) return;
+         int destination = PointsGui.ITEM_SLOTS[target];
+         Item other = atSlot(destination);
+         if (other != null) other.slot = item.slot;
+         item.slot = destination;
+         return;
       }
    }
 
-   boolean save(File var1) {
-      YamlConfiguration var2 = new YamlConfiguration();
-      var2.set("title", this.title);
-      var2.set("footer", this.footer);
+   /** Local editor rollback preserves product identity, including existing purchase snapshot guards. */
+   State snapshot() {
+      return new State(title, footer, revision, List.copyOf(items), items.stream().map(Item::copy).toList());
+   }
 
-      for (Shop.Item var4 : this.items) {
-         String var5 = "items." + var4.id;
-         var2.set(var5 + ".cost", var4.cost);
-         if (var4.stack != null) {
-            var2.set(var5 + ".item", var4.stack.clone());
-         } else {
-            if (var4.give != null) {
-               var2.set(var5 + ".give", var4.give.name());
-               var2.set(var5 + ".give-amount", var4.giveAmount);
-            }
+   void restore(State state) {
+      title = state.title;
+      footer = state.footer;
+      revision = state.revision;
+      items.clear();
+      items.addAll(state.items);
+      for (int i = 0; i < items.size(); i++) items.get(i).restore(state.copies.get(i));
+   }
 
-            if (var4.icon != null) {
-               var2.set(var5 + ".icon", var4.icon.name());
-            }
+   record State(String title, String footer, long revision, List<Item> items, List<Item> copies) { }
 
-            var2.set(var5 + ".amount", var4.iconAmount);
-         }
-
-         if (var4.name != null) {
-            var2.set(var5 + ".name", var4.name);
-         }
-
-         if (!var4.defaultLore) {
-            var2.set(var5 + ".lore", var4.lore);
-         }
-
-         if (!var4.commands.isEmpty()) {
-            var2.set(var5 + ".commands", var4.commands);
-         }
-      }
-
+   synchronized boolean save(File var1) {
       try {
+         YamlConfiguration var2 = new YamlConfiguration();
+         var2.set("title", this.title);
+         var2.set("footer", this.footer);
+
+         for (Shop.Item var4 : this.items) {
+            String var5 = "items." + var4.id;
+            var2.set(var5 + ".cost", var4.cost);
+            if (legalSlot(var4.slot)) var2.set(var5 + ".slot", var4.slot);
+            if (var4.stack != null) {
+               var2.set(var5 + ".item", var4.stack.clone());
+            } else {
+               if (var4.give != null) {
+                  var2.set(var5 + ".give", var4.give.name());
+                  var2.set(var5 + ".give-amount", var4.giveAmount);
+               }
+               if (var4.icon != null) var2.set(var5 + ".icon", var4.icon.name());
+               var2.set(var5 + ".amount", var4.iconAmount);
+            }
+            if (var4.name != null) var2.set(var5 + ".name", var4.name);
+            if (!var4.defaultLore) var2.set(var5 + ".lore", var4.lore);
+            if (!var4.commands.isEmpty()) var2.set(var5 + ".commands", var4.commands);
+         }
+
          File var8 = var1.getParentFile();
          if (var8 != null && !var8.isDirectory() && !var8.mkdirs()) {
             return false;
@@ -162,6 +223,7 @@ public final class Shop {
             Files.move(var9, var1.toPath(), StandardCopyOption.REPLACE_EXISTING);
          }
 
+         revision++;
          return true;
       } catch (IOException | RuntimeException var7) {
          return false;
@@ -233,7 +295,8 @@ public final class Shop {
                }
             }
 
-            if (this.items.size() > 21) {
+            assignSlots();
+            if (this.items.size() > MAX_ITEMS) {
                this.warnings.add(Lang.text("shop.warning.limit", this.items.size()));
             }
          }
@@ -303,6 +366,14 @@ public final class Shop {
                lore = null;
             }
             Shop.Item item = new Shop.Item(var0, var3, var8, var9, name, lore, var6, var7, var14, var5);
+            if (var1.isSet("slot")) {
+               Object configuredSlot = var1.get("slot");
+               if (configuredSlot instanceof Integer position && legalSlot(position)) {
+                  item.slot = position;
+               } else {
+                  var2.add(Lang.text("shop.warning.slot", var0, configuredSlot));
+               }
+            }
             item.defaultLore = lore == null && var5 == null && Lang.has(loreKey);
             return item;
          }
@@ -402,6 +473,8 @@ public final class Shop {
    public static final class Item {
       public String id;
       public long cost;
+      /** Raw inventory position, or -1 for a legacy/unassigned overflow product. */
+      public int slot = -1;
       public Material icon;
       public int iconAmount;
       public String name;
@@ -422,7 +495,29 @@ public final class Shop {
          this.give = var8;
          this.giveAmount = var9;
          this.commands = var10 == null ? new ArrayList<>() : var10;
-         this.stack = var11;
+         this.stack = var11 == null ? null : var11.clone();
+      }
+
+      private Item copy() {
+         Item copy = new Item(id, cost, icon, iconAmount, name, new ArrayList<>(lore), give, giveAmount, new ArrayList<>(commands), stack);
+         copy.slot = slot;
+         copy.defaultLore = defaultLore;
+         return copy;
+      }
+
+      private void restore(Item copy) {
+         id = copy.id;
+         cost = copy.cost;
+         slot = copy.slot;
+         icon = copy.icon;
+         iconAmount = copy.iconAmount;
+         name = copy.name;
+         defaultLore = copy.defaultLore;
+         lore = new ArrayList<>(copy.lore);
+         give = copy.give;
+         giveAmount = copy.giveAmount;
+         commands = new ArrayList<>(copy.commands);
+         stack = copy.stack == null ? null : copy.stack.clone();
       }
 
       public boolean custom() {
@@ -474,9 +569,9 @@ public final class Shop {
       }
 
       public void setStack(ItemStack var1) {
+         // A template is an exact snapshot, including component-defined stack sizes.
+         // Quantity is normalized only by the explicit amount editor.
          ItemStack var2 = var1.clone();
-         int var3 = Math.clamp(var2.getMaxStackSize(), 1, 64);
-         var2.setAmount(Math.clamp(var2.getAmount(), 1, var3));
          this.stack = var2;
          this.give = null;
          this.giveAmount = 0;

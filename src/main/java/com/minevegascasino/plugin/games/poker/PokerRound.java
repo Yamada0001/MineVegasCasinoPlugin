@@ -84,7 +84,7 @@ public final class PokerRound implements Runnable, GameTask {
 
    public static boolean start(MineVegasCasinoPlugin plugin, Machine machine, int ante, List<Sit> participants) {
       if (machine == null) return false;
-      synchronized (machine) { return startCurrent(plugin, machine, ante, participants); }
+      return machine.withLifecycleLock(() -> startCurrent(plugin, machine, ante, participants));
    }
 
    private static boolean startCurrent(MineVegasCasinoPlugin plugin, Machine machine, int ante, List<Sit> participants) {

@@ -71,10 +71,10 @@ public final class BlackjackGui {
       for (int var9 = 0; var9 < var7.size() && var9 < 9; var9++) {
          int var10 = var7.get(var9);
          boolean var11 = var10 == var6;
-         var5.setItem(var8 + var9, WheelGui.betButton(var11, var9, var10, null));
+         var5.setItem(var8 + var9, WheelGui.betButton(var3.currencyIcon, var11, var10, null));
       }
 
-      var5.setItem(22, WheelGui.item(Material.GOLD_INGOT, Lang.text("game.blackjack.deal"), List.of(Lang.text("game.blackjack.deal-bet", var6), "", Lang.text("game.blackjack.deal-rule"))));
+      var5.setItem(22, WheelGui.currencyItem(var3.currencyIcon, Lang.text("game.blackjack.deal"), List.of(Lang.text("game.blackjack.deal-bet", var6), "", Lang.text("game.blackjack.deal-rule"))));
       var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("game.blackjack.table-cards"), List.of(Lang.text("game.blackjack.table-info"))));
       com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine);
       var1.openInventory(var5);

@@ -30,6 +30,7 @@ public final class ManagementChecks {
         bettingConservation();
         panelSessions();
         helpAndPermissions();
+        arcadeFunding();
         System.out.println("ManagementChecks: " + checks + " migration, permissions, seating and betting checks passed");
     }
 
@@ -82,6 +83,170 @@ public final class ManagementChecks {
         Machine machine = new Machine(Machine.Kind.SLOT, "test", "world", 0, 0, 0, 0);
         check(machine.payoutFactor() == 1, "Old machine default changed");
         machine.payoutFactor(2); check(machine.payoutFactor() == 2, "Machine coefficient update");
+    }
+
+    private static void arcadeFunding() throws Exception {
+        for (int missing : new int[]{0, 1}) {
+            try (ArcadeFixture fixture = new ArcadeFixture(2, true)) {
+                fixture.players.remove(fixture.seats.get(missing).id());
+                fixture.begin();
+                check(fixture.closed() && !fixture.plugin.taskActive(fixture.round), "Missing player did not immediately close and untrack funding");
+                check(fixture.charges == 0 && fixture.refunds == 0 && fixture.timerCancelled,
+                    "Missing player charged money or retained funding timer");
+                check(fixture.callbacks.size() == missing, "Missing player or a later seat was scheduled for validation");
+                fixture.confirm(1, true); fixture.confirm(0, true);
+                check(fixture.charges == 0, "Late confirmations restarted missing-player game");
+            }
+        }
+        try (ArcadeFixture fixture = new ArcadeFixture(3, true)) {
+            fixture.begin();
+            fixture.confirm(2, true); fixture.confirm(2, false); fixture.confirm(0, true);
+            check(fixture.charges == 0 && fixture.funding() && !fixture.closed(), "Partial or duplicate confirmations funded early");
+            fixture.confirm(1, true);
+            check(fixture.charges == 3 && !fixture.funding() && !fixture.closed(), "Out-of-order confirmations did not fund exactly once");
+            fixture.confirm(0, true); fixture.confirm(1, false); fixture.confirm(2, true);
+            check(fixture.charges == 3 && !fixture.closed(), "Duplicate confirmations charged again or aborted an already-funded game");
+            fixture.round.abort(); fixture.round.abort();
+            check(fixture.refunds == 3 && fixture.timerCancelled, "Funded cancellation did not refund exactly once per seat");
+        }
+        try (ArcadeFixture fixture = new ArcadeFixture(3, true)) {
+            fixture.begin(); fixture.confirm(2, true); fixture.confirm(1, false); fixture.confirm(0, true);
+            check(fixture.closed() && fixture.charges == 0, "Failed eligibility confirmation did not stop uncharged funding");
+        }
+        try (ArcadeFixture fixture = new ArcadeFixture(2, true)) {
+            fixture.begin();
+            for (int tick = 0; tick < 39; tick++) fixture.round.run();
+            check(!fixture.closed() && fixture.charges == 0, "Funding timed out before 200 ticks");
+            fixture.round.run(); fixture.confirm(0, true); fixture.confirm(1, true);
+            check(fixture.closed() && fixture.charges == 0 && fixture.timerCancelled, "Funding timeout allowed a late debit or retained its timer");
+        }
+        try (ArcadeFixture fixture = new ArcadeFixture(1, false)) {
+            var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
+            var started = new java.util.concurrent.CountDownLatch(1);
+            var worker = new java.util.concurrent.atomic.AtomicReference<Thread>();
+            try {
+                java.util.concurrent.Future<Boolean> repair;
+                synchronized (fixture.round.machine()) {
+                    repair = executor.submit(() -> {
+                        worker.set(Thread.currentThread()); started.countDown();
+                        return fixture.plugin.machines().ensure(fixture.round.machine());
+                    });
+                    check(started.await(5, java.util.concurrent.TimeUnit.SECONDS), "Repair contender never started");
+                    long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+                    while (worker.get().getState() != Thread.State.BLOCKED && !repair.isDone() && System.nanoTime() < deadline) Thread.onSpinWait();
+                    check(worker.get().getState() == Thread.State.BLOCKED && !repair.isDone(), "Machine repair escaped the intrinsic lifecycle monitor");
+                    fixture.round.machine().retire();
+                }
+                check(!repair.get(5, java.util.concurrent.TimeUnit.SECONDS), "Waiting repair continued after same-machine retirement");
+            } finally {
+                executor.shutdownNow();
+                check(executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS), "Repair worker leaked");
+            }
+        }
+        try (ArcadeFixture fixture = new ArcadeFixture(1, false)) {
+            var outcome = new com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Outcome(List.of(0),
+                com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Prize.zero(), List.of(1, 0), "fixture");
+            var game = Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
+                new Class<?>[]{com.minevegascasino.plugin.games.arcade.core.ArcadeGame.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("outcome")) return outcome;
+                    throw new AssertionError("Unexpected payout game access: " + method.getName());
+                });
+            field(fixture.round.getClass(), "game").set(fixture.round, game);
+            var returns = fixture.round.getClass().getDeclaredMethod("returns"); returns.setAccessible(true);
+            check(returns.invoke(fixture.round).equals(List.of(3L)), "Stake 1 times 150 percent times coefficient 2 rounded before final payout");
+        }
+    }
+
+    /** Actual ArcadeRound adapter with an in-memory scheduler/economy, not a live server. */
+    private static final class ArcadeFixture implements AutoCloseable {
+        final Map<UUID, Player> players = new java.util.HashMap<>();
+        final List<com.minevegascasino.plugin.games.arcade.ArcadePayments.Seat> seats = new java.util.ArrayList<>();
+        final List<Runnable> callbacks = new java.util.ArrayList<>();
+        final com.minevegascasino.plugin.MineVegasCasinoPlugin plugin;
+        final com.minevegascasino.plugin.games.arcade.ArcadeRound round;
+        final Object previousServer;
+        int charges, refunds;
+        boolean timerCancelled;
+
+        ArcadeFixture(int count, boolean multiplayer) throws Exception {
+            var unsafe = (sun.misc.Unsafe) field(sun.misc.Unsafe.class, "theUnsafe").get(null);
+            plugin = (com.minevegascasino.plugin.MineVegasCasinoPlugin) unsafe.allocateInstance(com.minevegascasino.plugin.MineVegasCasinoPlugin.class);
+            var manager = (com.minevegascasino.plugin.machine.MachineManager) unsafe.allocateInstance(com.minevegascasino.plugin.machine.MachineManager.class);
+            Machine machine = new Machine(Machine.Kind.PRESSDICE, "arcade-funding", "absent-fixture-world", 0, 64, 0, 0);
+            machine.busy = true; machine.payoutFactor(2);
+            field(manager.getClass(), "machines").set(manager, new java.util.concurrent.ConcurrentHashMap<>(Map.of(machine.name, machine)));
+            field(plugin.getClass(), "machines").set(plugin, manager);
+            field(plugin.getClass(), "running").set(plugin, java.util.concurrent.ConcurrentHashMap.newKeySet());
+            field(plugin.getClass(), "playerClaims").set(plugin, new java.util.concurrent.ConcurrentHashMap<UUID, Machine>());
+            var economy = (net.milkbowl.vault.economy.Economy) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
+                new Class<?>[]{net.milkbowl.vault.economy.Economy.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "getBalance" -> 1000.0;
+                    case "withdrawPlayer", "depositPlayer" -> {
+                        if (method.getName().equals("withdrawPlayer")) charges++; else refunds++;
+                        yield new net.milkbowl.vault.economy.EconomyResponse((Double) args[1], 1000,
+                            net.milkbowl.vault.economy.EconomyResponse.ResponseType.SUCCESS, null);
+                    }
+                    default -> throw new AssertionError("Unexpected economy access: " + method.getName());
+                });
+            var eco = (com.minevegascasino.plugin.economy.Eco) unsafe.allocateInstance(com.minevegascasino.plugin.economy.Eco.class);
+            field(eco.getClass(), "econ").set(eco, economy); field(plugin.getClass(), "eco").set(plugin, eco);
+            var task = (org.bukkit.scheduler.BukkitTask) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.scheduler.BukkitTask.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("cancel")) { timerCancelled = true; return null; }
+                    throw new AssertionError("Unexpected task access: " + method.getName());
+                });
+            var scheduler = (org.bukkit.scheduler.BukkitScheduler) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.scheduler.BukkitScheduler.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "runTaskTimer" -> task;
+                    case "runTask" -> { callbacks.add((Runnable) args[1]); yield task; }
+                    default -> throw new AssertionError("Unexpected scheduler access: " + method.getName());
+                });
+            var server = (org.bukkit.Server) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
+                new Class<?>[]{org.bukkit.Server.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "getWorld" -> null;
+                    case "getPlayer", "getOfflinePlayer" -> players.get(args[0]);
+                    case "getOnlinePlayers" -> List.of(); // No GUI viewers; validation players are resolved explicitly.
+                    case "getScheduler" -> scheduler;
+                    case "isPrimaryThread" -> false; // Keep validation callbacks pending so test controls their order.
+                    default -> throw new AssertionError("Unexpected server access: " + method.getName());
+                });
+            field(org.bukkit.plugin.java.JavaPlugin.class, "server").set(plugin, server);
+            field(org.bukkit.plugin.java.JavaPlugin.class, "logger").set(plugin, java.util.logging.Logger.getLogger("ArcadeFundingChecks"));
+            for (int seat = 0; seat < count; seat++) {
+                Player player = player("Funding" + seat, new AtomicBoolean(), new AtomicBoolean());
+                players.put(player.getUniqueId(), player);
+                seats.add(new com.minevegascasino.plugin.games.arcade.ArcadePayments.Seat(player.getUniqueId(), player.getName()));
+            }
+            var config = new com.minevegascasino.plugin.games.arcade.ArcadeConfig(true, 30, 150, 80,
+                com.minevegascasino.plugin.games.arcade.core.Rules.defaults());
+            var service = (com.minevegascasino.plugin.games.arcade.ArcadeService) unsafe.allocateInstance(com.minevegascasino.plugin.games.arcade.ArcadeService.class);
+            field(service.getClass(), "plugin").set(service, plugin); field(service.getClass(), "config").set(service, config);
+            field(service.getClass(), "tables").set(service, new java.util.concurrent.ConcurrentHashMap<>());
+            Class<?> tableType = Class.forName("com.minevegascasino.plugin.games.arcade.ArcadeService$Table");
+            var tableConstructor = tableType.getDeclaredConstructor(Machine.class, int.class); tableConstructor.setAccessible(true);
+            Object table = tableConstructor.newInstance(machine, 1);
+            var constructor = com.minevegascasino.plugin.games.arcade.ArcadeRound.class.getDeclaredConstructor(service.getClass(), tableType,
+                List.class, boolean.class, int.class, config.getClass(), long.class);
+            constructor.setAccessible(true);
+            round = (com.minevegascasino.plugin.games.arcade.ArcadeRound) constructor.newInstance(service, table, seats, multiplayer, 0, config, 1L);
+            field(tableType, "round").set(table, round); plugin.track(round);
+            previousServer = field(org.bukkit.Bukkit.class, "server").get(null);
+            field(org.bukkit.Bukkit.class, "server").set(null, server);
+        }
+
+        void begin() throws Exception {
+            var method = round.getClass().getDeclaredMethod("begin"); method.setAccessible(true); method.invoke(round);
+        }
+        void confirm(int seat, boolean valid) throws Exception {
+            var method = round.getClass().getDeclaredMethod("confirm", int.class, boolean.class); method.setAccessible(true); method.invoke(round, seat, valid);
+        }
+        boolean closed() throws Exception { return field(round.getClass(), "closed").getBoolean(round); }
+        boolean funding() throws Exception { return field(round.getClass(), "funding").getBoolean(round); }
+        @Override public void close() throws Exception { field(org.bukkit.Bukkit.class, "server").set(null, previousServer); }
+    }
+
+    private static java.lang.reflect.Field field(Class<?> type, String name) throws Exception {
+        var field = type.getDeclaredField(name); field.setAccessible(true); return field;
     }
 
     private static Player player(String name, AtomicBoolean admin, AtomicBoolean panel) {

@@ -1,6 +1,7 @@
 package com.minevegascasino.plugin.games.arcade;
 
 import com.minevegascasino.plugin.MineVegasCasinoPlugin;
+import com.minevegascasino.plugin.config.SlotConfig.CurrencyIcon;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.machine.Machine;
@@ -57,7 +58,15 @@ public final class ArcadeService implements Listener {
                             List<Long> payouts, boolean funding, String result) {}
     public record View(MachineRef ref, UUID tableId, long version, ArcadeGame.Type type, int bet,
                        int selection, List<Integer> tiers, List<ArcadePayments.Seat> seats,
-                       Set<UUID> ready, UUID host, ArcadeConfig config, RoundView round) {}
+                       Set<UUID> ready, UUID host, ArcadeConfig config, RoundView round,
+                       CurrencyIcon currencyIcon, boolean participant) {
+        public View {
+            tiers = List.copyOf(tiers);
+            seats = List.copyOf(seats);
+            ready = Set.copyOf(ready);
+            java.util.Objects.requireNonNull(currencyIcon, "currencyIcon");
+        }
+    }
 
     public ArcadeService(MineVegasCasinoPlugin plugin) {
         this.plugin = plugin;
@@ -260,13 +269,17 @@ public final class ArcadeService implements Listener {
         UUID host = table.members.isEmpty() ? null : table.members.keySet().iterator().next();
         View view = new View(table.ref, table.id, table.version, table.type, table.bet, selection,
             List.copyOf(this.plugin.cfg().tiers), List.copyOf(seats), Set.copyOf(table.ready), host,
-            round == null ? this.config : round.settings(), round == null ? null : round.view(viewer));
+            round == null ? this.config : round.settings(), round == null ? null : round.view(viewer),
+            this.plugin.cfg().currencyIcon, round != null && round.participantIds().contains(viewer));
         ViewTickets.Ticket ticket = this.views.issue(viewer, table.id, !onlyIfViewing);
         Sched.player(this.plugin, player, () -> {
             if (table.ref.isCurrent(this.plugin.machines()) && this.views.current(ticket)) {
                 boolean requested = this.views.requested(ticket);
                 if (!onlyIfViewing && !requested) return;
-                ArcadeGui.open(player, view, !requested);
+                if (!requested && !ArcadeGui.viewing(player, view.tableId())) return;
+                // Vault access belongs to the player's scheduler, not the table's region.
+                double balance = this.plugin.eco().balance(player);
+                ArcadeGui.open(player, view, !requested, balance);
                 if (requested) this.views.rendered(ticket);
             }
         });

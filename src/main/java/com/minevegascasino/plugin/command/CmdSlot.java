@@ -227,12 +227,13 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
          case FACTOR -> this.factor(sender, args);
          case CREATE -> {
             if (args.length < 3) {
-               this.plugin.msg().send(sender, Lang.text("command.admin.create-usage"));
+               HelpLinks.usage(sender, Action.CREATE);
                return;
             }
             GameType type = args.length < 4 ? GameType.SLOT : SlotCommands.gameType(args[3]);
             if (type == null) {
                this.plugin.msg().send(sender, Lang.text("command.admin.machine-type"));
+               HelpLinks.usage(sender, Action.CREATE);
                return;
             }
             Machine.Kind kind = Machine.Kind.valueOf(type.name());
@@ -903,24 +904,13 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
    }
 
    private void help(CommandSender sender, Access access) {
-      this.plugin.msg().raw(sender, "&8&m────────────&r &6&lMineVegas &8&m────────────");
+      this.plugin.msg().raw(sender, "&8&m────────────&r &6&lMineVegas&r &8&m────────────&r");
       if (SlotCommands.allowed(Action.BET, access)) {
+         this.plugin.msg().raw(sender, Lang.text("command.help.player"));
          this.plugin.msg().raw(sender, Lang.text("command.help.right-click"));
          this.plugin.msg().raw(sender, Lang.text("command.help.spin"));
-         HelpLinks.send(sender, "command.help.bet", "/slot 下注 ");
       }
-      if (SlotCommands.allowed(Action.RATE, access)) {
-         HelpLinks.send(sender, "command.help.rate", "/slot 回报率");
-      }
-      if (SlotCommands.allowed(Action.STATS, access)) {
-         HelpLinks.send(sender, "command.help.stats", "/slot 总账 ");
-      }
-      if (SlotCommands.allowed(Action.STATS_ME, access)) {
-         HelpLinks.send(sender, "command.help.my-stats", "/slot 总账 我的");
-      }
-      if (SlotCommands.allowed(Action.POINTS, access)) {
-         HelpLinks.send(sender, "command.help.points", "/slot 积分");
-      }
+      for (HelpLinks.Entry entry : HelpLinks.playerEntries(access)) HelpLinks.send(sender, entry);
       if (access.admin()) {
          this.adminHelp(sender, access);
       } else if (!access.use()) {
@@ -929,25 +919,17 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
    }
 
    private void adminHelp(CommandSender sender, Access access) {
-      this.plugin.msg().raw(sender, Lang.text("command.help.admin"));
-      HelpLinks.send(sender, "admin.factor.help", "/slot 管理 倍率 ");
-      if (sender.hasPermission(SlotCommands.PANEL_PERMISSION)) HelpLinks.send(sender, "admin.panel.help", "/slot 管理 面板");
-      if (SlotCommands.allowed(Action.CREATE, access)) {
-         HelpLinks.send(sender, "command.help.admin-create", "/slot 管理 创建 ");
+      List<HelpLinks.Entry> administration = HelpLinks.adminEntries(access, sender.hasPermission(SlotCommands.PANEL_PERMISSION));
+      if (!administration.isEmpty()) {
+         this.plugin.msg().raw(sender, Lang.text("command.help.admin"));
+         this.plugin.msg().raw(sender, Lang.text("command.help.details"));
+         for (HelpLinks.Entry entry : administration) HelpLinks.send(sender, entry);
       }
-      HelpLinks.send(sender, "command.help.admin-delete", "/slot 管理 删除 ");
-      HelpLinks.send(sender, "command.help.admin-list", "/slot 管理 列表");
-      HelpLinks.send(sender, "command.help.admin-entities", "/slot 管理 实体 ");
-      HelpLinks.send(sender, "command.help.admin-doctor", "/slot 管理 体检");
-      HelpLinks.send(sender, "command.help.admin-debug", "/slot 管理 调试 ");
-      HelpLinks.send(sender, "command.help.admin-odds", "/slot 管理 赔率");
-      HelpLinks.send(sender, "command.help.admin-reload", "/slot 管理 重载");
-      if (SlotCommands.allowed(Action.POINTS_EDIT, access)) {
-         HelpLinks.send(sender, "command.help.admin-points-edit", "/slot 积分 编辑");
+      List<HelpLinks.Entry> points = HelpLinks.pointsEntries(access);
+      if (!points.isEmpty()) {
+         this.plugin.msg().raw(sender, Lang.text("command.help.points-admin"));
+         for (HelpLinks.Entry entry : points) HelpLinks.send(sender, entry);
       }
-      HelpLinks.send(sender, "command.help.admin-points-query", "/slot 积分 查询 ");
-      HelpLinks.send(sender, "command.help.admin-points-write", "/slot 积分 发放 ");
-      HelpLinks.send(sender, "command.help.admin-player-stats", "/slot 总账 ");
    }
 
    private static String fmt(double var0) {

@@ -1,5 +1,6 @@
 package com.minevegascasino.plugin.games.arcade;
 
+import com.minevegascasino.plugin.config.SlotConfig;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Cell;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Type;
@@ -8,6 +9,11 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
 import net.kyori.adventure.key.Key;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import java.util.List;
+import org.bukkit.configuration.file.FileConfiguration;
+import java.util.function.Predicate;
 
 /** Serverless icon mappings and resource contracts; does not claim live-client rendering. */
 public final class ArcadeIconChecks {
@@ -20,6 +26,7 @@ public final class ArcadeIconChecks {
         cells();
         actions();
         buttons();
+        currencySettings();
         // No Bukkit item factory is available here. These are null/no-op entry guards only.
         check(ArcadeIcons.apply(null, PREFIX + "common/roll", false) == null, "Disabled null input changed");
         check(ArcadeIcons.apply(null, PREFIX + "not-shipped", true) == null, "Unknown null input changed");
@@ -153,6 +160,58 @@ public final class ArcadeIconChecks {
             "Null UI role did not fall back");
     }
 
+    private static void currencySettings() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        SlotConfig config = new SlotConfig();
+        readCurrencySettings(config, yaml);
+        check(config.currencyIcon.equals(SlotConfig.CurrencyIcon.VANILLA), "Currency must default to a vanilla gold nugget");
+        yaml.set("gui.currency-item.material", "GOLD_INGOT");
+        yaml.set("gui.currency-item.item-model", PREFIX + "common/chip_gold");
+        var before = yaml.getValues(true);
+        readCurrencySettings(config, yaml);
+        check(config.currencyIcon.material() == Material.GOLD_INGOT, "Custom vanilla material ignored");
+        check(config.currencyIcon.modelId().equals(PREFIX + "common/chip_gold"), "Custom currency model ignored");
+        check(ArcadeIcons.allIds().contains(config.currencyIcon.modelId()), "Documented currency model is not shipped");
+        check(yaml.getValues(true).equals(before), "Loading currency settings overwrote user configuration");
+        SlotConfig.CurrencyIcon snapshot = config.currencyIcon;
+        yaml.set("gui.currency-item.item-model", "");
+        readCurrencySettings(config, yaml);
+        check(config.currencyIcon.modelId().isEmpty(), "Removing the model must restore vanilla appearance on reload");
+        check(!snapshot.modelId().isEmpty(), "Reload mutated an already issued immutable GUI snapshot");
+        for (String material : List.of("AIR", "CAVE_AIR", "VOID_AIR", "LEGACY_AIR", "LEGACY_GOLD_INGOT", "WATER", "not_a_material", "")) {
+            yaml.set("gui.currency-item.material", material);
+            readCurrencySettings(config, yaml);
+            check(config.currencyIcon.material() == Material.GOLD_NUGGET, "Invalid currency material did not fall back: " + material);
+            check(config.warnings.stream().anyMatch(warning -> warning.contains(material) && warning.contains("GOLD_NUGGET")),
+                "Invalid currency material was not explained");
+        }
+        yaml.set("gui.currency-item.material", "GOLD_NUGGET");
+        for (String model : List.of("no_namespace", "minevegascasino:UpperCase", ":empty", "space:bad path", "minecraft:")) {
+            yaml.set("gui.currency-item.item-model", model);
+            readCurrencySettings(config, yaml);
+            check(config.currencyIcon.modelId().isEmpty(), "Invalid currency model did not fall back: " + model);
+            check(config.warnings.stream().anyMatch(warning -> warning.contains(model)), "Invalid model warning lost its value");
+        }
+        yaml.set("gui", null);
+        readCurrencySettings(config, yaml);
+        check(config.currencyIcon.equals(SlotConfig.CurrencyIcon.VANILLA), "Missing settings retained a previous custom icon");
+        try (var input = ArcadeIconChecks.class.getClassLoader().getResourceAsStream("config.yml")) {
+            if (input == null) throw new AssertionError("Missing packaged config.yml");
+            yaml.load(new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        readCurrencySettings(config, yaml);
+        check(config.currencyIcon.equals(SlotConfig.CurrencyIcon.VANILLA), "Shipped currency defaults disagree with runtime defaults");
+    }
+    private static void readCurrencySettings(SlotConfig config, YamlConfiguration yaml) throws Exception {
+        // This test has no Paper registry. Exercise the actual parser with an explicit item-capability fixture,
+        // not a fake Minecraft server; the production overload delegates to Material.isItem on the server.
+        var parser = SlotConfig.class.getDeclaredMethod("loadCurrencyIcon", FileConfiguration.class, Predicate.class);
+        parser.setAccessible(true);
+Predicate<Material> itemCapability = material -> material == Material.GOLD_NUGGET || material == Material.GOLD_INGOT
+        || material == Material.EMERALD || material.name().startsWith("LEGACY_");
+        config.warnings.clear();
+        config.currencyIcon = (SlotConfig.CurrencyIcon) parser.invoke(config, yaml, itemCapability);
+    }
     private static void mapped(String actual, String relative) {
         if (relative == null) check(actual == null, "Unexpected model for unsupported public state");
         else check((PREFIX + relative).equals(actual) && ArcadeIcons.allIds().contains(actual), "Wrong icon for " + relative);

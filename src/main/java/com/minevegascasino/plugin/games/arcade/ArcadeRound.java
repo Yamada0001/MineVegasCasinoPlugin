@@ -34,7 +34,6 @@ public final class ArcadeRound implements GameTask, Runnable {
     private final boolean multiplayer;
     private final ArcadeGame game;
     private final ArcadePayments payments;
-    private final boolean[] validations;
     private final boolean[] validated;
     private final double factor;
     private Sched.Handle timer = Sched.NONE;
@@ -58,7 +57,7 @@ public final class ArcadeRound implements GameTask, Runnable {
         if (!multiplayer && table.type.competitive()) this.names.add(Lang.text("game.arcade.computer"));
         this.game = ArcadeGames.create(table.type, this.names.size(), seed, settings.rules(), selection);
         this.payments = new ArcadePayments(humans, table.bet);
-        this.validations = new boolean[humans.size()]; this.validated = new boolean[humans.size()];
+        this.validated = new boolean[humans.size()];
         this.paid = java.util.Collections.nCopies(humans.size(), 0L);
         checkedMaximum(table.type, table.bet, settings, this.factor);
     }
@@ -78,6 +77,7 @@ public final class ArcadeRound implements GameTask, Runnable {
         for (int index = 0; index < this.humans.size(); index++) {
             int seat = index;
             Player player = Bukkit.getPlayer(this.humans.get(index).id());
+            if (player == null) { this.confirm(seat, false); return; }
             Sched.player(this.plugin, player, () -> {
                 boolean valid = this.table.ref.isCurrent(this.plugin.machines()) && player.isOnline()
                     && player.hasPermission("minevegascasino.use")
@@ -90,7 +90,7 @@ public final class ArcadeRound implements GameTask, Runnable {
 
     private synchronized void confirm(int index, boolean valid) {
         if (this.closed || !this.funding || this.validated[index]) return;
-        this.validated[index] = true; this.validations[index] = valid;
+        this.validated[index] = true;
         if (!valid) { this.abort(); return; }
         for (boolean response : this.validated) if (!response) return;
         for (ArcadePayments.Seat human : this.humans) if (Bukkit.getPlayer(human.id()) == null) { this.abort(); return; }
@@ -230,7 +230,7 @@ public final class ArcadeRound implements GameTask, Runnable {
             if (!outcome.winners().contains(0)) amount = 0;
             else if (outcome.winners().size() > 1) amount = this.table.bet;
             else amount = Payouts.scale(BigDecimal.valueOf(this.table.bet).multiply(BigDecimal.valueOf(this.settings.singleWinPercent()))
-                .divide(BigDecimal.valueOf(100)), this.factor);
+                .movePointLeft(2), this.factor);
         } else {
             long base = outcome.prize().basePay(this.table.bet);
             amount = outcome.prize().refund() ? base : Payouts.scale(base, this.factor);
@@ -324,7 +324,7 @@ public final class ArcadeRound implements GameTask, Runnable {
                 BigInteger denominator = BigInteger.valueOf(100).multiply(choose(25 - config.rules().minesCount(), count));
                 yield new BigDecimal(numerator.divide(denominator));
             }
-            default -> BigDecimal.valueOf(bet).multiply(BigDecimal.valueOf(config.singleWinPercent())).divide(BigDecimal.valueOf(100));
+            default -> BigDecimal.valueOf(bet).multiply(BigDecimal.valueOf(config.singleWinPercent())).movePointLeft(2);
         };
         ArcadePayments.checkedAmount(Payouts.scale(maximum, factor));
     }

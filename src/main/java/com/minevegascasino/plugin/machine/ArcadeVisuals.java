@@ -42,6 +42,7 @@ public final class ArcadeVisuals {
             ArcadeModelCatalog.Point position = slot.position();
             double scale = slot.scale(), yaw = 0;
             int ordinal = slot.ordinal();
+            double seatScale = ordinal < seats ? slot.visibleScale() : HIDDEN;
             ArcadeGame.Cell cell = cells.get(ordinal);
             switch (kind) {
                 case "sicbo" -> {
@@ -67,13 +68,13 @@ public final class ArcadeVisuals {
                             state = bust ? "bust" : "turn";
                             scale = publicState == null ? HIDDEN : slot.visibleScale();
                             // Public turn and round indicators, not another random roll.
-                            position = offset(position, Math.min(3, Math.max(0, publicState == null ? 0 : publicState.round()-1)) * 0.7, 0, 0);
+                            position = offset(position, Math.clamp(publicState == null ? 0 : publicState.round()-1, 0, 3) * 0.7, 0, 0);
                         }
                         case "crown" -> { state = "crown"; scale = terminal ? slot.visibleScale() : HIDDEN; }
                         case "bank" -> {
                             int score = publicState != null && ordinal < seats ? Math.max(0, publicState.scores().get(ordinal)) : 0;
                             state = score > 0 ? "bank" : "bank_empty";
-                            scale = ordinal < seats ? slot.visibleScale() : HIDDEN;
+                            scale = seatScale;
                             if (score > 0) scale *= 1 + Math.min(50, score) / 100.0;
                         }
                         default -> { }
@@ -100,7 +101,7 @@ public final class ArcadeVisuals {
                             position = pathPoint(game, (ordinal+1) / (double)length, 0, slot.position().y());
                         }
                         case "ship" -> {
-                            state = "ship_" + ordinal; scale = ordinal < seats ? slot.visibleScale() : HIDDEN;
+                            state = "ship_" + ordinal; scale = seatScale;
                             position = shipPoint(game, publicState, ordinal, length, slot.position().y());
                             yaw = pathYaw(game, value(publicState, "seat" + ordinal + "Progress", 0, 0, length) / (double)length);
                         }
@@ -141,12 +142,12 @@ public final class ArcadeVisuals {
         if (path.size() < 2) return new ArcadeModelCatalog.Point(8, y, 8);
         double total = 0;
         for (int i = 1; i < path.size(); i++) total += distance(path.get(i-1), path.get(i));
-        double remaining = Math.max(0, Math.min(1, progress)) * total;
+        double remaining = Math.clamp(progress, 0, 1) * total;
         for (int i = 1; i < path.size(); i++) {
             var a = path.get(i-1); var b = path.get(i); double length = distance(a, b);
             if (length <= 0) continue;
             if (remaining <= length || i == path.size()-1) {
-                double t = Math.max(0, Math.min(1, remaining / length)), dx = b.x()-a.x(), dz = b.z()-a.z();
+                double t = Math.clamp(remaining / length, 0, 1), dx = b.x()-a.x(), dz = b.z()-a.z();
                 return new ArcadeModelCatalog.Point(a.x()+dx*t-dz/length*lane, y, a.z()+dz*t+dx/length*lane);
             }
             remaining -= length;
@@ -156,7 +157,7 @@ public final class ArcadeVisuals {
     public static double pathYaw(ArcadeModelCatalog.Game game, double progress) {
         List<ArcadeModelCatalog.Point> path = game.voyagePath(); double total = 0;
         for (int i = 1; i < path.size(); i++) total += distance(path.get(i-1), path.get(i));
-        double remaining = Math.max(0, Math.min(1, progress)) * total;
+        double remaining = Math.clamp(progress, 0, 1) * total;
         for (int i = 1; i < path.size(); i++) {
             var a = path.get(i-1); var b = path.get(i); double segment = distance(a,b);
             if (segment <= 0) continue;

@@ -1,21 +1,23 @@
 config:
   warning:
-    default-tier: bet.default={0} is not a configured tier; using {1}.
-    invalid-material: '{0}={1} is not a valid material name.'
-    missing-symbols: config.yml is missing the symbols section; the plugin cannot run games.
-    points-rate: Invalid points.per={0}; reset to 10 coins per point.
-    symbol-face: symbols.{0}.face={1} is outside 0..7; using {2}.
-    symbol-material: Unrecognized material in symbols.{0}; skipping the symbol.
-    symbol-payout: symbols.{0} has a negative or non-finite payout; treating the invalid value as zero.
-    symbol-section: symbols.{0} is not a section; skipping it.
-    symbol-total-weight: Total symbol weight exceeds {0}; the plugin cannot run slot games.
-    symbol-weight: symbols.{0} has a nonpositive weight; skipping the symbol.
-    tier-not-positive: 'Ignoring nonpositive bet tier: {0}.'
-    tiers-empty: No usable bet tiers; using [10, 50, 100, 500, 1000].
-    tiers-gui-limit: There are {0} bet tiers; the menu shows the first 8. Use /slot 下注 for the rest.
-    too-few-symbols: At least 2 valid symbols are required; found {0}.
-    wheel-divisor-invalid: Invalid wheel.divisor={0}; reset to 4 to match the wheel markings.
-    wheel-divisor-mismatch: wheel.divisor={0} differs from 4; a sector marked 5 actually pays {1}x.
+    currency-material-invalid: '[Warning] Invalid coin display material {0}; using GOLD_NUGGET. Actual coins are unchanged.'
+    currency-model-invalid: '[Warning] Coin model {0} is not a valid namespaced ID; using the vanilla appearance.'
+    default-tier: '[Warning] bet.default={0} is not a configured tier; using {1}.'
+    invalid-material: '[Warning] {0}={1} is not a valid material name.'
+    missing-symbols: '[Failed] config.yml is missing the symbols section; the plugin cannot run games.'
+    points-rate: '[Warning] Invalid points.per={0}; reset to 10 coins per point.'
+    symbol-face: '[Warning] symbols.{0}.face={1} is outside 0..7; using {2}.'
+    symbol-material: '[Warning] Unrecognized material in symbols.{0}; skipping the symbol.'
+    symbol-payout: '[Warning] symbols.{0} has a negative or non-finite payout; treating the invalid value as zero.'
+    symbol-section: '[Warning] symbols.{0} is not a section; skipping it.'
+    symbol-total-weight: '[Failed] Total symbol weight exceeds {0}; the plugin cannot run slot games.'
+    symbol-weight: '[Warning] symbols.{0} has a nonpositive weight; skipping the symbol.'
+    tier-not-positive: '[Warning] Ignoring nonpositive bet tier: {0}.'
+    tiers-empty: '[Warning] No usable bet tiers; using [10, 50, 100, 500, 1000].'
+    tiers-gui-limit: '[Warning] There are {0} bet tiers; the menu shows the first 8. Use /slot 下注 for the rest.'
+    too-few-symbols: '[Failed] At least 2 valid symbols are required; found {0}.'
+    wheel-divisor-invalid: '[Warning] Invalid wheel.divisor={0}; reset to 4 to match the wheel markings.'
+    wheel-divisor-mismatch: '[Warning] wheel.divisor={0} differs from 4; a sector marked 5 actually pays {1}x.'
 service:
   ledger:
     close-failed: 'Could not close the ledger file: {0}'
@@ -50,7 +52,7 @@ service:
       title: title
     rebuild: '[Rebuild] Machine {0} is missing {1} parts ({2}); rebuilding its display.'
     repair-failed: Could not repair machine {0}.
-    save-failed: 'Could not save machines.yml: {0}'
+    save-failed: '[Failed] Could not save machines.yml: {0}'
     shutdown-cleanup-failed: 'Could not remove display entities on shutdown (Folia cross-thread access): {0}'
     shutdown-orphans-cleared: Removed {0} untracked entities on shutdown.
     spawn-batches: Spawning display entities over {0} ticks ({1} machines total, 2 per tick) to avoid a startup hitch.
@@ -71,24 +73,24 @@ service:
     build-stamp: 'Loaded JAR: {0} · {1} B · SHA-256 {2}… (reload the plugin after changing the JAR to avoid missing-class errors)'
     build-stamp-failed: 'Could not read the plugin JAR fingerprint (the plugin can still run): {0}'
     config-warning: '[Config] {0}'
-    invalid-games: 'Invalid games.yml; new arcade games are unavailable: {0}'
-    economy-connected: 'Connected to economy provider: {0}'
-    invalid-symbols: The symbol table has fewer than two valid symbols. Disabling the plugin. Check the symbols section in config.yml.
-    machine-start-schedule-failed: 'Could not schedule machine startup. Machines will be repaired when their chunks load: {0}'
-    missing-economy: No Vault economy provider was found (for example, EssentialsX). Disabling the plugin.
+    invalid-games: '[Failed] Invalid games.yml; new arcade games are unavailable: {0}'
+    economy-connected: '[Success] Connected to economy provider: {0}'
+    invalid-symbols: '[Failed] The symbol table has fewer than two valid symbols. Disabling the plugin. Check the symbols section in config.yml.'
+    machine-start-schedule-failed: '[Warning] Could not schedule machine startup. Machines will be repaired when their chunks load: {0}'
+    missing-economy: '[Failed] No Vault economy provider was found (for example, EssentialsX). Disabling the plugin.'
     pending:
       applied: '[Data] Applied pending replacement for {0} ({1} bytes).'
       failed: '[Data] Could not apply the pending replacement for {0}; continuing with the original file: {1}'
     play:
-      charge-failed: '&cCould not charge your bet. Try again later.'
-      charge-warning: '[Charge failed] {0} bet {1} at {2}.'
-      invalid-config: '&cThe machine configuration has a problem. You cannot play right now.'
-      no-permission: '&cYou do not have permission to use casino machines.'
-      refund-failed: '&cThe game could not start and your bet could not be refunded. Please contact an administrator.'
-      refunded: '&cThe game could not start. Your bet of &f{0} &ccoins was refunded.'
-      start-failed: '[Game start failed] {0} at {1}; bet: {2}.'
-      too-far: '&cYou are too far away. Move closer to the machine to play.'
-      unloaded-world: '&cThis machine is unavailable because its world is not loaded.'
+      charge-failed: '&r&c[Failed]&r&c Could not charge your bet. Try again later.&r'
+      charge-warning: '[Failed] [Charge] {0} bet {1} at {2}.'
+      invalid-config: '&r&c[Failed]&r&c The machine configuration is invalid. Please contact an administrator.&r'
+      no-permission: '&r&c[Failed]&r&c You do not have permission to use casino machines.&r'
+      refund-failed: '&r&c[Failed]&r&c The game could not start and the refund failed. Please contact an administrator.&r'
+      refunded: '&r&e[Warning]&r&e The game could not start. Your bet of &f{0} &ecoins was refunded.&r'
+      start-failed: '[Failed] [Game start] {0} at {1}; bet: {2}.'
+      too-far: '&r&e[Warning]&r&e You are too far away. Move closer to the machine to play.&r'
+      unloaded-world: '&r&e[Warning]&r&e This machine is unavailable because its world is not loaded.&r'
     players:
       invalid-uuid: 'Invalid UUID in players.yml: {0}'
       large-table: There are {0} player preference entries (bets/lanes/colors). Consider removing long-inactive players from players.yml.

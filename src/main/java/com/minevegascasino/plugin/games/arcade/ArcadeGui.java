@@ -7,16 +7,21 @@ import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.MachineRef;
 import com.minevegascasino.plugin.machine.MachineView;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import org.jetbrains.annotations.NotNull;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
 
 /** Inventory rendering only; immutable views never own or advance a game. */
 public final class ArcadeGui {
@@ -24,20 +29,101 @@ public final class ArcadeGui {
 
     public record Button(String action, int argument) {}
 
+    /** Pure slot contract. Cell keys remain the engine's original REVEAL arguments. */
+    record Layout(Map<Integer, Integer> cells, List<Integer> actions, List<Integer> seats,
+                  List<Integer> voyage, int back) {
+        Layout {
+            cells = Map.copyOf(cells);
+            actions = List.copyOf(actions);
+            seats = List.copyOf(seats);
+            voyage = List.copyOf(voyage);
+            Set<Integer> occupied = new HashSet<>();
+            List<Integer> slots = new ArrayList<>(cells.values());
+            slots.addAll(actions);
+            slots.addAll(seats);
+            slots.addAll(voyage);
+            slots.addAll(List.of(4, 8, back));
+            for (int slot : slots) {
+                if (slot < 0 || slot >= 54 || !occupied.add(slot)) {
+                    throw new IllegalArgumentException("Overlapping or invalid arcade slot: " + slot);
+                }
+            }
+        }
+    }
+
+    static Layout layout(ArcadeGame.Type type, List<ArcadeGame.Cell> cells) {
+        int count = cells.size();
+        int expected = switch (type) {
+            case MINES -> 25;
+            case SCRATCH -> 9;
+            case SICBO -> 3;
+            case PRESSDICE -> 1;
+            case MEMORY -> count;
+            case VOYAGE -> 0;
+        };
+        if (count != expected || type == ArcadeGame.Type.MEMORY && (count < 8 || count > 24 || count % 2 != 0)) {
+            throw new IllegalArgumentException("Unexpected arcade board size: " + type + "/" + count);
+        }
+        int columns = count <= 16 ? 4 : 6;
+        int rows = (count + columns - 1) / columns;
+        Map<Integer, Integer> slots = new LinkedHashMap<>();
+        for (ArcadeGame.Cell cell : cells) {
+            int index = cell.index();
+            if (index < 0 || index >= count || slots.containsKey(index)) {
+                throw new IllegalArgumentException("Invalid arcade cell index: " + index);
+            }
+            int slot = switch (type) {
+                case MINES -> 11 + index / 5 * 9 + index % 5;
+                case SCRATCH -> 21 + index / 3 * 9 + index % 3;
+                case SICBO -> 21 + index;
+                case PRESSDICE -> 22;
+                case MEMORY -> {
+                    int row = index / columns;
+                    int rowSize = Math.min(columns, count - row * columns);
+                    yield ((rows <= 2 ? 2 : 1) + row) * 9 + (9 - rowSize) / 2 + index % columns;
+                }
+                case VOYAGE -> throw new IllegalArgumentException("Voyage has no reveal cells");
+            };
+            slots.put(index, slot);
+        }
+        boolean mines = type == ArcadeGame.Type.MINES;
+        return new Layout(slots, mines ? List.of(18, 27, 36) : List.of(46, 48, 50), List.of(0, 1, 6, 7),
+            type == ArcadeGame.Type.VOYAGE ? List.of(20, 24, 29, 33) : List.of(), mines ? 45 : 49);
+    }
+
+    enum ItemKind { NORMAL, CURRENCY, BET }
+
+    /** Native item recipe used by both the renderer and serverless GUI contract checks. */
+    record ItemView(Material material, String name, List<String> lore, String modelId,
+                    Button button, ItemKind kind, int amount, boolean selected) {
+        ItemView { lore = List.copyOf(lore); }
+    }
+
     public static final class Holder implements InventoryHolder, MachineView {
         private final ArcadeService.View view;
-        private final Map<Integer, Button> buttons = new LinkedHashMap<>();
+        private final double balance;
+        private final Map<Integer, ItemView> items = new LinkedHashMap<>();
         private Inventory inventory;
 
-        Holder(ArcadeService.View view) { this.view = view; }
+        Holder(ArcadeService.View view, double balance) { this.view = view; this.balance = balance; }
         public ArcadeService.View view() { return this.view; }
+        public double balance() { return this.balance; }
         @Override public MachineRef machineRef() { return this.view.ref(); }
-        @Override public Inventory getInventory() { return this.inventory; }
-        public Button button(int slot) { return this.buttons.get(slot); }
+        @Override public @NotNull Inventory getInventory() { return Objects.requireNonNull(this.inventory, "Inventory not bound"); }
+        public Button button(int slot) {
+            ItemView item = this.items.get(slot);
+            return item == null ? null : item.button();
+        }
+        Map<Integer, ItemView> items() { return Map.copyOf(this.items); }
+
+        private void put(int slot, ItemView item) {
+            if (slot < 0 || slot >= 54 || this.items.putIfAbsent(slot, item) != null) {
+                throw new IllegalArgumentException("Duplicate or invalid rendered slot: " + slot);
+            }
+        }
 
         void item(int slot, Material material, String name, List<String> lore, String modelId) {
-            this.inventory.setItem(slot, ArcadeIcons.apply(WheelGui.item(material, name, lore), modelId,
-                this.view.config().visuals().guiIcons()));
+            put(slot, new ItemView(material, name, lore, modelId, null, ItemKind.NORMAL, 0, false));
         }
 
         void button(int slot, Material material, String name, String action, int argument, List<String> lore) {
@@ -45,126 +131,220 @@ public final class ArcadeGui {
         }
 
         void button(int slot, Material material, String name, String action, int argument, List<String> lore, String modelId) {
-            item(slot, material, name, lore, modelId);
-            this.buttons.put(slot, new Button(action, argument));
+            put(slot, new ItemView(material, name, lore, modelId, new Button(action, argument), ItemKind.NORMAL, 0, false));
+        }
+
+        void currency(int slot, String name, String action, int argument, List<String> lore, boolean tier) {
+            put(slot, new ItemView(this.view.currencyIcon().material(), name, lore, this.view.currencyIcon().modelId(),
+                new Button(action, argument), tier ? ItemKind.BET : ItemKind.CURRENCY, argument, argument == this.view.bet()));
         }
     }
 
-    public static void open(Player player, ArcadeService.View view, boolean onlyIfViewing) {
-        if (onlyIfViewing && (!(player.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder)
-            || !holder.view().tableId().equals(view.tableId()))) return;
-        Holder holder = new Holder(view);
-        holder.inventory = Bukkit.createInventory(holder, 54, Msg.component(Lang.text("game.arcade.title", view.ref().machine().name)));
-        for (int slot = 0; slot < 54; slot++) {
-            holder.inventory.setItem(slot, WheelGui.item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of()));
+    static boolean viewing(Player player, UUID tableId) {
+        return player.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder
+            && holder.view().tableId().equals(tableId);
+    }
+
+    public static void open(Player player, ArcadeService.View view, boolean onlyIfViewing, double balance) {
+        if (onlyIfViewing && !viewing(player, view.tableId())) return;
+        Holder holder = compose(view, player.getUniqueId(), balance);
+        holder.inventory = Bukkit.createInventory(holder, 54, Msg.component(text("title", view.ref().machine().name)));
+        for (var entry : holder.items().entrySet()) {
+            ItemView item = entry.getValue();
+            ItemStack stack = switch (item.kind()) {
+                case BET -> WheelGui.betButton(view.currencyIcon(), item.selected(), item.amount(), item.lore());
+                case CURRENCY -> WheelGui.currencyItem(view.currencyIcon(), item.name(), item.lore());
+                case NORMAL -> ArcadeIcons.apply(WheelGui.item(item.material(), item.name(), item.lore()), item.modelId(),
+                    view.config().visuals().guiIcons());
+            };
+            holder.inventory.setItem(entry.getKey(), stack);
         }
-        holder.button(8, Material.BARRIER, text("close"), "close", 0, List.of());
-        if (view.round() == null) menu(holder, player.getUniqueId());
-        else round(holder);
         player.openInventory(holder.inventory);
+    }
+
+    static Holder compose(ArcadeService.View view, UUID viewer, double balance) {
+        Holder holder = new Holder(view, balance);
+        // A restrained gold header leaves the native board and its negative space readable.
+        for (int slot : List.of(2, 3, 5)) holder.item(slot, Material.YELLOW_STAINED_GLASS_PANE, " ", List.of(), null);
+        holder.button(8, Material.BARRIER, text("close"), "close", 0, List.of());
+        if (view.round() == null) menu(holder, viewer);
+        else round(holder);
+        return holder;
     }
 
     private static String text(String suffix, Object... values) { return Lang.text("game.arcade." + suffix, values); }
 
-    private static List<String> rules(ArcadeService.View view) {
-        List<String> lines = new ArrayList<>();
+    private static List<String> stake(Holder holder) {
+        return List.of(text("bet", holder.view.bet()), text("balance", WheelGui.fmt(holder.balance())));
+    }
+
+    private static List<String> rules(Holder holder) {
+        ArcadeService.View view = holder.view;
+        List<String> lines = new ArrayList<>(stake(holder));
+        lines.add(text(view.round() != null || !view.seats().isEmpty() ? "bet-locked" : "stake-open"));
         for (int line = 1; line <= 5; line++) lines.add(Lang.text("game." + view.type().name().toLowerCase(Locale.ROOT) + ".rules." + line));
+        var rules = view.config().rules();
+        switch (view.type()) {
+            case SICBO -> lines.add(text("setting.sicbo", rules.sicboNormalPay(), rules.sicboTriplePay()));
+            case MINES -> lines.add(text("setting.mines", rules.minesCount(), rules.minesMaxReveals(), rules.minesReturnPercent()));
+            case SCRATCH -> lines.add(text("setting.scratch"));
+            case PRESSDICE -> lines.add(text("setting.pressdice", rules.pressDiceRounds(), rules.pressDiceMaxRolls()));
+            case MEMORY -> lines.add(text("setting.memory", rules.memoryPairs(), rules.memoryAttemptLimit()));
+            case VOYAGE -> lines.add(text("setting.voyage", rules.voyageLength(), rules.voyageRounds()));
+        }
         lines.add(text("payout-factor", view.ref().machine().payoutFactor()));
-        lines.add(text("solo-payout", view.config().singleWinPercent()));
-        if (view.type().competitive()) lines.add(text("multi-payout", view.config().multiplayerReturnPercent()));
-        lines.add(text("configured", view.config().rules().minesCount(), view.config().rules().minesMaxReveals(),
-            view.config().rules().pressDiceRounds(), view.config().rules().pressDiceMaxRolls(), view.config().rules().memoryPairs(),
-            view.config().rules().memoryAttemptLimit(), view.config().rules().voyageLength(), view.config().rules().voyageRounds()));
+        if (view.type().competitive()) {
+            lines.add(text("solo-payout", view.config().singleWinPercent()));
+            lines.add(text("multi-payout", view.config().multiplayerReturnPercent()));
+        }
         return lines;
     }
 
     private static void menu(Holder holder, UUID viewer) {
         ArcadeService.View view = holder.view;
-        holder.item(4, Material.BOOK, view.ref().machine().kind.displayName(), rules(view),
+        List<String> info = new ArrayList<>(rules(holder));
+        if (view.host() != null) view.seats().stream().filter(seat -> seat.id().equals(view.host()))
+            .findFirst().ifPresent(seat -> info.add(text("host", seat.name())));
+        holder.item(4, Material.BOOK, text("status.lobby") + " " + view.ref().machine().kind.displayName(), info,
             ArcadeIcons.buttonId(view.type(), "emblem", 0));
-        int size = Math.min(8, view.tiers().size());
-        for (int i = 0; i < size; i++) {
-            int amount = view.tiers().get(i);
-            holder.button(10 + i, amount == view.bet() ? Material.GOLD_INGOT : Material.IRON_INGOT,
-                text("bet", amount), "bet", amount, List.of(text("bet-locked")));
+        if (view.seats().isEmpty()) {
+            for (int i = 0; i < Math.min(8, view.tiers().size()); i++) {
+                int amount = view.tiers().get(i);
+                holder.currency(10 + i, text("bet", amount), "bet", amount, List.of(text("balance", WheelGui.fmt(holder.balance()))), true);
+            }
+        } else {
+            // A locked stake is still clickable for its explanation, but never offers "click to select".
+            holder.currency(13, text("locked-stake", view.bet()), "bet", view.bet(), List.of(text("bet-locked")), false);
         }
         if (view.type() == ArcadeGame.Type.SICBO) {
             for (int choice = 0; choice < 3; choice++) {
                 holder.button(20 + choice * 2, choice == view.selection() ? Material.LIME_CONCRETE : Material.WHITE_CONCRETE,
-                    text("sicbo-choice." + choice), "select", choice, List.of());
+                    text("sicbo-choice." + choice), "select", choice,
+                    List.of(text(choice == view.selection() ? "choice-selected" : "choice-select")));
             }
         }
+        List<String> confirmation = new ArrayList<>(stake(holder));
+        if (view.type() == ArcadeGame.Type.SICBO) confirmation.add(text("sicbo-choice." + view.selection()));
         if (view.seats().isEmpty()) {
-            holder.button(31, Material.EMERALD_BLOCK, text("open-solo"), "solo", 0, List.of(text("bet", view.bet())));
-            if (view.type().competitive()) {
-                holder.button(33, Material.PLAYER_HEAD, text("open-multi"), "join", 0, List.of(text("need-players")));
-            }
+            confirmation.add(text("confirm-stake"));
+            if (holder.balance() < view.bet()) confirmation.add(text("insufficient", view.bet()));
+            holder.currency(31, text("open-solo"), "solo", view.bet(), confirmation, false);
+            if (view.type().competitive()) holder.button(33, Material.PLAYER_HEAD, text("open-multi"), "join", 0,
+                List.of(text("bet", view.bet()), text("need-players")), null);
+            holder.item(49, Material.LIME_DYE, text("status.choose"), stake(holder), null);
             return;
         }
-        for (int index = 0; index < view.seats().size(); index++) {
+        List<Integer> seats = List.of(0, 1, 6, 7);
+        for (int index = 0; index < view.seats().size() && index < seats.size(); index++) {
             ArcadePayments.Seat seat = view.seats().get(index);
-            holder.item(27 + index, view.ready().contains(seat.id()) ? Material.LIME_CONCRETE : Material.YELLOW_CONCRETE,
-                text("seat", index + 1, seat.name()), List.of(text(view.ready().contains(seat.id()) ? "ready" : "waiting")),
-                ArcadeIcons.buttonId(view.type(), "seat", index));
+            boolean ready = view.ready().contains(seat.id());
+            List<String> detail = new ArrayList<>(List.of(text(ready ? "status.ready" : "status.not-ready"), text("bet", view.bet())));
+            if (seat.id().equals(view.host())) detail.add(text("host", seat.name()));
+            holder.item(seats.get(index), ready ? Material.LIME_CONCRETE : Material.YELLOW_CONCRETE,
+                text("seat", index + 1, seat.name()), detail, null);
         }
+        confirmation.add(text("bet-locked"));
         if (view.seats().stream().anyMatch(seat -> seat.id().equals(viewer))) {
-            holder.button(40, Material.LIME_CONCRETE, text("ready"), "ready", 0, List.of());
-            holder.button(42, Material.OAK_DOOR, text("leave"), "leave", 0, List.of());
-            if (viewer.equals(view.host())) holder.button(41, Material.EMERALD_BLOCK, text("start"), "multi", 0, List.of(text("all-ready")));
+            boolean ready = view.ready().contains(viewer);
+            holder.button(40, ready ? Material.YELLOW_DYE : Material.LIME_CONCRETE, text(ready ? "unready" : "ready"), "ready", 0,
+                confirmation, null);
+            holder.button(42, Material.OAK_DOOR, text("leave"), "leave", 0, List.of(text("leave-hint")));
+            if (viewer.equals(view.host())) {
+                boolean canStart = view.seats().size() >= 2 && view.ready().containsAll(view.seats().stream().map(ArcadePayments.Seat::id).toList());
+                holder.button(41, canStart ? Material.EMERALD_BLOCK : Material.CLOCK, text(canStart ? "start" : "start-wait"), "multi", 0,
+                    List.of(text("bet", view.bet()), text(canStart ? "confirm-stake" : "all-ready")), null);
+            }
         } else {
-            holder.button(40, Material.PLAYER_HEAD, text("open-multi"), "join", 0, List.of(text("need-players")));
+            holder.button(40, view.seats().size() < 4 ? Material.PLAYER_HEAD : Material.GRAY_DYE,
+                text(view.seats().size() < 4 ? "open-multi" : "full"), "join", 0, confirmation, null);
         }
+        holder.item(49, Material.CLOCK, text("status.preparing"), List.of(text("need-players"), text("bet-locked")), null);
     }
 
     private static void round(Holder holder) {
         ArcadeService.RoundView round = holder.view.round();
         ArcadeGame.Snapshot snapshot = round.snapshot();
-        List<String> lore = new ArrayList<>(rules(holder.view));
+        Layout layout = layout(holder.view.type(), snapshot.cells());
+        String state = snapshot.over() ? "result" : round.funding() ? "funding" : !holder.view.participant() ? "spectating"
+            : snapshot.actions().isEmpty() ? "waiting-turn" : "your-turn";
+        List<String> lore = new ArrayList<>(stake(holder));
+        lore.add(text("status." + state));
         lore.add(text("round", snapshot.round()));
         lore.add(text("turn", snapshot.currentSeat() >= 0 && snapshot.currentSeat() < round.names().size()
-            ? round.names().get(snapshot.currentSeat()) : text("waiting")));
-        for (String key : List.of("selection", "sum", "normalPay", "triplePay", "safe", "mines", "maxReveals", "returnPercent",
-            "revealed", "multiplier", "turnScore", "rolls", "lastDie", "maxRolls", "rounds", "attempts", "maxAttempts", "pairs", "pairsFound", "length")) {
+            ? round.names().get(snapshot.currentSeat()) : text("simultaneous", snapshot.pendingSeats().size())));
+        for (String key : List.of("selection", "sum", "safe", "revealed", "turnScore", "rolls", "lastDie", "attempts", "pairsFound")) {
             Long value = snapshot.numbers().get(key);
-            if (value != null && value >= 0) lore.add(text("detail." + key, value));
-        }
-        if (holder.view.type() == ArcadeGame.Type.VOYAGE) {
-            for (int seat = 0; seat < round.names().size(); seat++) {
-                lore.add(text("voyage-seat", round.names().get(seat), snapshot.numbers().getOrDefault("seat" + seat + "Progress", 0L),
-                    snapshot.numbers().getOrDefault("seat" + seat + "Treasure", 0L), snapshot.numbers().getOrDefault("seat" + seat + "Locked", 0L)));
-            }
+            if (value != null && value >= 0) lore.add(key.equals("selection") ? text("sicbo-choice." + value) : text("detail." + key, value));
         }
         if (snapshot.over()) lore.add(text("result", round.result()));
-        holder.item(4, Material.BOOK, holder.view.ref().machine().kind.displayName(), lore,
+        List<String> rules = rules(holder);
+        lore.addAll(rules.subList(2, rules.size()));
+        holder.item(4, Material.BOOK, text("status." + state) + " " + holder.view.ref().machine().kind.displayName(), lore,
             ArcadeIcons.buttonId(holder.view.type(), "emblem", 0));
         for (ArcadeGame.Cell cell : snapshot.cells()) {
-            if (cell.index() < 0 || cell.index() >= 27) continue;
             Material material = cell.matched() ? Material.LIME_STAINED_GLASS_PANE : cellMaterial(cell);
             String label = cell.revealed() || cell.matched() ? symbolLabel(cell.symbol()) : text("hidden");
-            holder.button(9 + cell.index(), material, label, "reveal", cell.index(), List.of(text("cell", cell.index() + 1)),
-                ArcadeIcons.cellId(holder.view.type(), cell));
+            List<String> detail = List.of(text("cell", cell.index() + 1));
+            String model = ArcadeIcons.cellId(holder.view.type(), cell);
+            if (!round.funding() && !snapshot.over() && snapshot.actions().contains(ArcadeGame.Action.REVEAL) && !cell.revealed() && !cell.matched()) {
+                holder.button(layout.cells().get(cell.index()), material, label, "reveal", cell.index(), detail, model);
+            } else holder.item(layout.cells().get(cell.index()), material, label, detail, model);
         }
-        for (int index = 0; index < round.names().size() && index < 4; index++) {
+        for (int index = 0; index < round.names().size() && index < layout.seats().size(); index++) {
             int score = index < snapshot.scores().size() ? snapshot.scores().get(index) : 0;
-            List<String> detail = new ArrayList<>();
-            detail.add(text("score", score));
+            List<String> detail = new ArrayList<>(List.of(text("score", score)));
+            boolean acting = !round.funding() && !snapshot.over() && (index == snapshot.currentSeat() || snapshot.pendingSeats().contains(index));
+            detail.add(text("status." + (snapshot.over() ? "result" : round.funding() ? "funding" : acting ? "acting" : "waiting-turn")));
             if (snapshot.over() && index < round.payouts().size()) detail.add(text("paid", round.payouts().get(index)));
-            holder.item(36 + index, index == snapshot.currentSeat() ? Material.GOLD_BLOCK : Material.PLAYER_HEAD,
-                round.names().get(index), detail, ArcadeIcons.buttonId(holder.view.type(), "seat", index));
+            holder.item(layout.seats().get(index), round.funding() ? Material.CLOCK : acting ? Material.GOLD_BLOCK : Material.PLAYER_HEAD,
+                text("seat", index + 1, round.names().get(index)), detail, null);
         }
+        if (holder.view.type() == ArcadeGame.Type.VOYAGE) voyage(holder, layout);
         if (snapshot.over()) {
-            holder.button(49, Material.ARROW, text("back"), "back", 0, List.of());
-        } else if (round.funding()) {
-            holder.item(49, Material.CLOCK, text("waiting"), List.of(),
-                ArcadeIcons.buttonId(holder.view.type(), "waiting", 0));
+            holder.button(layout.back(), Material.ARROW, text("back"), "back", 0, List.of(text("result", round.result())));
         } else {
-            int slot = 45;
-            for (ArcadeGame.Action action : ArcadeGame.Action.values()) {
-                if (!snapshot.actions().contains(action) || action == ArcadeGame.Action.REVEAL) continue;
-                String key = action.name().toLowerCase(Locale.ROOT).replace('_', '-');
-                holder.button(slot++, Material.EMERALD, text("action." + key), key, 0, List.of());
+            holder.item(layout.back(), round.funding() ? Material.CLOCK : holder.view.participant() ? Material.LIME_DYE : Material.SPYGLASS,
+                text("status." + state), List.of(text(round.funding() ? "funding-hint" : "round-hint")), null);
+            if (!round.funding()) {
+                int index = 0;
+                for (ArcadeGame.Action action : ArcadeGame.Action.values()) {
+                    if (!snapshot.actions().contains(action) || action == ArcadeGame.Action.REVEAL) continue;
+                    String key = action.name().toLowerCase(Locale.ROOT).replace('_', '-');
+                    holder.button(layout.actions().get(index++), actionMaterial(action), text("action." + key), key, 0,
+                        List.of(text("bet", holder.view.bet()), text("action-hint." + key)));
+                }
             }
         }
+    }
+
+    private static void voyage(Holder holder, Layout layout) {
+        var round = holder.view.round();
+        var snapshot = round.snapshot();
+        for (int seat = 0; seat < round.names().size() && seat < layout.voyage().size(); seat++) {
+            String prefix = "seat" + seat;
+            boolean reached = snapshot.numbers().getOrDefault(prefix + "Reached", 0L) == 1;
+            boolean active = snapshot.numbers().getOrDefault(prefix + "Active", 0L) == 1;
+            String state = round.funding() ? "funding" : reached ? "arrived" : !active ? "docked"
+                : snapshot.pendingSeats().contains(seat) ? "choosing" : "submitted";
+            List<String> detail = List.of(text("status." + state),
+                text("voyage-progress", snapshot.numbers().getOrDefault(prefix + "Progress", 0L), snapshot.numbers().getOrDefault("length", 0L)),
+                text("voyage-seat", round.names().get(seat), snapshot.numbers().getOrDefault(prefix + "Progress", 0L),
+                    snapshot.numbers().getOrDefault(prefix + "Treasure", 0L), snapshot.numbers().getOrDefault(prefix + "Locked", 0L)));
+            holder.item(layout.voyage().get(seat), reached ? Material.EMERALD_BLOCK : active ? Material.OAK_BOAT : Material.CHEST,
+                round.names().get(seat), detail, null);
+        }
+    }
+
+    private static Material actionMaterial(ArcadeGame.Action action) {
+        return switch (action) {
+            case ROLL -> Material.QUARTZ;
+            case BANK -> Material.CHEST;
+            case CASH_OUT -> Material.EMERALD_BLOCK;
+            case SAFE -> Material.LIME_CONCRETE;
+            case RISK -> Material.ORANGE_CONCRETE;
+            case DOCK -> Material.OAK_BOAT;
+            case REVEAL -> Material.PAPER;
+        };
     }
 
     private static String symbolLabel(String symbol) {
@@ -186,11 +366,11 @@ public final class ArcadeGui {
         if (symbol.equals("SAFE")) return Material.EMERALD;
         if (symbol.matches("[1-6]")) return Material.QUARTZ;
         if (symbol.matches("PAIR_([0-9]|1[01])")) {
-        List<Material> colors = List.of(Material.RED_WOOL, Material.ORANGE_WOOL, Material.YELLOW_WOOL, Material.LIME_WOOL,
-            Material.LIGHT_BLUE_WOOL, Material.BLUE_WOOL, Material.PURPLE_WOOL, Material.PINK_WOOL,
-            Material.WHITE_WOOL, Material.LIGHT_GRAY_WOOL, Material.CYAN_WOOL, Material.BROWN_WOOL);
-        return colors.get(Math.floorMod(Integer.parseInt(symbol.substring(5)), colors.size()));
-    }
+            List<Material> colors = List.of(Material.RED_WOOL, Material.ORANGE_WOOL, Material.YELLOW_WOOL, Material.LIME_WOOL,
+                Material.LIGHT_BLUE_WOOL, Material.BLUE_WOOL, Material.PURPLE_WOOL, Material.PINK_WOOL,
+                Material.WHITE_WOOL, Material.LIGHT_GRAY_WOOL, Material.CYAN_WOOL, Material.BROWN_WOOL);
+            return colors.get(Math.floorMod(Integer.parseInt(symbol.substring(5)), colors.size()));
+        }
         if (symbol.startsWith("PRIZE_")) return Material.GOLD_INGOT;
         return Material.GOLD_NUGGET;
     }

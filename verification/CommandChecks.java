@@ -1,3 +1,4 @@
+import com.minevegascasino.plugin.command.HelpLinks;
 import com.minevegascasino.plugin.command.SlotCommands;
 import com.minevegascasino.plugin.command.SlotCommands.Access;
 import com.minevegascasino.plugin.command.SlotCommands.Action;
@@ -25,6 +26,7 @@ public final class CommandChecks {
          aliases();
          permissions();
          completions();
+         helpEntries();
       } finally {
          Locale.setDefault(previous);
       }
@@ -153,6 +155,49 @@ public final class CommandChecks {
          new String[]{"admin", "调试", "off", ""}, new String[]{"管理", "debug", "Alice", "旧机台", ""},
          new String[]{"admin", "remove", ""}, new String[]{"shop", "look", ""}, new String[]{"兑换", "给", ""})) {
          check(List.of(), SlotCommands.complete(args, PLAYER, unexpected, unexpected, unexpected), List.of(args).toString());
+      }
+   }
+
+   private static void helpEntries() {
+      check(List.of(Action.BET, Action.RATE, Action.STATS_ME, Action.POINTS),
+         HelpLinks.playerEntries(PLAYER).stream().map(HelpLinks.Entry::action).toList(), "private player help");
+      check(List.of(), HelpLinks.adminEntries(PLAYER, true), "player sees no admin help");
+      check(List.of(), HelpLinks.pointsEntries(PLAYER), "player sees no points administration");
+      check(false, HelpLinks.adminEntries(ADMIN, false).stream().anyMatch(entry -> entry.action() == Action.PANEL),
+         "panel permission filters help");
+      check(true, HelpLinks.adminEntries(ADMIN, true).stream().anyMatch(entry -> entry.action() == Action.PANEL),
+         "permitted panel is discoverable");
+      for (int bits = 0; bits < 16; bits++) {
+         Access access = new Access((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0);
+         var entries = new java.util.ArrayList<>(HelpLinks.playerEntries(access));
+         entries.addAll(HelpLinks.adminEntries(access, true));
+         entries.addAll(HelpLinks.pointsEntries(access));
+         for (HelpLinks.Entry entry : entries) {
+            check(true, SlotCommands.allowed(entry.action(), access), "help permission " + entry);
+            check(true, entry.command().startsWith("/slot "), "help command root " + entry);
+            String suffix = switch (entry.action()) {
+               case BET -> "100";
+               case CREATE -> "NewTable slot";
+               case REMOVE -> "OldTable";
+               case FACTOR -> "OldTable 1";
+               case POINTS_LOOK, STATS_OTHER -> "Alice";
+               case POINTS_GIVE, POINTS_TAKE, POINTS_SET -> "Alice 5";
+               default -> "";
+            };
+            String filled = entry.command() + suffix;
+            check(entry.action(), SlotCommands.resolve(filled.substring("/slot ".length()).trim().split(" +")),
+               "suggestion fills the correct action " + entry.key());
+            check(false, entry.command().contains("<") || entry.command().contains("|") || entry.command().contains("\n"),
+               "suggestion contains only real argument prefixes " + entry.key());
+         }
+         if (!access.player()) {
+            check(false, entries.stream().anyMatch(entry -> List.of(Action.CREATE, Action.PANEL, Action.POINTS_EDIT).contains(entry.action())),
+               "console help excludes game-only interfaces");
+         }
+      }
+      for (HelpLinks.Entry entry : HelpLinks.pointsEntries(ADMIN)) {
+         if (entry.action() == Action.POINTS_TAKE) check("/slot 积分 扣除 ", entry.command(), "take does not suggest give");
+         if (entry.action() == Action.POINTS_SET) check("/slot 积分 设置 ", entry.command(), "set does not suggest give");
       }
    }
 

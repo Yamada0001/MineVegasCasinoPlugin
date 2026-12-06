@@ -256,7 +256,7 @@ public final class PokerLobby {
             var19.add(Lang.text("poker.lobby.host_sets_ante"));
          }
 
-         var5.setItem(20 + var17, WheelGui.betButton(var18 == var3.ante(), var17, var18, var19));
+         var5.setItem(20 + var17, WheelGui.betButton(var9.currencyIcon, var18 == var3.ante(), var18, var19));
       }
 
       UUID var24 = var3.host();
@@ -273,7 +273,7 @@ public final class PokerLobby {
 
       var20.add(Lang.text("poker.lobby.charge_ante", WheelGui.fmt(var3.ante())));
       var5.setItem(40, WheelGui.item(var26 ? Material.EMERALD_BLOCK : Material.GRAY_CONCRETE, var26 ? Lang.text("poker.lobby.deal") : Lang.text("poker.lobby.deal_disabled"), var20));
-      var5.setItem(29, WheelGui.item(Material.GOLD_INGOT, Lang.text("poker.lobby.play_solo"), List.of(Lang.text("poker.lobby.solo_no_wait"), Lang.text("poker.lobby.solo_rules"))));
+      var5.setItem(29, WheelGui.currencyItem(var9.currencyIcon, Lang.text("poker.lobby.play_solo"), List.of(Lang.text("poker.lobby.solo_no_wait"), Lang.text("poker.lobby.solo_rules"))));
       var5.setItem(33, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), PokerGui.payTableLore(var3.ante(), var2)));
       var1.openInventory(var5);
    }

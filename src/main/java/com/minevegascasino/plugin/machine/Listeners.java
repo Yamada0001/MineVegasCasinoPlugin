@@ -35,6 +35,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -521,14 +522,22 @@ public final class Listeners implements Listener {
       return holder instanceof MachineView;
    }
 
+   @EventHandler
+   public void onInventoryClose(InventoryCloseEvent event) {
+      if (event.getPlayer() instanceof Player player) ShopEdit.close(player, event.getInventory());
+   }
+
    @EventHandler(priority = EventPriority.LOWEST)
    public void onInventoryDrag(InventoryDragEvent var1) {
       Inventory var2 = var1.getView().getTopInventory();
       InventoryHolder var3 = var2.getHolder();
-      if (isGameView(var3)
-         || var3 instanceof PointsGui.Holder
-         || var3 instanceof ShopEdit.ListHolder
-         || var3 instanceof ShopEdit.ItemHolder) {
+      if (var3 instanceof ShopEdit.ListHolder || var3 instanceof ShopEdit.ItemHolder) {
+         if (var1.getWhoClicked() instanceof Player player) {
+            ShopEdit.drag(this.plugin, player, var1, var2);
+         } else {
+            var1.setCancelled(true);
+         }
+      } else if (isGameView(var3) || var3 instanceof PointsGui.Holder) {
          var1.setCancelled(true);
       }
    }

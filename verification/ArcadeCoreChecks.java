@@ -227,6 +227,10 @@ public final class ArcadeCoreChecks {
         check(MinesGame.combinations(25, 8).equals(BigInteger.valueOf(1081575)), "C25,8 exact");
         check(MinesGame.combinations(22, 8).equals(BigInteger.valueOf(319770)), "C22,8 exact");
         check(MinesGame.combinations(2, 3).equals(BigInteger.ZERO), "Impossible combination");
+        for (int[] invalid : new int[][]{{-1, -2}, {-1, -1}, {-1, 0}, {0, -1}, {2, -1}, {Integer.MIN_VALUE, 0}}) {
+            check(MinesGame.combinations(invalid[0], invalid[1]).equals(BigInteger.ZERO), "Negative combination parameter");
+        }
+        check(MinesGame.combinations(0, 0).equals(BigInteger.ONE), "Empty combination remains one");
         for (int count = 1; count <= 8; count++) {
             Prize prize = MinesGame.prizeFor(count, DEFAULTS);
             for (long bet : new long[] {0, 1, 7, 100, 999999999}) {

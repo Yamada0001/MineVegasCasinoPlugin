@@ -63,7 +63,7 @@ public final class Lang {
 
     /** Recognizes an old stock value without treating a translated or custom value as stock. */
     public static boolean isLegacyDefault(String key, String value) {
-        return value != null && value.equals(Bundled.ZH.get(key));
+        return value != null && (value.equals(Bundled.ZH.get(key)) || LanguageFiles.isStockDefault(CHINESE, key, value));
     }
 
     public static String legacy(String key, String value, String fallback) {

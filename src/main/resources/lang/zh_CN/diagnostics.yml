@@ -1,21 +1,23 @@
 config:
   warning:
-    default-tier: bet.default={0} 不在 tiers 里，已改成 {1}。
-    invalid-material: '{0}={1} 不是有效的材质名。'
-    missing-symbols: config.yml 里找不到 symbols 段，插件无法开局。
-    points-rate: points.per={0} 非法，已改回 10（消费 10 金币得 1 积分）。
-    symbol-face: symbols.{0}.face={1} 超出 0..7，已改成 {2}。
-    symbol-material: symbols.{0} 的 material 无法识别，已跳过该图案。
-    symbol-payout: symbols.{0} 的赔率为负数或非有限值，无效值已按 0 处理。
-    symbol-section: symbols.{0} 不是一段配置，已跳过。
-    symbol-total-weight: 图案总权重超过 {0}，无法启用老虎机。
-    symbol-weight: symbols.{0} 的权重不是正数，已跳过该图案。
-    tier-not-positive: bet.tiers 中的非正数 {0} 已忽略。
-    tiers-empty: bet.tiers 无可用值，已回退默认 [10, 50, 100, 500, 1000]。
-    tiers-gui-limit: bet.tiers 有 {0} 档，界面最多摆 8 档（其余可用 /slot 下注 设置）。
-    too-few-symbols: 有效图案少于 2 个（当前 {0} 个），插件无法开局。
-    wheel-divisor-invalid: wheel.divisor={0} 非法，已改回 4（盘面数字原样派彩）。
-    wheel-divisor-mismatch: wheel.divisor={0} ≠ 4：盘面写 5 实际只给 {1} 倍。
+    currency-material-invalid: '[警告] 金币显示材质 {0} 无效，已回退 GOLD_NUGGET；不影响实际金币。'
+    currency-model-invalid: '[警告] 金币模型 ID {0} 不是有效命名空间 ID，已回退原版外观。'
+    default-tier: '[警告] bet.default={0} 不在 tiers 里，已改成 {1}。'
+    invalid-material: '[警告] {0}={1} 不是有效的材质名。'
+    missing-symbols: '[失败] config.yml 里找不到 symbols 段，插件无法开局。'
+    points-rate: '[警告] points.per={0} 非法，已改回 10（消费 10 金币得 1 积分）。'
+    symbol-face: '[警告] symbols.{0}.face={1} 超出 0..7，已改成 {2}。'
+    symbol-material: '[警告] symbols.{0} 的 material 无法识别，已跳过该图案。'
+    symbol-payout: '[警告] symbols.{0} 的赔率为负数或非有限值，无效值已按 0 处理。'
+    symbol-section: '[警告] symbols.{0} 不是一段配置，已跳过。'
+    symbol-total-weight: '[失败] 图案总权重超过 {0}，无法启用老虎机。'
+    symbol-weight: '[警告] symbols.{0} 的权重不是正数，已跳过该图案。'
+    tier-not-positive: '[警告] bet.tiers 中的非正数 {0} 已忽略。'
+    tiers-empty: '[警告] bet.tiers 无可用值，已回退默认 [10, 50, 100, 500, 1000]。'
+    tiers-gui-limit: '[警告] bet.tiers 有 {0} 档，界面最多摆 8 档（其余可用 /slot 下注 设置）。'
+    too-few-symbols: '[失败] 有效图案少于 2 个（当前 {0} 个），插件无法开局。'
+    wheel-divisor-invalid: '[警告] wheel.divisor={0} 非法，已改回 4（盘面数字原样派彩）。'
+    wheel-divisor-mismatch: '[警告] wheel.divisor={0} ≠ 4：盘面写 5 实际只给 {1} 倍。'
 service:
   ledger:
     close-failed: 关闭流水文件失败：{0}
@@ -50,7 +52,7 @@ service:
       title: 标题
     rebuild: '[重建] 机器 {0} 有 {1} 个部件不在了（{2}），补回一套'
     repair-failed: 自愈机器 {0} 失败
-    save-failed: 保存 machines.yml 失败：{0}
+    save-failed: '[失败] 保存 machines.yml 失败：{0}'
     shutdown-cleanup-failed: 卸载时清理展示实体失败（Folia 跨线程）：{0}
     shutdown-orphans-cleared: 卸载时清掉 {0} 个账外实体
     spawn-batches: 展示实体分 {0} 帧生成（共 {1} 台，每帧 2 台），避免启动瞬间卡顿
@@ -71,24 +73,24 @@ service:
     build-stamp: 载入的 jar：{0} · {1} B · sha256 {2}…（改过 jar 就必须重载插件，否则会出现找不到类）
     build-stamp-failed: 读取自身 jar 指纹失败（不影响运行）：{0}
     config-warning: '[配置] {0}'
-    invalid-games: 'games.yml 无效，新玩法不可用：{0}'
-    economy-connected: 经济接入：{0}
-    invalid-symbols: 符号表不可用（有效图案不足 2 个），插件停用。检查 config.yml 的 symbols 段。
-    machine-start-schedule-failed: 机器启动排期失败，改由区块加载时自愈：{0}
-    missing-economy: 没有找到 Vault 经济服务（例如 EssentialsX），插件停用。
+    invalid-games: '[失败] games.yml 无效，新玩法不可用：{0}'
+    economy-connected: '[成功] 经济接入：{0}'
+    invalid-symbols: '[失败] 符号表不可用（有效图案不足 2 个），插件停用。检查 config.yml 的 symbols 段。'
+    machine-start-schedule-failed: '[警告] 机器启动排期失败，改由区块加载时自愈：{0}'
+    missing-economy: '[失败] 没有找到 Vault 经济服务（例如 EssentialsX），插件停用。'
     pending:
       applied: '[数据] 已应用待替换的 {0}（{1} 字节）'
       failed: '[数据] 应用 {0} 失败，继续用原文件：{1}'
     play:
-      charge-failed: '&c扣款失败，请稍后再试。'
-      charge-warning: '[扣款失败] {0} 注额 {1} @ {2}'
-      invalid-config: '&c机器配置有问题，暂时不能玩。'
-      no-permission: '&c你没有使用赌场机器的权限。'
-      refund-failed: '&c开局出了点问题，注额退回失败，请联系管理员。'
-      refunded: '&c开局出了点问题，注额 &f{0} &c金币已经退回。'
-      start-failed: '[开局失败] {0} @{1} 注额 {2}'
-      too-far: '&c离机器太远了，走到机器旁边再玩。'
-      unloaded-world: '&c这台机器所在的世界没加载，先用不了。'
+      charge-failed: '&r&c[失败]&r&c 扣款失败，请稍后再试。&r'
+      charge-warning: '[失败] [扣款] {0} 注额 {1} @ {2}'
+      invalid-config: '&r&c[失败]&r&c 机器配置有问题，暂时不能玩，请联系管理员。&r'
+      no-permission: '&r&c[失败]&r&c 你没有使用赌场机器的权限。&r'
+      refund-failed: '&r&c[失败]&r&c 开局出了点问题，注额退回失败，请联系管理员。&r'
+      refunded: '&r&e[警告]&r&e 开局出了点问题，注额 &f{0} &e金币已经退回。&r'
+      start-failed: '[失败] [开局] {0} @{1} 注额 {2}'
+      too-far: '&r&e[警告]&r&e 离机器太远了，走到机器旁边再玩。&r'
+      unloaded-world: '&r&e[警告]&r&e 这台机器所在的世界没加载，先用不了。&r'
     players:
       invalid-uuid: players.yml 里有非法 UUID：{0}
       large-table: 玩家人数偏好表已有 {0} 条（bets/lanes/colors），建议清理 players.yml 里长期不上线的条目

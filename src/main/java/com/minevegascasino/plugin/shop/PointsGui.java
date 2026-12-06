@@ -61,11 +61,10 @@ public final class PointsGui {
       var4.setItem(4, balance(var0, var1));
       List<Shop.Item> var5 = var2.items();
 
-      for (int var6 = 0; var6 < var5.size() && var6 < ITEM_SLOTS.length; var6++) {
-         Shop.Item var7 = var5.get(var6);
-         int var8 = ITEM_SLOTS[var6];
-         var4.setItem(var8, button(var0, var1, var7));
-         var3.slots.put(var8, Offer.snapshot(var7));
+      for (Shop.Item item : var5) {
+         if (!Shop.legalSlot(item.slot)) continue;
+         var4.setItem(item.slot, button(var0, var1, item));
+         var3.slots.put(item.slot, Offer.snapshot(item));
       }
 
       var4.setItem(
@@ -243,13 +242,13 @@ public final class PointsGui {
       }
    }
 
-   record Offer(Shop.Item item, long cost, String label, List<String> lore, ItemStack reward, List<String> commands) {
+   record Offer(Shop.Item item, int slot, long cost, String label, List<String> lore, ItemStack reward, List<String> commands) {
       static Offer snapshot(Shop.Item item) {
-         return new Offer(item, item.cost, item.label(), List.copyOf(item.displayLore()), item.reward(), List.copyOf(item.commands));
+         return new Offer(item, item.slot, item.cost, item.label(), List.copyOf(item.displayLore()), item.reward(), List.copyOf(item.commands));
       }
 
       boolean matchesCurrent() {
-         return cost == item.cost && label.equals(item.label()) && lore.equals(item.displayLore())
+         return slot == item.slot && cost == item.cost && label.equals(item.label()) && lore.equals(item.displayLore())
             && Objects.equals(reward, item.reward()) && commands.equals(item.commands);
       }
 

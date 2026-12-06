@@ -74,7 +74,7 @@ public final class RouletteGui {
       for (int var10 = 0; var10 < var8.size() && var10 < 9; var10++) {
          int var11 = var8.get(var10);
          boolean var12 = var11 == var6;
-         var5.setItem(var9 + var10, WheelGui.betButton(var12, var10, var11, null));
+         var5.setItem(var9 + var10, WheelGui.betButton(var3.currencyIcon, var12, var11, null));
       }
 
       for (int var14 = 0; var14 < 3; var14++) {
@@ -90,8 +90,8 @@ public final class RouletteGui {
 
       var5.setItem(
          22,
-         WheelGui.item(
-            Material.GOLD_INGOT,
+         WheelGui.currencyItem(
+            var3.currencyIcon,
             Lang.text("game.roulette.spin"),
             List.of(Lang.text("game.roulette.spin-color", RouletteTable.colorTag(var7), RouletteTable.betName(var7)), Lang.text("game.common.bet-amount", var6), "", Lang.text("game.roulette.spin-info"))
          )

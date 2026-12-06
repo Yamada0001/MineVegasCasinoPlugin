@@ -58,7 +58,7 @@ public final class PlinkoGui {
       for (int var9 = 0; var9 < var7.size() && var9 < 9; var9++) {
          int var10 = var7.get(var9);
          boolean var11 = var10 == var6;
-         var5.setItem(var8 + var9, WheelGui.betButton(var11, var9, var10, null));
+         var5.setItem(var8 + var9, WheelGui.betButton(var3.currencyIcon, var11, var10, null));
       }
 
       ArrayList<String> var13 = new ArrayList<>();
@@ -72,7 +72,7 @@ public final class PlinkoGui {
       }
 
       var5.setItem(18, WheelGui.item(Material.PAPER, Lang.text("game.plinko.pockets"), var13));
-      var5.setItem(22, WheelGui.item(Material.GOLD_INGOT, Lang.text("game.plinko.drop"), List.of(Lang.text("game.common.bet-amount", var6), "", Lang.text("game.plinko.drop-info"))));
+      var5.setItem(22, WheelGui.currencyItem(var3.currencyIcon, Lang.text("game.plinko.drop"), List.of(Lang.text("game.common.bet-amount", var6), "", Lang.text("game.plinko.drop-info"))));
       com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }

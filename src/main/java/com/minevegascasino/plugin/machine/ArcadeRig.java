@@ -46,7 +46,8 @@ public final class ArcadeRig {
         return rotate(turns, (global.x()-8)/16, global.y()/16, (global.z()-8)/16);
     }
     public static ArcadeModelCatalog.Point bodyTranslation(int turns, int index) {
-        return rotate(turns, index % 2, 0.5, index / 2);
+        int row = index / 2;
+        return rotate(turns, index % 2, 0.5, row);
     }
     private static ArcadeModelCatalog.Point rotate(int turns, double x, double y, double z) {
         return switch (Math.floorMod(turns, 4)) { case 1 -> new ArcadeModelCatalog.Point(-z, y, x);
@@ -55,16 +56,16 @@ public final class ArcadeRig {
     }
     static Transformation bodyTransform(float yaw, int index) {
         int turns = Rig.turns(yaw); var p = bodyTranslation(turns, index);
-        return transform(turns, p, 1);
+        return transform(turns, p, 1, 0);
     }
     static Transformation poseTransform(float yaw, ArcadeVisualFrame.Pose pose, boolean models) {
         int turns = Rig.turns(yaw); var p = translation(turns, pose.position());
-        Transformation result = transform(turns, p, models ? pose.scale() : ArcadeVisuals.HIDDEN);
-        return new Transformation(result.getTranslation(), new Quaternionf(result.getLeftRotation()).rotateY((float)Math.toRadians(pose.yaw())),
-            result.getScale(), new Quaternionf());
+        return transform(turns, p, models ? pose.scale() : ArcadeVisuals.HIDDEN, pose.yaw());
     }
-    private static Transformation transform(int turns, ArcadeModelCatalog.Point p, double scale) {
-        return new Transformation(new Vector3f((float)p.x(), (float)p.y(), (float)p.z()), Rig.facing(turns),
+    private static Transformation transform(int turns, ArcadeModelCatalog.Point p, double scale, double yaw) {
+        // Match Rig.part: compensate item_display's client-side Y180 after the local pose.
+        Quaternionf rotation = Rig.facing(turns).rotateY((float)Math.toRadians(yaw)).mul(Rig.R180);
+        return new Transformation(new Vector3f((float)p.x(), (float)p.y(), (float)p.z()), rotation,
             new Vector3f((float)scale), new Quaternionf());
     }
     synchronized boolean usable() { return !this.retired && this.ref.isCurrent(this.manager); }
@@ -94,7 +95,7 @@ public final class ArcadeRig {
         this.stopJob(); this.generation = GENERATIONS.incrementAndGet();
         if (cancelled || !this.frame.terminal()) { this.idle(); return; }
         this.retained = true;
-        int ticks = Math.max(0, Math.min(200, settings(this.plugin).resultDisplayTicks()));
+        int ticks = Math.clamp(settings(this.plugin).resultDisplayTicks(), 0, 200);
         if (ticks == 0) { this.idle(); return; }
         ArcadeVisualFrame.Token token = this.token();
         // Rebind terminal entity-owner writes to the retention epoch, too.

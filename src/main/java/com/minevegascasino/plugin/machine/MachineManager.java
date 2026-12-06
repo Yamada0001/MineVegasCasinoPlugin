@@ -998,13 +998,14 @@ public final class MachineManager {
 
    public boolean ensure(Machine var1) {
       if (!this.isCurrent(var1)) return false;
-      if (Sched.folia() && var1.at() != null && !Bukkit.isOwnedByCurrentRegion(var1.at())) {
-         this.spawnAt(var1);
-         return false;
+      if (Sched.folia()) {
+         Location location = var1.at();
+         if (location != null && !Bukkit.isOwnedByCurrentRegion(location)) {
+            this.spawnAt(var1);
+            return false;
+         }
       }
-      synchronized (var1) {
-         return this.isCurrent(var1) && this.ensureCurrent(var1);
-      }
+      return var1.withLifecycleLock(() -> this.isCurrent(var1) && this.ensureCurrent(var1));
    }
 
    private boolean ensureCurrent(Machine var1) {

@@ -27,7 +27,7 @@ final class MinesGame extends AbstractGame {
     }
 
     static BigInteger combinations(int n, int k) {
-        if (n < 0 || k < 0 || k > n) {
+        if (k < 0 || k > n) {
             return BigInteger.ZERO;
         }
         BigInteger result = BigInteger.ONE;

@@ -61,6 +61,16 @@ bet:
   # 新玩家 / 没设过注额时的默认值（必须在上面的 tiers 里）
   default: 50
 
+# 所有玩法共用的金币/赌注按钮。只影响界面，不改变 Vault 货币、扣款或赔率。
+gui:
+  currency-item:
+    # 默认原版金粒；其他原版物品示例：GOLD_INGOT、EMERALD。
+    material: GOLD_NUGGET
+    # 留空始终使用原版外观（不受 games.yml 的 gui-icons 影响）。
+    # 安装匹配资源包后可改为 'minevegascasino:arcade/common/chip_gold'。
+    # 选中状态仍显示文字标记、当前金额与附魔光效。
+    item-model: ''
+
 broadcast:
   # 单次赔付倍数达到这个值就全服播报（5 = 五倍及以上都算大奖；设 0 关闭播报）。
   # 正好等于也会播（财富轮盘的头奖、弹珠台的两端口袋都是 5x，用「大于」会漏掉）。

@@ -34,14 +34,19 @@ hardening:
     delete_title: '&cDelete this product'
     deleted: '&cDeleted &f{0}&c.'
     denied: '&cOnly administrators may edit the shop.'
-    empty_hint: '&7Click with an item in your cursor or main hand to list it.'
-    empty_title: '&aEmpty slot &8#{0}'
-    folia: '&cIn-game shop editing is unavailable on Folia.'
-    full: '&cThe shop already holds {0} products. Remove one first.'
-    help_add: '&7Click an empty slot with an item in your cursor or main hand.'
-    help_edit: '&7Click a product to change its price, name, amount, or description.'
-    help_title: '&eHow to list products'
-    id: '&8ID: {0}'
+    empty_hint: '&7Pick up an item below, then click or drag into an empty product cell.'
+    empty_title: '&aEmpty slot &7#{0}'
+    folia: '&r&c[Failed]&r&c In-game shop editing is unavailable on Folia.'
+    full: '&r&e[Warning]&r&e The shop holds {0} products. Remove one first.'
+    help_add: '&fPick up any item below; click or drag into empty cells.'
+    help_edit: '&7Empty cursor: edit. Item on cursor: right-click to replace.'
+    help_title: '&6&lProduct templates'
+    template_copy: '&aCopies only · your items stay yours · icons cannot be taken.'
+    replace_right: '&r&b[Info]&r&f Right-click this product with your template to replace it.'
+    drag_rejected: '&r&b[Info]&r&f Drag only over empty product cells, or only inside your inventory.'
+    drag_added: '&r&a[Success]&r&a Added {0} templates at 100 points each. Your items were not consumed.'
+    id: '&7ID: {0}'
+    position: '&7Saved menu slot: &f{0}'
     item_preview: '&8Product appearance'
     item_title: '&8Edit product · {0}'
     list_title: '&8Edit points shop'
@@ -49,9 +54,9 @@ hardening:
     lore_hint: '&7Left-click to add a line. Enter &f- &7to clear.'
     lore_title: '&eDescription &7({0} lines)'
     lore_updated: '&aDescription updated. Lines: {0}.'
-    move_down: '&eMove later'
-    move_up: '&eMove earlier'
-    moved: '&aProduct order updated.'
+    move_down: '&eMove one cell forward · swap if occupied'
+    move_up: '&eMove one cell back · swap if occupied'
+    moved: '&r&a[Success]&r&a Product position updated; empty cells stay empty.'
     name_current: '&7Current: &f{0}'
     name_default: Use the item name
     name_hint: '&7Left-click to edit. Enter &f- &7to use the item name.'
@@ -64,9 +69,9 @@ hardening:
     reload_hint: '&7Reload the file and discard unsaved edits.'
     reload_title: '&eReload shop.yml'
     reloaded: '&aReloaded shop.yml. Products: {0}.'
-    save_failed: '&cThe change could not be written to disk. Check the console.'
-    source_missing: '&cPut the item in your cursor or main hand first.'
-    swap_hint: '&7Click with the new item in your cursor or main hand.'
+    save_failed: '&r&c[Failed]&r&c Save failed. This edit was rolled back; your items are unchanged. Check the console.'
+    source_missing: '&r&b[Info]&r&f Pick up a template from any slot in your inventory below.'
+    swap_hint: '&7Pick up an item below, then click here. The original is not consumed.'
     swap_title: '&eReplace reward item'
     swapped: '&aUpdated &f{0}&a: &f{1} ×{2}&a.'
     vanilla: '&7Source: &f{0} ×{1}'
@@ -132,7 +137,9 @@ shop:
 
     commands run as the console; {0} is the player name. Grant command editing only to trusted operators.
 
-    Only the first 21 products are visible.'
+    slot is an optional raw menu position: 10–16, 19–25 or 28–34. Empty cells are preserved.
+
+    Templates are copied without consuming the source. At most 21 products are visible.'
   self-test: §eSelf-test
   warning:
     cost: items.{0}.cost must be between 1 and 100000000; skipping it.
@@ -140,11 +147,12 @@ shop:
     item-empty: items.{0}.item is empty; skipping it.
     item-read: Could not read items.{0}.item ({1}); skipping it.
     items: shop.yml has no items section; the point shop will be empty.
-    limit: shop.yml contains {0} products; only the first 21 are visible.
+    limit: shop.yml contains {0} products; at most 21 are visible. Overflow products are retained.
     missing: shop.yml not found; the point shop will be empty.
     no-reward: items.{0} has no usable item or delivery command; skipping it.
     read: Could not read shop.yml ({0}); the point shop will be empty.
     release: 'Could not extract the default shop.yml: {0}'
     rewrite: '[Shop] Loading shop.yml produced {0} warnings; saving will discard skipped entries.'
-    save: '[Shop] Could not write shop.yml; in-memory changes will be lost after restart.'
+    save: '[Shop] Could not write shop.yml. Check directory permissions and the temporary file.'
     section: items.{0} is not a configuration section; skipping it.
+    slot: 'items.{0}.slot ({1}) is invalid or already occupied; using the first available product cell.'

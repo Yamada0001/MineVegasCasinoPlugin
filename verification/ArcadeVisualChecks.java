@@ -10,6 +10,7 @@ import com.minevegascasino.plugin.machine.ArcadeVisuals;
 import com.minevegascasino.plugin.machine.Machine;
 import com.minevegascasino.plugin.machine.MachineManager;
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +20,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Serverless catalog/public-frame/ownership checks; no claim of client screenshots or live Folia exercise. */
 public final class ArcadeVisualChecks {
@@ -29,8 +33,8 @@ public final class ArcadeVisualChecks {
         String json = Files.readString(root.resolve("src/main/resources/arcade-models.json"));
         ArcadeModelCatalog catalog = parse(json);
         budgets(catalog); hiddenInformation(catalog); publicFrames(catalog); variableBoards(catalog);
-        coordinates(); motionStart(); gate(); malformed(json); sourceBoundaries(root);
-        System.out.println("ArcadeVisualChecks: " + checks + " catalog, public-state, coordinate and stale-callback checks passed");
+        coordinates(); entityVertices(catalog); scaleAndClamp(catalog); motionStart(); gate(); malformed(json); sourceBoundaries(root);
+        System.out.println("ArcadeVisualChecks: " + checks + " catalog, public-state, entity-vertex, clamp and stale-callback checks passed");
     }
     private static ArcadeModelCatalog parse(String json) { return ArcadeModelCatalog.read(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8))); }
     private static void budgets(ArcadeModelCatalog catalog) {
@@ -133,6 +137,120 @@ public final class ArcadeVisualChecks {
             check(actual.equals(expected), "Occupied chunk footprint disagrees with body centers");
         }
         check(ArcadeRig.translation(0, new ArcadeModelCatalog.Point(8, 12, 8)).y() == .75, "Dynamic Y received extra .5");
+    }
+    /** Exercise the actual package-private production transforms, not a copy of their quaternion formula. */
+    private static void entityVertices(ArcadeModelCatalog catalog) throws Exception {
+        Method body = ArcadeRig.class.getDeclaredMethod("bodyTransform", float.class, int.class);
+        Method pose = ArcadeRig.class.getDeclaredMethod("poseTransform", float.class, ArcadeVisualFrame.Pose.class, boolean.class);
+        body.setAccessible(true); pose.setAccessible(true);
+        int games = 0, rejectedBodies = 0, rejectedPoses = 0;
+        // Unequal coordinates and oriented edges distinguish a half-turn from unchanged symmetric bounds.
+        float[][] probes = {{1, 3, 5}, {14, 9, 5}, {1, 3, 13}, {0, 12, 2}, {16, 12, 2}};
+        for (Machine.Kind kind : Machine.Kind.values()) if (kind.arcade()) {
+            games++;
+            for (int facing = 0; facing < 4; facing++) {
+                for (int tile = 0; tile < 4; tile++) {
+                    Transformation actual = (Transformation)body.invoke(null, facing * 90F, tile);
+                    Vector3f center = facingPoint(facing, tile % 2, .5, tile / 2);
+                    assertVertices(actual, facing, center, 1, 0, probes, kind.key() + " body " + tile);
+                    // A true mutation: remove the server compensation while retaining client Y180.
+                    check(!verticesMatch(withoutCompensation(actual), facing, center, 1, 0, probes), "Uncompensated body mutant survived");
+                    rejectedBodies++;
+                }
+                var frame = ArcadeVisuals.project(catalog, kind.key(), null, false);
+                for (var original : frame.slots()) {
+                    // Nonzero pose yaw and non-unit scale also cover ships/animated/public pieces.
+                    for (double yaw : new double[]{original.yaw(), 37, -91}) {
+                        double scale = original.scale() > ArcadeVisuals.HIDDEN ? original.scale() * .73 : .61;
+                        var tested = new ArcadeVisualFrame.Pose(original.index(), original.model(), original.position(), scale, yaw);
+                        Transformation actual = (Transformation)pose.invoke(null, facing * 90F, tested, true);
+                        var p = tested.position();
+                        Vector3f center = facingPoint(facing, (p.x()-8)/16, p.y()/16, (p.z()-8)/16);
+                        assertVertices(actual, facing, center, scale, yaw, probes, kind.key() + " slot " + original.index());
+                        check(!verticesMatch(withoutCompensation(actual), facing, center, scale, yaw, probes), "Uncompensated pose mutant survived");
+                        rejectedPoses++;
+                        Transformation hidden = (Transformation)pose.invoke(null, facing * 90F, tested, false);
+                        assertVertices(hidden, facing, center, ArcadeVisuals.HIDDEN, yaw, probes, "Models-disabled pose");
+                    }
+                }
+            }
+        }
+        check(games == 6 && rejectedBodies == 96 && rejectedPoses > 0, "Incomplete six-game/four-facing mutation coverage");
+        System.out.println("EntityVertexChecks: six games x four facings; " + rejectedBodies + " body and " + rejectedPoses + " dynamic uncompensated mutants rejected");
+    }
+    private static Transformation withoutCompensation(Transformation source) {
+        return new Transformation(new Vector3f(source.getTranslation()), new Quaternionf(source.getLeftRotation()).rotateY(-(float)Math.PI),
+            new Vector3f(source.getScale()), new Quaternionf(source.getRightRotation()));
+    }
+    private static Vector3f clientVertex(Transformation transform, float[] vertex) {
+        // Model origin -> item_display client Y180 -> right quaternion -> scale -> left quaternion -> translation.
+        Vector3f result = new Vector3f(vertex[0]-8, vertex[1]-8, vertex[2]-8).div(16);
+        new Quaternionf().rotationY((float)Math.PI).transform(result);
+        transform.getRightRotation().transform(result); result.mul(transform.getScale());
+        transform.getLeftRotation().transform(result); return result.add(transform.getTranslation());
+    }
+    private static Vector3f facingPoint(int facing, double x, double y, double z) {
+        return switch (facing) {
+            case 1 -> new Vector3f((float)-z, (float)y, (float)x);
+            case 2 -> new Vector3f((float)-x, (float)y, (float)-z);
+            case 3 -> new Vector3f((float)z, (float)y, (float)-x);
+            default -> new Vector3f((float)x, (float)y, (float)z);
+        };
+    }
+    private static Vector3f idealVertex(int facing, Vector3f center, double scale, double yaw, float[] vertex) {
+        double x = (vertex[0]-8)*scale/16, y = (vertex[1]-8)*scale/16, z = (vertex[2]-8)*scale/16;
+        double radians = Math.toRadians(yaw), c = Math.cos(radians), s = Math.sin(radians);
+        return facingPoint(facing, c*x+s*z, y, -s*x+c*z).add(center);
+    }
+    private static boolean verticesMatch(Transformation actual, int facing, Vector3f center, double scale, double yaw, float[][] probes) {
+        for (float[] probe : probes) if (clientVertex(actual, probe).distance(idealVertex(facing, center, scale, yaw, probe)) > 2e-6) return false;
+        return true;
+    }
+    private static void assertVertices(Transformation actual, int facing, Vector3f center, double scale, double yaw, float[][] probes, String label) {
+        check(verticesMatch(actual, facing, center, scale, yaw, probes), "Vertex chain mismatch: " + label + " facing " + facing);
+        Vector3f edge = clientVertex(actual, probes[1]).sub(clientVertex(actual, probes[0]));
+        Vector3f expected = idealVertex(facing, center, scale, yaw, probes[1]).sub(idealVertex(facing, center, scale, yaw, probes[0]));
+        check(edge.distance(expected) < 2e-6, "Directed asymmetric edge reversed: " + label);
+    }
+    private static void scaleAndClamp(ArcadeModelCatalog catalog) {
+        var voyage = catalog.game("voyage");
+        for (double outside : new double[]{-100, -.1, 1.1, 100}) {
+            double end = outside < 0 ? 0 : 1;
+            check(ArcadeVisuals.pathPoint(voyage, outside, .4, 12).equals(ArcadeVisuals.pathPoint(voyage, end, .4, 12)), "Path point clamp changed endpoint");
+            check(ArcadeVisuals.pathYaw(voyage, outside) == ArcadeVisuals.pathYaw(voyage, end), "Path yaw clamp changed tangent");
+        }
+        var game = catalog.game("pressdice");
+        for (int seatCount = 0; seatCount <= 5; seatCount++) {
+            List<Integer> scores = new ArrayList<>(List.of(-20, 0, 25, 500, 900).subList(0, seatCount));
+            for (int round : new int[]{-8, 1, 2, 4, 50}) {
+                var state = new ArcadeGame.Snapshot(1, 1, 0, round, false, scores, cells(1, "5", true), Set.of(), Map.of(), Set.of());
+                var frame = ArcadeVisuals.project(catalog, "pressdice", state, false);
+                for (var slot : game.slots()) {
+                    var projected = frame.slots().get(slot.index());
+                    if (slot.role().equals("bank")) {
+                        boolean occupied = slot.ordinal() < Math.min(4, seatCount);
+                        int score = occupied ? Math.max(0, scores.get(slot.ordinal())) : 0;
+                        double expected = occupied ? slot.visibleScale() * (1 + Math.min(50, score)/100.0) : ArcadeVisuals.HIDDEN;
+                        check(Math.abs(projected.scale()-expected) < 1e-12, "seatScale lost hidden/visible/bank-score semantics");
+                        check(projected.model().equals(game.model(score > 0 ? "bank" : "bank_empty")), "Bank score/public model drift");
+                    } else if (slot.role().equals("turn")) {
+                        int offset = round <= 1 ? 0 : round >= 4 ? 3 : round-1;
+                        check(projected.position().equals(ArcadeVisuals.offset(slot.position(), offset*.7, 0, 0)), "Round indicator clamp drift");
+                    }
+                }
+            }
+        }
+        var from = new ArcadeVisualFrame(1, false, List.of(new ArcadeVisualFrame.Pose(0, "a", new ArcadeModelCatalog.Point(2, 3, 4), .5, 0)));
+        var to = new ArcadeVisualFrame(2, false, List.of(new ArcadeVisualFrame.Pose(0, "b", new ArcadeModelCatalog.Point(7, 8, 9), .8, 90)));
+        check(ArcadeVisuals.interpolate(from, to, -2).equals(ArcadeVisuals.interpolate(from, to, 0)), "Negative tween fraction no longer clamps");
+        check(ArcadeVisuals.interpolate(from, to, 2) == to, "Completed tween no longer returns exact target");
+        var noSeats = ArcadeVisuals.project(catalog, "voyage", null, false);
+        for (var slot : voyage.slots()) if (slot.role().equals("ship")) check(noSeats.slots().get(slot.index()).scale() == ArcadeVisuals.HIDDEN, "Idle seatScale showed an unoccupied ship");
+        for (int seats = 1; seats <= 4; seats++) {
+            var state = snapshot(1, false, List.of(), java.util.Collections.nCopies(seats, 0), Map.of());
+            var frame = ArcadeVisuals.project(catalog, "voyage", state, false);
+            for (var slot : voyage.slots()) if (slot.role().equals("ship")) check(frame.slots().get(slot.index()).scale() == (slot.ordinal() < seats ? slot.visibleScale() : ArcadeVisuals.HIDDEN), "Ship seatScale occupancy drift");
+        }
     }
     private static void motionStart() {
         var before = new ArcadeVisualFrame(1, false, List.of(new ArcadeVisualFrame.Pose(0, "covered", new ArcadeModelCatalog.Point(2, 14, 2), 1, 0)));

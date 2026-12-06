@@ -62,7 +62,7 @@ public final class SlotGui {
       for (int var13 = 0; var13 < var9.size() && var13 < 9; var13++) {
          int var14 = var9.get(var13);
          var5.setItem(
-            var10 + var13, WheelGui.betButton(var14 == var8, var13, var14, List.of(Lang.text("game.slot.bet-max-payout", Payouts.odds(var11, var2), Payouts.preview(Math.round(var14 * var11), var2))))
+            var10 + var13, WheelGui.betButton(var3.currencyIcon, var14 == var8, var14, List.of(Lang.text("game.slot.bet-max-payout", Payouts.odds(var11, var2), Payouts.preview(Math.round(var14 * var11), var2))))
          );
       }
 

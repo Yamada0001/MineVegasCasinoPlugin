@@ -1,5 +1,7 @@
 package com.minevegascasino.plugin.i18n;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -7,9 +9,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -20,6 +27,11 @@ public final class LanguageFiles {
         "games/plinko.yml", "games/roulette.yml", "games/blackjack.yml", "games/poker.yml",
         "games/arcade.yml", "games/sicbo.yml", "games/mines.yml", "games/scratch.yml",
         "games/pressdice.yml", "games/memory.yml", "games/voyage.yml");
+    private static final String STOCK_REVISION = "76121770a12fb875c8c8c4600f0c522c402ceda4";
+    private static final String STOCK_HASHES = "lang/stock-defaults-7612177.json";
+    private static final String STOCK_BACKUP_SUFFIX = ".pre-stock-7612177.bak";
+    // Packaged fingerprints are immutable for this plugin classloader; avoid JSON I/O for every item label.
+    private static final ConcurrentMap<String, Map<String, String>> STOCK_CACHE = new ConcurrentHashMap<>();
     private LanguageFiles() {}
 
     public static String module(String key) {
@@ -76,6 +88,7 @@ public final class LanguageFiles {
     }
 
     public static void prepare(Path folder, String code, String oldConfigPrefix) throws IOException, InvalidConfigurationException {
+        Map<String, String> hashes = stockHashes(code);
         Path main = checked(folder, "lang/" + code + ".yml");
         Map<String, String> old = Files.exists(main) ? readFile(main) : Map.of();
         boolean legacy = Files.exists(main) && !isModularMain(main);
@@ -92,8 +105,15 @@ public final class LanguageFiles {
             if (legacy) old.forEach((key, value) -> {
                 if (!obsoleteStock(code, key, value) && resource.equals("lang/" + code + "/" + module(key))) values.putIfAbsent(key, value);
             });
+            Map<String, String> defaults = bundledResource(resource);
+            boolean migrated = replaceStockValues(values, defaults, hashes);
+            if (migrated && Files.exists(target)) {
+                Path backup = checked(folder, resource + STOCK_BACKUP_SUFFIX);
+                if (Files.exists(backup)) {
+                    if (!Files.isRegularFile(backup)) throw new IOException("Stock language backup is not a regular file: " + backup);
+                } else Files.copy(target, backup);
+            }
             if (!Files.exists(target)) {
-                Map<String, String> defaults = bundledResource(resource);
                 defaults.forEach(values::putIfAbsent);
                 write(target, values, false);
             } else if (!values.equals(existing)) write(target, values, false);
@@ -105,6 +125,66 @@ public final class LanguageFiles {
             if (oldConfigPrefix != null && !oldConfigPrefix.equals(bundled("zh_CN").get("messages.prefix"))) prefix = oldConfigPrefix;
             values.put("messages.prefix", prefix);
             write(main, values, true);
+        }
+    }
+
+    private static Map<String, String> stockHashes(String code) throws IOException {
+        if (code == null) throw new IOException("Missing stock language code");
+        Map<String, String> cached = STOCK_CACHE.get(code);
+        if (cached != null) return cached;
+        try (var stream = LanguageFiles.class.getClassLoader().getResourceAsStream(STOCK_HASHES)) {
+            if (stream == null) throw new IOException("Missing stock language fingerprints " + STOCK_HASHES);
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (root.get("schema").getAsInt() != 1 || !STOCK_REVISION.equals(root.get("source").getAsString())) {
+                throw new IOException("Unexpected stock language fingerprint revision");
+            }
+            JsonObject language = root.getAsJsonObject("languages").getAsJsonObject(code);
+            if (language == null) throw new IOException("Missing stock language fingerprints for " + code);
+            Map<String, String> hashes = new LinkedHashMap<>();
+            for (var entry : language.entrySet()) {
+                String digest = entry.getValue().getAsString();
+                if (!digest.matches("[0-9a-f]{64}")) throw new IOException("Invalid stock language fingerprint for " + entry.getKey());
+                hashes.put(entry.getKey(), digest);
+            }
+            Map<String, String> snapshot = Map.copyOf(hashes);
+            Map<String, String> previous = STOCK_CACHE.putIfAbsent(code, snapshot);
+            return previous == null ? snapshot : previous;
+        } catch (com.google.gson.JsonParseException | IllegalStateException | UnsupportedOperationException | NullPointerException ex) {
+            throw new IOException("Invalid stock language fingerprints " + STOCK_HASHES, ex);
+        }
+    }
+
+    /** Exact historical stock recognition for legacy config text; never trims or rewrites custom values. */
+    public static boolean isStockDefault(String code, String key, String value) {
+        if (value == null) return false;
+        try {
+            String expected = stockHashes(code).get(key);
+            return expected != null && expected.equals(sha256(value));
+        } catch (IOException ex) {
+            // If compatibility evidence is unavailable, preserve the supplied text as custom.
+            return false;
+        }
+    }
+
+    private static boolean replaceStockValues(Map<String, String> values, Map<String, String> defaults, Map<String, String> hashes) {
+        boolean changed = false;
+        for (var entry : values.entrySet()) {
+            String current = defaults.get(entry.getKey());
+            String expected = hashes.get(entry.getKey());
+            if (current == null || expected == null || entry.getValue().equals(current)) continue;
+            if (expected.equals(sha256(entry.getValue()))) {
+                entry.setValue(current);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static String sha256(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("Required SHA-256 implementation is unavailable", ex);
         }
     }
 
@@ -155,8 +235,12 @@ public final class LanguageFiles {
         return target;
     }
 
-    private static void write(Path target, Map<String, String> values, boolean main) throws IOException {
+    private static void write(Path target, Map<String, String> values, boolean main) throws IOException, InvalidConfigurationException {
         var yaml = new YamlConfiguration();
+        if (!main && Files.exists(target)) {
+            yaml.options().parseComments(true);
+            try (Reader reader = Files.newBufferedReader(target, StandardCharsets.UTF_8)) { yaml.load(reader); }
+        }
         if (main) yaml.set("prefix", values.getOrDefault("messages.prefix", ""));
         values.forEach((key, value) -> { if (!main || !key.equals("messages.prefix")) yaml.set(key, value); });
         Files.createDirectories(target.getParent());

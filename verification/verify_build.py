@@ -100,7 +100,7 @@ def verify_artifacts() -> Path:
         require(descriptor_value(descriptor, "main") == "com.minevegascasino.plugin.MineVegasCasinoPlugin",
                 "Plugin entrypoint changed")
         require("${project.version}" not in descriptor, "plugin.yml was not Maven-filtered")
-        resources = ["config.yml", "shop.yml", "games.yml", "arcade-models.json"] + [path.relative_to(ROOT / "src/main/resources").as_posix() for path in (ROOT / "src/main/resources/lang").rglob("*.yml")]
+        resources = ["config.yml", "shop.yml", "games.yml", "arcade-models.json", "lang/stock-defaults-7612177.json"] + [path.relative_to(ROOT / "src/main/resources").as_posix() for path in (ROOT / "src/main/resources/lang").rglob("*.yml")]
         for resource in resources:
             expected = (ROOT / "src/main/resources" / resource).read_bytes()
             require(plugin.read(resource) == expected, f"Resource was filtered or changed: {resource}")

@@ -80,6 +80,7 @@ public final class MachineLifecycleChecks {
       field(plugin.getClass(), "playerClaims").set(plugin, playerClaims);
       field(plugin.getClass(), "acceptingGames").setBoolean(plugin, true);
       reservations(plugin, registry, running, playerClaims);
+      lifecycleLock(plugin, registry);
       for (String game : new String[]{"slot.SpinTask", "wheel.WheelTask", "derby.DerbyTask", "plinko.PlinkoTask", "roulette.RouletteTask", "blackjack.BlackjackTask", "poker.PokerTask", "poker.PokerRound"}) {
          Class<?> type = Class.forName("com.minevegascasino.plugin.games." + game);
          Object task = allocator.allocateInstance(type);
@@ -259,6 +260,100 @@ public final class MachineLifecycleChecks {
       field(plugin.getClass(), "acceptingGames").setBoolean(plugin, true);
       check(running.isEmpty() && claims.isEmpty() && !first.busy && !second.busy && !third.busy,
          "reservation checks leaked state into remaining lifecycle tests");
+   }
+
+   private static void lifecycleLock(com.minevegascasino.plugin.MineVegasCasinoPlugin plugin,
+                                     Map<String, Machine> registry) throws Exception {
+      Machine machine = machine("lifecycle-lock");
+      registry.put(machine.name, machine);
+      Object marker = new Object();
+      check(machine.withLifecycleLock(() -> {
+         check(Thread.holdsLock(machine), "lifecycle operation lost the intrinsic machine monitor");
+         UUID token = machine.token();
+         machine.renewToken();
+         check(!token.equals(machine.token()), "renewToken was not reentrant inside lifecycle operation");
+         return machine.withLifecycleLock(() -> marker);
+      }) == marker, "lifecycle operation changed return identity or reentrancy");
+      check(machine.withLifecycleLock(() -> null) == null, "lifecycle operation changed null return");
+      RuntimeException failure = new IllegalStateException("lifecycle fixture");
+      try {
+         machine.withLifecycleLock(() -> { throw failure; });
+         throw new AssertionError("lifecycle operation swallowed exception");
+      } catch (RuntimeException observed) {
+         check(observed == failure, "lifecycle operation wrapped or replaced exception");
+      }
+
+      var entered = new java.util.concurrent.CountDownLatch(1);
+      var release = new java.util.concurrent.CountDownLatch(1);
+      var waiting = new java.util.concurrent.CountDownLatch(5);
+      var threads = new java.util.concurrent.CopyOnWriteArrayList<Thread>();
+      var executor = java.util.concurrent.Executors.newFixedThreadPool(7);
+      try {
+         var holder = executor.submit(() -> machine.withLifecycleLock(() -> {
+            entered.countDown();
+            await(release);
+            return marker;
+         }));
+         check(entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "lifecycle holder never entered");
+         machine.busy = true; // Real poker startup must wait for the same machine monitor before rejecting busy.
+         java.util.function.Supplier<Boolean> contender = () -> {
+            threads.add(Thread.currentThread());
+            waiting.countDown();
+            return machine.withLifecycleLock(() -> Thread.holdsLock(machine));
+         };
+         var operation = executor.submit(contender::get);
+         var retirement = executor.submit(() -> {
+            threads.add(Thread.currentThread()); waiting.countDown();
+            return machine.retire();
+         });
+         var renewal = executor.submit(() -> {
+            threads.add(Thread.currentThread()); waiting.countDown();
+            machine.renewToken();
+         });
+         var legacy = executor.submit(() -> {
+            threads.add(Thread.currentThread()); waiting.countDown();
+            synchronized (machine) { return true; }
+         });
+         var startup = executor.submit(() -> {
+            threads.add(Thread.currentThread()); waiting.countDown();
+            return com.minevegascasino.plugin.games.poker.PokerRound.start(plugin, machine, 1, java.util.List.of());
+         });
+         check(waiting.await(5, java.util.concurrent.TimeUnit.SECONDS), "lifecycle contenders never started");
+         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+         while (threads.stream().anyMatch(thread -> thread.getState() != Thread.State.BLOCKED) && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+         }
+         check(threads.stream().allMatch(thread -> thread.getState() == Thread.State.BLOCKED),
+            "same-machine operation, retirement, renewal, legacy monitor or poker startup escaped lifecycle lock");
+         check(!operation.isDone() && !retirement.isDone() && !renewal.isDone() && !legacy.isDone() && !startup.isDone(),
+            "same-machine critical section ran before lifecycle holder released");
+         Machine other = machine("independent-lifecycle");
+         var independent = executor.submit(() -> other.withLifecycleLock(() -> Thread.holdsLock(other) && !Thread.holdsLock(machine)));
+         check(independent.get(3, java.util.concurrent.TimeUnit.SECONDS),
+            "different machine was globally serialized or acquired the first monitor");
+         release.countDown();
+         check(holder.get(5, java.util.concurrent.TimeUnit.SECONDS) == marker, "held operation changed return value");
+         check(operation.get(5, java.util.concurrent.TimeUnit.SECONDS) && retirement.get(5, java.util.concurrent.TimeUnit.SECONDS)
+            && legacy.get(5, java.util.concurrent.TimeUnit.SECONDS), "serialized lifecycle operation did not finish");
+         renewal.get(5, java.util.concurrent.TimeUnit.SECONDS);
+         check(!startup.get(5, java.util.concurrent.TimeUnit.SECONDS), "busy or retired poker machine started");
+         check(machine.retired(), "serialized retirement did not persist");
+      } finally {
+         release.countDown();
+         executor.shutdownNow();
+         check(executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS), "lifecycle workers leaked");
+      }
+      Machine reentrant = machine("retire-reentrant");
+      check(reentrant.withLifecycleLock(reentrant::retire) && reentrant.retired(), "retire was not reentrant");
+   }
+
+   private static void await(java.util.concurrent.CountDownLatch latch) {
+      try {
+         if (!latch.await(15, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("lifecycle release timed out");
+      } catch (InterruptedException ex) {
+         Thread.currentThread().interrupt();
+         throw new AssertionError("lifecycle worker interrupted", ex);
+      }
    }
 
    private static GameTask task(Machine machine, Set<UUID> participants) {

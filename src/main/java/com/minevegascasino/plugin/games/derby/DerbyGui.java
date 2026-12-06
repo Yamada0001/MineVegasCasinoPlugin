@@ -83,7 +83,7 @@ public final class DerbyGui {
       for (int var10 = 0; var10 < var8.size() && var10 < 9; var10++) {
          int var11 = var8.get(var10);
          boolean var12 = var11 == var6;
-         var5.setItem(var9 + var10, WheelGui.betButton(var12, var10, var11, null));
+         var5.setItem(var9 + var10, WheelGui.betButton(var3.currencyIcon, var12, var11, null));
       }
 
       for (int var13 = 0; var13 < 4; var13++) {
@@ -99,7 +99,7 @@ public final class DerbyGui {
          var5.setItem(18 + var13, WheelGui.item(LANE_ICON[var13], (var14 ? "&a&l▶ " : "&f") + laneName(var13), var15));
       }
 
-      var5.setItem(24, WheelGui.item(Material.GOLD_INGOT, Lang.text("game.derby.start"), List.of(Lang.text("game.derby.start-lane", laneName(var7)), Lang.text("game.common.bet-amount", var6), "", Lang.text("game.derby.start-info"))));
+      var5.setItem(24, WheelGui.currencyItem(var3.currencyIcon, Lang.text("game.derby.start"), List.of(Lang.text("game.derby.start-lane", laneName(var7)), Lang.text("game.common.bet-amount", var6), "", Lang.text("game.derby.start-info"))));
       com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }

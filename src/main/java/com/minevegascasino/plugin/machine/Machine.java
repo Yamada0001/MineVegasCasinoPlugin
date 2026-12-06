@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -49,6 +50,11 @@ public final class Machine {
    public UUID token() { return this.token; }
 
    public boolean retired() { return this.retired; }
+
+   /** Serialize startup and repair with retirement, epoch changes and existing machine monitor owners. */
+   public synchronized <T> T withLifecycleLock(Supplier<T> action) {
+      return action.get();
+   }
 
    public synchronized boolean retire() {
       if (this.retired) return false;

@@ -11,6 +11,8 @@ import com.minevegascasino.plugin.machine.MachineView;
 import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.machine.MachineManager;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.key.Key;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -25,16 +27,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 public final class WheelGui {
    static final int ACTION_SLOT = 22;
-   private static final Material[] BET_ICONS = new Material[]{
-      Material.IRON_NUGGET,
-      Material.IRON_INGOT,
-      Material.GOLD_INGOT,
-      Material.GOLD_BLOCK,
-      Material.DIAMOND,
-      Material.EMERALD_BLOCK,
-      Material.NETHERITE_INGOT,
-      Material.NETHER_STAR
-   };
 
    private WheelGui() {
    }
@@ -85,10 +77,10 @@ public final class WheelGui {
       for (int var11 = 0; var11 < var9.size() && var11 < 9; var11++) {
          int var12 = var9.get(var11);
          boolean var13 = var12 == var8;
-         var5.setItem(var10 + var11, betButton(var13, var11, var12, null));
+         var5.setItem(var10 + var11, betButton(var3.currencyIcon, var13, var12, null));
       }
 
-      var5.setItem(22, item(Material.GOLD_INGOT, Lang.text("game.wheel.spin"), List.of(Lang.text("game.wheel.spin-bet", var8), "", Lang.text("game.wheel.spin-info"))));
+      var5.setItem(22, currencyItem(var3.currencyIcon, Lang.text("game.wheel.spin"), List.of(Lang.text("game.wheel.spin-bet", var8), "", Lang.text("game.wheel.spin-info"))));
       com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
       var1.openInventory(var5);
    }
@@ -174,24 +166,26 @@ public final class WheelGui {
       return var4;
    }
 
-   public static ItemStack betButton(boolean var0, int var1, int var2, List<String> var3) {
-      Material var4 = BET_ICONS[Math.clamp(var1, 0, BET_ICONS.length - 1)];
-      ArrayList<String> var5 = new ArrayList<>(4);
-      var5.add(var0 ? Lang.text("game.common.bet-selected") : Lang.text("game.common.bet-select", money(var2)));
-      if (var3 != null) {
-         var5.addAll(var3);
+   public static ItemStack betButton(SlotConfig.CurrencyIcon currency, boolean selected, int amount, List<String> details) {
+      ArrayList<String> lore = new ArrayList<>();
+      lore.add(selected ? Lang.text("game.common.bet-selected") : Lang.text("game.common.bet-select", money(amount)));
+      lore.add(Lang.text("game.common.bet-amount", money(amount)));
+      if (details != null) lore.addAll(details);
+      String prefix = selected ? Lang.text("game.common.bet-selected") + " " : "&f";
+      ItemStack item = currencyItem(currency, Lang.text("game.common.bet-button", prefix, money(amount)), lore);
+      ItemMeta meta = item.getItemMeta();
+      if (meta != null) {
+         meta.setEnchantmentGlintOverride(selected);
+         item.setItemMeta(meta);
       }
+      return item;
+   }
 
-      ItemStack var6 = item(var4, Lang.text("game.common.bet-button", var0 ? "&a&l▶ " : "&f&l", money(var2)), var5);
-      if (var0) {
-         ItemMeta var7 = var6.getItemMeta();
-         if (var7 != null) {
-            var7.setEnchantmentGlintOverride(Boolean.TRUE);
-            var6.setItemMeta(var7);
-         }
-      }
-
-      return var6;
+   /** Explicit global currency settings take precedence over game-specific decorative icons. */
+   public static ItemStack currencyItem(SlotConfig.CurrencyIcon currency, String name, List<String> lore) {
+      ItemStack item = item(currency.material(), name, lore);
+      if (!currency.modelId().isEmpty()) item.setData(DataComponentTypes.ITEM_MODEL, Key.key(currency.modelId()));
+      return item;
    }
 
    static String money(int var0) {

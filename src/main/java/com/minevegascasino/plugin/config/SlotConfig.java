@@ -14,6 +14,12 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
 public final class SlotConfig {
+   /** Immutable presentation settings; never used to identify or debit actual currency. */
+   public record CurrencyIcon(Material material, String modelId) {
+      public static final CurrencyIcon VANILLA = new CurrencyIcon(Material.GOLD_NUGGET, "");
+   }
+
+   public CurrencyIcon currencyIcon = CurrencyIcon.VANILLA;
    public String label;
    public String labelWheel;
    public String labelDerby;
@@ -97,6 +103,7 @@ public final class SlotConfig {
          this.defaultBet = this.tiers.getFirst();
       }
 
+      this.currencyIcon = this.loadCurrencyIcon(var1);
       this.broadcastMin = Math.max(0.0, var1.getDouble("broadcast.min-multiplier", this.broadcastMin));
       this.broadcastMinPay = Math.max(0L, var1.getLong("broadcast.min-payout", this.broadcastMinPay));
       this.rankEnabled = var1.getBoolean("rank.enabled", this.rankEnabled);
@@ -183,6 +190,27 @@ public final class SlotConfig {
             this.odds = new Odds(var19, var20, var21);
          }
       }
+   }
+
+   private CurrencyIcon loadCurrencyIcon(FileConfiguration config) {
+      return this.loadCurrencyIcon(config, Material::isItem);
+   }
+
+   // Paper resolves item capabilities through its live registry; keep parsing independently testable.
+   private CurrencyIcon loadCurrencyIcon(FileConfiguration config, java.util.function.Predicate<Material> isItem) {
+      String materialName = config.getString("gui.currency-item.material", "GOLD_NUGGET");
+      Material material = materialName == null ? null : Material.matchMaterial(materialName.trim());
+      if (material == null || material.isLegacy() || material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR || !isItem.test(material)) {
+         this.warnings.add(Lang.text("config.warning.currency-material-invalid", materialName));
+         material = Material.GOLD_NUGGET;
+      }
+      String modelId = config.getString("gui.currency-item.item-model", "");
+      modelId = modelId == null ? "" : modelId.trim();
+      if (!modelId.isEmpty() && !modelId.matches("[a-z0-9_.-]+:[a-z0-9/._-]+")) {
+         this.warnings.add(Lang.text("config.warning.currency-model-invalid", modelId));
+         modelId = "";
+      }
+      return new CurrencyIcon(material, modelId);
    }
 
    private static int defaultFace(String var0, int var1) {
