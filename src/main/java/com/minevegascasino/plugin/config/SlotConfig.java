@@ -225,6 +225,7 @@ public final class SlotConfig {
          case ROULETTE -> this.labelRoulette;
          case BLACKJACK -> this.labelBlackjack;
          case POKER -> this.labelPoker;
+         case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE -> Lang.text("machine.label-" + var1.key());
          default -> this.label;
       };
       return Msg.c(var2);

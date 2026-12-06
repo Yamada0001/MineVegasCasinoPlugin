@@ -1,0 +1,8 @@
+game:
+  pressdice:
+    rules:
+      '1': '&7Dice Crown supports solo against a computer or 2–4 human players.'
+      '2': '&7Defaults: 5 rounds and up to 3 rolls per player each round. Current limits are configurable.'
+      '3': '&7Rolling 1 loses the unbanked points for this round. Other rolls add their face value.'
+      '4': '&7Bank at any time to keep the current round points. Highest final total wins.'
+      '5': '&7See lobby for returns; solo draws refund, humans share the pot. Timeout/disconnect uses defaults, not refunds.'

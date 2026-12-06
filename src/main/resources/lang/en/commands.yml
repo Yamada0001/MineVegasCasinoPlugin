@@ -40,7 +40,7 @@ command:
     player-not-found-short: '&cPlayer &e{0} &cwas not found.'
   help:
     admin: ' &8Administration:'
-    admin-create: '  &7/slot 管理 创建 <name> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]'
+    admin-create: '  &7/slot 管理 创建 <name> [slot|wheel|derby|plinko|roulette|blackjack|poker|sicbo|mines|scratch|pressdice|memory|voyage]'
     admin-debug: '  &7/slot 管理 调试 [列表] &8— List debug overrides and usage.'
     admin-delete: '  &7/slot 管理 删除 <name> &8— Delete a machine.'
     admin-doctor: '  &7/slot 管理 体检 &8— View TPS, memory, and entities by world.'
@@ -55,7 +55,7 @@ command:
     bet: ' &e/slot 下注 <coins> &7— Set your bet.'
     my-stats: ' &e/slot 总账 我的 &7— View your casino ledger.'
     points: ' &e/slot 积分 [我的] &7— View your points and open the shop.'
-    rate: ' &e/slot 回报率 &7— View returns for all seven game types.'
+    rate: ' &e/slot 回报率 &7— View returns for all game types.'
     right-click: ' &eRight-click a machine &7to open its menu, set a bet, view payouts, or play.'
     spin: ' &eChoose Spin Once &7to close the menu and watch the result.'
     stats: ' &e/slot 总账 [今日] &7— View stakes, payouts, and net totals.'

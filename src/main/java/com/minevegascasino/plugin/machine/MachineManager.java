@@ -56,6 +56,39 @@ public final class MachineManager {
    private final AtomicLong despawnedTotal = new AtomicLong();
    private final AtomicLong rebuildTotal = new AtomicLong();
    private final File file;
+   private ArcadeModelCatalog arcadeModels;
+
+   private synchronized ArcadeModelCatalog arcadeModels() {
+      if (this.arcadeModels == null) {
+         try (java.io.InputStream input = this.plugin.getResource("arcade-models.json")) {
+            this.arcadeModels = ArcadeModelCatalog.read(input);
+         } catch (Exception ex) {
+            this.plugin.getLogger().log(Level.WARNING, "Arcade model catalog unavailable; using safe material fallback", ex);
+            this.arcadeModels = ArcadeModelCatalog.empty();
+         }
+      }
+      return this.arcadeModels;
+   }
+
+   /** Called only by a current region-owned round; callbacks never enter this repair path. */
+   public void syncArcade(MachineRef ref, UUID roundId,
+                          com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Snapshot snapshot, boolean funding) {
+      if (!ref.isCurrent(this) || !ref.machine().kind.arcade()) return;
+      Machine machine = ref.machine();
+      if (!this.ensure(machine) || !ref.isCurrent(this)) return;
+      if (machine.parts.size() != 4 || machine.extras.size() != ArcadeModelCatalog.extraCount(machine.kind.key())) return;
+      if (machine.arcadeRig == null || !machine.arcadeRig.usable()) {
+         if (machine.arcadeRig != null) machine.arcadeRig.cancel();
+         machine.arcadeRig = new ArcadeRig(this.plugin, this, machine, this.arcadeModels());
+      }
+      machine.arcadeRig.sync(roundId, snapshot, funding);
+   }
+
+   public void finishArcade(MachineRef ref, UUID roundId, boolean cancelled) {
+      if (!ref.isCurrent(this)) return;
+      ArcadeRig rig = ref.machine().arcadeRig;
+      if (rig != null) rig.finish(roundId, cancelled);
+   }
    private Sched.Handle spawnJob;
    private final AtomicLong spawnGen = new AtomicLong();
    private final Map<String, Long> rebuildLogAt = new ConcurrentHashMap<>();
@@ -98,7 +131,10 @@ public final class MachineManager {
    }
 
    public void load() {
-      this.machines.clear();
+      this.spawnGen.incrementAndGet();
+      Sched.cancel(this.spawnJob);
+      this.spawnJob = null;
+      for (Machine previous : new ArrayList<>(this.machines.values())) this.retire(previous);
       if (!this.file.isFile()) {
          this.plugin.getLogger().info(Lang.text("service.machines.missing-file"));
       } else {
@@ -175,8 +211,29 @@ public final class MachineManager {
       return var1 == null ? null : this.machines.get(var1.toLowerCase(Locale.ROOT));
    }
 
+   public boolean isCurrent(Machine machine) {
+      return machine != null && !machine.retired() && this.get(machine.name) == machine;
+   }
+
    public Machine machineOf(Entity var1) {
-      return var1 == null ? null : this.byEntity.get(var1.getUniqueId());
+      Machine machine = var1 == null ? null : this.byEntity.get(var1.getUniqueId());
+      return this.isCurrent(machine) ? machine : null;
+   }
+
+   /** Call on the loaded entity's owner; no name-based delayed removal. */
+   public void removeOrphan(Entity entity) {
+      if (!this.isOurEntity(entity)) return;
+      Machine machine = this.machineOf(entity);
+      if (machine != null && entity.getScoreboardTags().contains(machine.instanceTag())) return;
+      UUID id = entity.getUniqueId();
+      Sched.player(this.plugin, entity, () -> {
+         Machine current = this.machineOf(entity);
+         if (current == null || !entity.getScoreboardTags().contains(current.instanceTag())) {
+            this.byEntity.remove(id);
+            entity.remove();
+            this.despawnedTotal.incrementAndGet();
+         }
+      });
    }
 
    public boolean isOurEntity(Entity var1) {
@@ -209,14 +266,15 @@ public final class MachineManager {
       }
 
       Machine var7 = new Machine(var1, var2, var3.getWorld().getName(), var3.getBlockX(), var3.getBlockY(), var3.getBlockZ(), var4);
-      this.machines.put(var5, var7);
+      if (this.machines.putIfAbsent(var5, var7) != null) return null;
 
       try {
-         this.ensure(var7);
+         this.spawnAt(var7);
       } catch (Throwable var9) {
          this.plugin.getLogger().log(Level.SEVERE, Lang.text("service.machines.create-failed", var2), var9);
+         var7.retire();
+         this.machines.remove(var5, var7);
          this.despawn(var7);
-         this.machines.remove(var5);
          this.save();
          return null;
       }
@@ -249,21 +307,34 @@ public final class MachineManager {
          return false;
       }
 
-      this.despawn(var2);
-      World var3 = Bukkit.getWorld(var2.worldName);
-      if (var3 != null) {
-         this.purgeStrays(var2, var3);
-      }
-
-      for (int[] var5 : occupiedChunks(var2)) {
-         if (var3 != null && !this.anyOtherMachineAt(var2, var3, var5[0], var5[1])) {
-            var3.removePluginChunkTicket(var5[0], var5[1], this.plugin);
-         }
-      }
-
-      this.machines.remove(var2.name.toLowerCase(Locale.ROOT));
-      this.plugin.dropLobby(var2);
+      if (!this.retire(var2)) return false;
       this.save();
+      return true;
+   }
+
+   private boolean retire(Machine machine) {
+      // Retire and unpublish before abort/GUI callbacks can attempt to ensure it.
+      synchronized (machine) {
+         if (!this.isCurrent(machine) || !machine.retire()) return false;
+         this.machines.remove(machine.name.toLowerCase(Locale.ROOT), machine);
+      }
+      this.plugin.invalidateMachineViews(machine);
+      this.plugin.abortMachine(machine);
+      Runnable cleanup = () -> {
+         this.despawn(machine);
+         World world = Bukkit.getWorld(machine.worldName);
+         if (world != null) {
+            for (int[] chunk : occupiedChunks(machine)) {
+               Location at = new Location(world, (chunk[0] << 4) + 8, machine.by, (chunk[1] << 4) + 8);
+               Sched.runAt(this.plugin, at, () -> {
+                  if (!this.anyOtherMachineAt(machine, world, chunk[0], chunk[1]))
+                     world.removePluginChunkTicket(chunk[0], chunk[1], this.plugin);
+               });
+            }
+         }
+      };
+      if (Sched.folia() && machine.at() != null) Sched.runAt(this.plugin, machine.at(), cleanup);
+      else cleanup.run();
       return true;
    }
 
@@ -273,18 +344,19 @@ public final class MachineManager {
          this.spawnJob = null;
       }
 
-      ArrayList<Machine> var1 = new ArrayList<>(this.machines.values());
+      List<MachineRef> var1 = this.machines.values().stream().map(MachineRef::capture).toList();
       if (!var1.isEmpty()) {
          long var2 = this.spawnGen.incrementAndGet();
          Sched.run(this.plugin, () -> {
             if (var2 == this.spawnGen.get()) {
-               this.spawnPending(var1);
+               this.spawnPending(var1, var2);
             }
          });
       }
    }
 
-   private void spawnPending(final List<Machine> var1) {
+   private void spawnPending(final List<MachineRef> var1, final long generation) {
+      if (generation != this.spawnGen.get()) return;
       this.restartKeepLoaded();
       if (var1.size() > 4) {
          int var4 = (var1.size() + 1) / 2;
@@ -294,6 +366,7 @@ public final class MachineManager {
 
             @Override
             public void run() {
+               if (generation != MachineManager.this.spawnGen.get()) return;
                for (int var1x = 0; this.next < var1.size() && var1x < 2; var1x++) {
                   MachineManager.this.spawnAt(var1.get(this.next++));
                }
@@ -306,13 +379,17 @@ public final class MachineManager {
             }
          }, 1L, 1L);
       } else {
-         for (Machine var3 : var1) {
+         for (MachineRef var3 : var1) {
             this.spawnAt(var3);
          }
       }
    }
 
-   private void spawnAt(Machine var1) {
+   private void spawnAt(Machine machine) { this.spawnAt(MachineRef.capture(machine)); }
+
+   private void spawnAt(MachineRef ref) {
+      if (!ref.isCurrent(this)) return;
+      Machine var1 = ref.machine();
       if (!Sched.folia()) {
          this.ensureOrWarn(var1);
       } else {
@@ -320,19 +397,26 @@ public final class MachineManager {
          if (var2 == null) {
             this.ensureOrWarn(var1);
          } else {
-            Sched.runAt(this.plugin, var2, () -> this.ensureOrWarn(var1));
+            Sched.runAt(this.plugin, var2, () -> { if (ref.isCurrent(this)) this.ensureOrWarn(var1); });
          }
       }
    }
 
    private void ensureOrWarn(Machine var1) {
+      if (!this.isCurrent(var1)) return;
       World var2 = Bukkit.getWorld(var1.worldName);
       if (var2 == null) {
          this.plugin.getLogger().warning(Lang.text("service.machines.unloaded-world", var1.name, var1.worldName));
       } else {
          for (int[] var4 : occupiedChunks(var1)) {
             if (!var2.isChunkLoaded(var4[0], var4[1])) {
-               var2.getChunkAt(var4[0], var4[1]);
+               Location chunkAt = new Location(var2, (var4[0] << 4) + 8, var1.by, (var4[1] << 4) + 8);
+               if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(chunkAt)) {
+                  MachineRef ref = MachineRef.capture(var1);
+                  Sched.runAt(this.plugin, chunkAt, () -> {
+                     if (ref.isCurrent(this)) { var2.getChunkAt(var4[0], var4[1]); this.spawnAt(ref); }
+                  });
+               } else var2.getChunkAt(var4[0], var4[1]);
             }
          }
 
@@ -396,18 +480,20 @@ public final class MachineManager {
       return var11;
    }
 
-   public void keepLoaded(Machine var1, boolean var2) {
-      if (this.plugin.cfg().renderKeepLoaded) {
-         World var3 = Bukkit.getWorld(var1.worldName);
-         if (var3 != null) {
-            for (int[] var5 : occupiedChunks(var1)) {
-               if (var2) {
-                  var3.addPluginChunkTicket(var5[0], var5[1], this.plugin);
-               } else {
-                  var3.removePluginChunkTicket(var5[0], var5[1], this.plugin);
-               }
-            }
-         }
+   public void keepLoaded(Machine machine, boolean load) {
+      if (!this.isCurrent(machine)) return;
+      MachineRef ref = MachineRef.capture(machine);
+      World world = Bukkit.getWorld(machine.worldName);
+      if (world == null) return;
+      for (int[] chunk : occupiedChunks(machine)) {
+         Location at = new Location(world, (chunk[0] << 4) + 8, machine.by, (chunk[1] << 4) + 8);
+         Runnable update = () -> {
+            if (!ref.isCurrent(this)) return;
+            if (load && this.plugin.cfg().renderKeepLoaded) world.addPluginChunkTicket(chunk[0], chunk[1], this.plugin);
+            else if (!this.anyOtherMachineAt(machine, world, chunk[0], chunk[1])) world.removePluginChunkTicket(chunk[0], chunk[1], this.plugin);
+         };
+         if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(at)) Sched.runAt(this.plugin, at, update);
+         else update.run();
       }
    }
 
@@ -426,30 +512,21 @@ public final class MachineManager {
    }
 
    public void restartKeepLoaded() {
-      for (Machine var2 : this.machines.values()) {
-         World var3 = Bukkit.getWorld(var2.worldName);
-         if (var3 != null) {
-            for (int[] var5 : occupiedChunks(var2)) {
-               if (this.plugin.cfg().renderKeepLoaded) {
-                  var3.addPluginChunkTicket(var5[0], var5[1], this.plugin);
+      for (Machine machine : this.machines.values()) {
+         this.keepLoaded(machine, this.plugin.cfg().renderKeepLoaded);
+         MachineRef ref = MachineRef.capture(machine);
+         World world = Bukkit.getWorld(machine.worldName);
+         if (world == null) continue;
+         for (int[] chunk : occupiedChunks(machine)) {
+            Location at = new Location(world, (chunk[0] << 4) + 8, machine.by, (chunk[1] << 4) + 8);
+            Runnable update = () -> {
+               if (ref.isCurrent(this) && forceLoaded(world, chunk[0], chunk[1])) {
+                  world.setChunkForceLoaded(chunk[0], chunk[1], false);
+                  this.plugin.getLogger().info(Lang.text("service.machines.cleared-chunk-flag", chunk[0], chunk[1]));
                }
-
-               if (forceLoaded(var3, var5[0], var5[1])) {
-                  var3.setChunkForceLoaded(var5[0], var5[1], false);
-                  this.plugin.getLogger().info(Lang.text("service.machines.cleared-chunk-flag", var5[0], var5[1]));
-               }
-            }
-         }
-      }
-
-      if (!this.plugin.cfg().renderKeepLoaded) {
-         for (Machine var7 : this.machines.values()) {
-            World var8 = Bukkit.getWorld(var7.worldName);
-            if (var8 != null) {
-               for (int[] var10 : occupiedChunks(var7)) {
-                  var8.removePluginChunkTicket(var10[0], var10[1], this.plugin);
-               }
-            }
+            };
+            if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(at)) Sched.runAt(this.plugin, at, update);
+            else update.run();
          }
       }
    }
@@ -472,6 +549,7 @@ public final class MachineManager {
          case DERBY -> 9;
          case BLACKJACK -> 16;
          case POKER -> 13;
+         case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE -> ArcadeModelCatalog.extraCount(var0.kind.key());
       };
    }
 
@@ -504,31 +582,44 @@ public final class MachineManager {
    }
 
    public int purgeStrays(Machine var1, World var2) {
+      if (!this.isCurrent(var1)) return 0;
       HashSet<UUID> var3 = new HashSet<>(this.registeredIds(var1));
       String var4 = var1.tag();
       if (Sched.folia()) {
-         return this.purgeNearbyStrays(var1, var2, var3, var4);
+         // Entity-load events remove unregistered parts on each entity's scheduler.
+         return 0;
       }
 
       int var5 = 0;
 
       for (Display var7 : var2.getEntitiesByClass(Display.class)) {
          if (!var3.contains(var7.getUniqueId()) && var7.getScoreboardTags().contains(var4)) {
-            this.byEntity.remove(var7.getUniqueId());
-            var7.remove();
+            this.removeCapturedStray(var1, var7);
             var5++;
          }
       }
 
       for (Interaction var9 : var2.getEntitiesByClass(Interaction.class)) {
          if (!var3.contains(var9.getUniqueId()) && var9.getScoreboardTags().contains(var4)) {
-            this.byEntity.remove(var9.getUniqueId());
-            var9.remove();
+            this.removeCapturedStray(var1, var9);
             var5++;
          }
       }
 
       return var5;
+   }
+
+   private void removeCapturedStray(Machine machine, Entity entity) {
+      UUID id = entity.getUniqueId();
+      MachineRef ref = MachineRef.capture(machine);
+      Sched.player(this.plugin, entity, () -> {
+         synchronized (machine) {
+            if (ref.isCurrent(this) && !this.registeredIds(machine).contains(id)) {
+               this.byEntity.remove(id, machine);
+               entity.remove();
+            }
+         }
+      });
    }
 
    private int purgeNearbyStrays(Machine var1, World var2, Set<UUID> var3, String var4) {
@@ -539,8 +630,7 @@ public final class MachineManager {
       try {
          for (Entity var10 : var2.getNearbyEntities(var7, var5, 4.5, var5)) {
             if ((var10 instanceof Display || var10 instanceof Interaction) && !var3.contains(var10.getUniqueId()) && var10.getScoreboardTags().contains(var4)) {
-               this.byEntity.remove(var10.getUniqueId());
-               var10.remove();
+               this.removeCapturedStray(var1, var10);
                var8++;
             }
          }
@@ -707,9 +797,10 @@ public final class MachineManager {
             };
 
             for (Machine var9 : var4) {
+               MachineRef ref = MachineRef.capture(var9);
                Runnable var10 = () -> {
                   try {
-                     this.ensureOrWarn(var9);
+                     if (ref.isCurrent(this)) this.ensureOrWarn(var9);
                   } catch (Throwable var8) {
                      this.plugin.getLogger().log(Level.WARNING, Lang.text("service.machines.repair-failed", var9.name), var8);
                   } finally {
@@ -906,6 +997,17 @@ public final class MachineManager {
    }
 
    public boolean ensure(Machine var1) {
+      if (!this.isCurrent(var1)) return false;
+      if (Sched.folia() && var1.at() != null && !Bukkit.isOwnedByCurrentRegion(var1.at())) {
+         this.spawnAt(var1);
+         return false;
+      }
+      synchronized (var1) {
+         return this.isCurrent(var1) && this.ensureCurrent(var1);
+      }
+   }
+
+   private boolean ensureCurrent(Machine var1) {
       World var2 = Bukkit.getWorld(var1.worldName);
       if (var2 == null) {
          return false;
@@ -918,12 +1020,16 @@ public final class MachineManager {
       }
 
       if (var1.parts.isEmpty()) {
+         boolean arcadeBusy = var1.kind.arcade() && var1.busy;
          this.despawn(var1);
          this.spawn(var1, var2);
+         if (arcadeBusy) var1.busy = true;
          return true;
       }
 
-      if (this.allAlive(var1.parts) && this.allAlive(var1.extras) && this.alive(var1.labelId) && this.alive(var1.hitId)) {
+      boolean completeArcade = !var1.kind.arcade() || (var1.parts.size() == 4
+         && var1.extras.size() == ArcadeModelCatalog.extraCount(var1.kind.key()));
+      if (completeArcade && this.allAlive(var1.parts) && this.allAlive(var1.extras) && this.alive(var1.labelId) && this.alive(var1.hitId)) {
          if (var1.kind != Machine.Kind.SLOT) {
             return true;
          }
@@ -944,8 +1050,10 @@ public final class MachineManager {
       this.lastRebuildAt.put(var1.name, var6);
       this.rebuildTotal.incrementAndGet();
       this.noteRebuild(var1, this.missingCount(var1));
+      boolean arcadeBusy = var1.kind.arcade() && var1.busy;
       this.despawn(var1);
       this.spawn(var1, var2);
+      if (arcadeBusy) var1.busy = true;
       return true;
    }
 
@@ -1003,6 +1111,7 @@ public final class MachineManager {
    }
 
    private void spawn(Machine var1, World var2) {
+      if (!this.isCurrent(var1)) return;
       int var3 = this.purgeStrays(var1, var2);
       if (var3 > 0) {
          this.plugin.getLogger().warning(Lang.text("service.machines.nearby-entities-cleared", var1.name, var3));
@@ -1028,6 +1137,9 @@ public final class MachineManager {
             case POKER:
                this.spawnPoker(var1, var2);
                break;
+            case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE:
+               this.spawnArcade(var1, var2);
+               break;
             default:
                this.spawnSlot(var1, var2);
          }
@@ -1047,6 +1159,36 @@ public final class MachineManager {
       this.keepLoaded(var1, true);
    }
 
+   private void spawnArcade(Machine machine, World world) {
+      ArcadeModelCatalog catalog = this.arcadeModels();
+      ArcadeModelCatalog.Game game = catalog.game(machine.kind.key());
+      boolean models = ArcadeRig.settings(this.plugin).models() && game != null;
+      org.bukkit.Material material = switch (machine.kind) {
+         case SICBO -> org.bukkit.Material.RED_CONCRETE; case MINES -> org.bukkit.Material.GREEN_CONCRETE;
+         case SCRATCH -> org.bukkit.Material.YELLOW_CONCRETE; case PRESSDICE -> org.bukkit.Material.BLUE_CONCRETE;
+         case MEMORY -> org.bukkit.Material.PURPLE_CONCRETE; default -> org.bukkit.Material.CYAN_CONCRETE;
+      };
+      for (int index = 0; index < 4; index++) {
+         Transformation transform = ArcadeRig.bodyTransform(machine.yaw, index);
+         if (!models) transform = new Transformation(transform.getTranslation(), transform.getLeftRotation(),
+            new Vector3f(0.98F, 0.5F, 0.98F), new Quaternionf());
+         ItemDisplay display = this.item(machine, world, machine.base(world), models ? game.bodyIds().get(index) : null,
+            transform, 4, 3, this.viewRange(), false);
+         if (!models) display.setItemStack(new org.bukkit.inventory.ItemStack(material));
+         machine.parts.add(display.getUniqueId());
+      }
+      ArcadeVisualFrame initial = ArcadeVisuals.project(catalog, machine.kind.key(), null, false);
+      for (int index = 0; index < ArcadeModelCatalog.extraCount(machine.kind.key()); index++) {
+         ArcadeVisualFrame.Pose pose = index < initial.slots().size() ? initial.slots().get(index)
+            : new ArcadeVisualFrame.Pose(index, null, new ArcadeModelCatalog.Point(8, 12, 8), ArcadeVisuals.HIDDEN);
+         ItemDisplay display = this.item(machine, world, machine.base(world), models ? pose.model() : null,
+            ArcadeRig.poseTransform(machine.yaw, pose, models), 4, 3, this.viewRange(), false);
+         machine.extras.add(display.getUniqueId());
+      }
+      machine.arcadeRig = new ArcadeRig(this.plugin, this, machine, catalog);
+      machine.arcadeRig.initialize();
+   }
+
    private float viewRange() {
       float var1 = this.plugin.cfg().renderViewRange;
       return var1 <= 0.0F ? 1.0F : var1;
@@ -1055,7 +1197,7 @@ public final class MachineManager {
    private ItemDisplay item(Machine var1, World var2, Location var3, String var4, Transformation var5, float var6, float var7, float var8, boolean var9) {
       String var10 = var1.tag();
       ItemDisplay var11 = var2.spawn(var3, ItemDisplay.class, var7x -> {
-         var7x.setItemStack(Rig.model(var4));
+         var7x.setItemStack(var4 == null ? new org.bukkit.inventory.ItemStack(org.bukkit.Material.PAPER) : Rig.model(var4));
          var7x.setItemDisplayTransform(ItemDisplayTransform.NONE);
          var7x.setBillboard(Billboard.FIXED);
          var7x.setTransformation(var5);
@@ -1070,6 +1212,7 @@ public final class MachineManager {
          var7x.setInvulnerable(true);
          var7x.setGravity(false);
          var7x.addScoreboardTag(var10);
+         var7x.addScoreboardTag(var1.instanceTag());
       });
       this.byEntity.put(var11.getUniqueId(), var1);
       this.spawnedTotal.incrementAndGet();
@@ -1242,6 +1385,7 @@ public final class MachineManager {
    }
 
    public void setBlackjackCard(Machine var1, int var2, int var3, double var4, double var6, double var8, float var10) {
+      if (!this.isCurrent(var1)) return;
       if (var2 >= 0 && var2 < var1.bjCard.length) {
          ItemDisplay var11 = this.extra(var1, var2);
          if (var11 != null) {
@@ -1259,6 +1403,7 @@ public final class MachineManager {
    }
 
    public void clearBlackjack(Machine var1) {
+      if (!this.isCurrent(var1)) return;
       double[] var2 = BlackjackLayout.shoe();
 
       for (int var3 = 0; var3 < var1.bjCard.length; var3++) {
@@ -1306,6 +1451,7 @@ public final class MachineManager {
    }
 
    public void setPokerCard(Machine var1, int var2, int var3, double var4, double var6, double var8, float var10) {
+      if (!this.isCurrent(var1)) return;
       if (var2 >= 0 && var2 < var1.pkCard.length) {
          ItemDisplay var11 = this.extra(var1, var2);
          if (var11 != null) {
@@ -1323,6 +1469,7 @@ public final class MachineManager {
    }
 
    public void clearPoker(Machine var1) {
+      if (!this.isCurrent(var1)) return;
       double[] var2 = PokerLayout.shoe();
 
       for (int var3 = 0; var3 < var1.pkCard.length; var3++) {
@@ -1447,40 +1594,56 @@ public final class MachineManager {
          && gapToHitbox(var1.getX(), var1.getEyeLocation().getY(), var1.getZ(), var3.getX(), var3.getY(), var3.getZ(), var2.hitWidth(), var2.hitHeight()) > 1.6;
    }
 
-   private void spawnSign(Machine var1, World var2) {
-      String var3 = var1.tag();
-      double var4 = var1.kind == Machine.Kind.SLOT ? 3.35 : (var1.kind == Machine.Kind.WHEEL ? 2.9 : 2.3);
-      Location var6 = this.centreAt(var1, var2, var4);
-      TextDisplay var7 = var2.spawn(var6, TextDisplay.class, var3x -> {
-         var3x.text(LegacyComponentSerializer.legacyAmpersand().deserialize(this.plugin.cfg().labelFor(var1.kind)));
-         var3x.setBillboard(Billboard.CENTER);
-         var3x.setBrightness(new Brightness(15, 15));
-         var3x.setSeeThrough(true);
-         var3x.setShadowed(true);
-         var3x.setPersistent(false);
-         var3x.setInvulnerable(true);
-         var3x.setGravity(false);
-         var3x.setViewRange(this.viewRange());
-         var3x.addScoreboardTag(var3);
-      });
-      var1.labelId = var7.getUniqueId();
-      this.byEntity.put(var1.labelId, var1);
-      this.spawnedTotal.incrementAndGet();
-      Location var8 = this.hitCentre(var1);
-      if (var8 != null) {
-         Interaction var9 = var2.spawn(var8, Interaction.class, var2x -> {
-            var2x.setInteractionWidth(var1.hitWidth());
-            var2x.setInteractionHeight(var1.hitHeight());
-            var2x.setResponsive(true);
-            var2x.setPersistent(false);
-            var2x.setInvulnerable(true);
-            var2x.setGravity(false);
-            var2x.addScoreboardTag(var3);
-         });
-         var1.hitId = var9.getUniqueId();
-         this.byEntity.put(var1.hitId, var1);
-         this.spawnedTotal.incrementAndGet();
-      }
+   private void spawnSign(Machine machine, World world) {
+      MachineRef ref = MachineRef.capture(machine);
+      double height = machine.kind == Machine.Kind.SLOT ? 3.35 : (machine.kind == Machine.Kind.WHEEL ? 2.9 : 2.3);
+      Location labelAt = this.centreAt(machine, world, height);
+      Runnable label = () -> {
+         synchronized (machine) {
+            if (!ref.isCurrent(this) || this.alive(machine.labelId)) return;
+            TextDisplay display = world.spawn(labelAt, TextDisplay.class, part -> {
+               part.text(LegacyComponentSerializer.legacyAmpersand().deserialize(this.plugin.cfg().labelFor(machine.kind)));
+               part.setBillboard(Billboard.CENTER);
+               part.setBrightness(new Brightness(15, 15));
+               part.setSeeThrough(true);
+               part.setShadowed(true);
+               part.setPersistent(false);
+               part.setInvulnerable(true);
+               part.setGravity(false);
+               part.setViewRange(this.viewRange());
+               part.addScoreboardTag(machine.tag());
+               part.addScoreboardTag(machine.instanceTag());
+            });
+            machine.labelId = display.getUniqueId();
+            this.byEntity.put(machine.labelId, machine);
+            this.spawnedTotal.incrementAndGet();
+         }
+      };
+      if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(labelAt)) Sched.runAt(this.plugin, labelAt, label);
+      else label.run();
+      Location hitAt = this.hitCentre(machine);
+      if (hitAt == null) return;
+      if (machine.kind.arcade()) hitAt.subtract(0, machine.hitHeight() / 2.0, 0);
+      Runnable hit = () -> {
+         synchronized (machine) {
+            if (!ref.isCurrent(this) || this.alive(machine.hitId)) return;
+            Interaction interaction = world.spawn(hitAt, Interaction.class, part -> {
+               part.setInteractionWidth(machine.hitWidth());
+               part.setInteractionHeight(machine.hitHeight());
+               part.setResponsive(true);
+               part.setPersistent(false);
+               part.setInvulnerable(true);
+               part.setGravity(false);
+               part.addScoreboardTag(machine.tag());
+               part.addScoreboardTag(machine.instanceTag());
+            });
+            machine.hitId = interaction.getUniqueId();
+            this.byEntity.put(machine.hitId, machine);
+            this.spawnedTotal.incrementAndGet();
+         }
+      };
+      if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(hitAt)) Sched.runAt(this.plugin, hitAt, hit);
+      else hit.run();
    }
 
    public static String fmt(long var0) {
@@ -1516,6 +1679,7 @@ public final class MachineManager {
    }
 
    public void despawn(Machine var1) {
+      if (var1.arcadeRig != null) { var1.arcadeRig.cancel(); var1.arcadeRig = null; }
       ArrayList<UUID> var2 = new ArrayList<>(24);
       var2.add(var1.labelId);
       var2.add(var1.hitId);
@@ -1528,11 +1692,15 @@ public final class MachineManager {
 
       for (UUID var9 : var2) {
          if (var9 != null) {
-            this.byEntity.remove(var9);
+            this.byEntity.remove(var9, var1);
             Entity var10 = Bukkit.getEntity(var9);
             if (var10 != null && var10.isValid()) {
-               var10.remove();
-               this.despawnedTotal.incrementAndGet();
+               Sched.player(this.plugin, var10, () -> {
+                  if (var10.isValid()) {
+                     var10.remove();
+                     this.despawnedTotal.incrementAndGet();
+                  }
+               });
             }
          }
       }
@@ -1558,6 +1726,8 @@ public final class MachineManager {
    }
 
    public void shutdown() {
+      this.spawnGen.incrementAndGet();
+      for (Machine machine : this.machines.values()) machine.retire();
       if (this.spawnJob != null) {
          Sched.cancel(this.spawnJob);
          this.spawnJob = null;
@@ -1611,6 +1781,7 @@ public final class MachineManager {
    }
 
    public void resetReels(Machine var1) {
+      if (!this.isCurrent(var1)) return;
       for (int var2 = 0; var2 < 3; var2++) {
          var1.reelTurn[var2] = 0.0;
          var1.reelFace[var2] = -1;
@@ -1622,6 +1793,7 @@ public final class MachineManager {
    }
 
    public ItemDisplay part(Machine var1, int var2) {
+      if (!this.isCurrent(var1)) return null;
       if (var2 >= 0 && var2 < var1.parts.size()) {
          return Bukkit.getEntity(var1.parts.get(var2)) instanceof ItemDisplay var4 ? var4 : null;
       } else {
@@ -1630,6 +1802,7 @@ public final class MachineManager {
    }
 
    public ItemDisplay extra(Machine var1, int var2) {
+      if (!this.isCurrent(var1)) return null;
       if (var2 >= 0 && var2 < var1.extras.size()) {
          return Bukkit.getEntity(var1.extras.get(var2)) instanceof ItemDisplay var4 ? var4 : null;
       } else {
@@ -1638,6 +1811,7 @@ public final class MachineManager {
    }
 
    public ItemDisplay drum(Machine var1, int var2) {
+      if (!this.isCurrent(var1)) return null;
       if (var2 >= 0 && var2 <= 2 && var1.reelIds[var2] != null) {
          return Bukkit.getEntity(var1.reelIds[var2]) instanceof ItemDisplay var4 ? var4 : null;
       } else {
@@ -1646,6 +1820,7 @@ public final class MachineManager {
    }
 
    public void setDrum(Machine var1, int var2, int var3, int var4, double var5, int var7) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var8 = this.drum(var1, var2);
       if (var8 != null) {
          int var9 = Math.floorMod(var3, 8);
@@ -1665,6 +1840,7 @@ public final class MachineManager {
    }
 
    public void setLever(Machine var1, double var2, int var4) {
+      if (!this.isCurrent(var1)) return;
       if (var1.leverId != null) {
          if (Bukkit.getEntity(var1.leverId) instanceof ItemDisplay var6) {
             int var7 = Rig.turns(var1.yaw);
@@ -1677,6 +1853,7 @@ public final class MachineManager {
    }
 
    public void setLights(Machine var1, int var2) {
+      if (!this.isCurrent(var1)) return;
       if (var1.lightsId != null) {
          int var3 = Math.floorMod(var2, 3);
          if (var1.lightsLevel != var3) {
@@ -1689,18 +1866,13 @@ public final class MachineManager {
    }
 
    public void setLabel(Machine var1, String var2) {
-      UUID var3 = var1.labelId;
-      if (var3 != null) {
-         if (Sched.folia()) {
-            Location var4 = var1.at();
-            if (var4 != null) {
-               Sched.runAt(this.plugin, var4, () -> this.writeLabel(var3, var2));
-               return;
-            }
-         }
-
-         this.writeLabel(var3, var2);
-      }
+      if (!this.isCurrent(var1)) return;
+      MachineRef ref = MachineRef.capture(var1);
+      UUID id = var1.labelId;
+      Entity label = id == null ? null : Bukkit.getEntity(id);
+      if (label != null) Sched.player(this.plugin, label, () -> {
+         if (ref.isCurrent(this) && id.equals(var1.labelId)) this.writeLabel(id, var2);
+      });
    }
 
    private void writeLabel(UUID var1, String var2) {
@@ -1714,6 +1886,7 @@ public final class MachineManager {
    }
 
    public void setWheelPlate(Machine var1, double var2, int var4, int var5) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var6 = this.extra(var1, 0);
       if (var6 != null) {
          int var7 = Math.floorMod(var4, 3);
@@ -1733,6 +1906,7 @@ public final class MachineManager {
    }
 
    public void setWheelBulbs(Machine var1, int var2) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var3 = this.extra(var1, 2);
       if (var3 != null) {
          var3.setItemStack(Rig.model(Rig.wheelBulbsKey(var2)));
@@ -1740,6 +1914,7 @@ public final class MachineManager {
    }
 
    public void setPennant(Machine var1, double var2, int var4) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var5 = this.extra(var1, 1);
       if (var5 != null) {
          double var6 = Math.clamp(var2, -36.0, 36.0);
@@ -1750,6 +1925,7 @@ public final class MachineManager {
    }
 
    public void setDuck(Machine var1, int var2, double var3, double var5, double var7, int var9) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var10 = this.extra(var1, var2);
       if (var10 != null) {
          var10.setInterpolationDelay(0);
@@ -1759,6 +1935,7 @@ public final class MachineManager {
    }
 
    public void setGate(Machine var1, int var2, double var3, int var5) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var6 = this.extra(var1, 4 + var2);
       if (var6 != null) {
          var6.setInterpolationDelay(0);
@@ -1768,6 +1945,7 @@ public final class MachineManager {
    }
 
    public void setRotor(Machine var1, double var2) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var4 = this.extra(var1, 0);
       if (var4 != null) {
          var4.setInterpolationDelay(0);
@@ -1777,6 +1955,7 @@ public final class MachineManager {
    }
 
    public void setRouletteBall(Machine var1, double var2, double var4, double var6, double var8) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var10 = this.extra(var1, 1);
       if (var10 != null) {
          var10.setInterpolationDelay(0);
@@ -1786,6 +1965,7 @@ public final class MachineManager {
    }
 
    public void setPlinkoBall(Machine var1, double var2, double var4, float var6) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var7 = this.extra(var1, 0);
       if (var7 != null) {
          var7.setInterpolationDelay(0);
@@ -1795,6 +1975,7 @@ public final class MachineManager {
    }
 
    public void setPlinkoRim(Machine var1, int var2, boolean var3) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var4 = this.extra(var1, 1);
       if (var4 != null) {
          int var5 = var2 < 0 ? -1 : Math.floorMod(var2, 9);
@@ -1810,6 +1991,7 @@ public final class MachineManager {
    }
 
    public void setDerbySign(Machine var1, int var2) {
+      if (!this.isCurrent(var1)) return;
       ItemDisplay var3 = this.extra(var1, 8);
       if (var3 != null) {
          var3.setItemStack(Rig.model(Rig.derbySignKey(var2)));

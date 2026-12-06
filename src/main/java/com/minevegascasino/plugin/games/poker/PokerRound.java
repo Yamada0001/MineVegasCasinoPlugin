@@ -7,6 +7,8 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
+import com.minevegascasino.plugin.machine.MachineView;
 import com.minevegascasino.plugin.util.Sched;
 
 import java.time.Duration;
@@ -43,6 +45,7 @@ public final class PokerRound implements Runnable, GameTask {
    private static final int PHASE_RESULT = 4;
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final MachineRef machineRef;
    private final int ante;
    private final PokerTable.Shoe shoe;
    private final List<PokerRound.Seat> seats;
@@ -59,12 +62,13 @@ public final class PokerRound implements Runnable, GameTask {
    private int resultUntil;
    private PokerRound.Seat current;
    private boolean settled;
-   private boolean done;
+   private volatile boolean done;
    private Sched.Handle handle = Sched.NONE;
 
    private PokerRound(MineVegasCasinoPlugin var1, Machine var2, int var3, List<PokerRound.Sit> var4, long var5) {
       this.plugin = var1;
       this.machine = var2;
+      this.machineRef = MachineRef.capture(var2);
       this.ante = Math.max(1, var3);
       this.shoe = new PokerTable.Shoe(var5);
       ArrayList<Seat> var7 = new ArrayList<>(var4.size());
@@ -79,13 +83,21 @@ public final class PokerRound implements Runnable, GameTask {
    }
 
    public static boolean start(MineVegasCasinoPlugin plugin, Machine machine, int ante, List<Sit> participants) {
-      if (machine.busy || participants.size() < 2 || participants.size() > PokerLobby.SEATS) return false;
+      if (machine == null) return false;
+      synchronized (machine) { return startCurrent(plugin, machine, ante, participants); }
+   }
+
+   private static boolean startCurrent(MineVegasCasinoPlugin plugin, Machine machine, int ante, List<Sit> participants) {
+      MachineRef expected = MachineRef.capture(machine);
+      if (!plugin.machines().isCurrent(machine) || machine.busy || participants.size() < 2 || participants.size() > PokerLobby.SEATS) return false;
       var ids = new java.util.HashSet<UUID>();
       var positions = new java.util.HashSet<Integer>();
       for (Sit participant : participants) {
          if (participant.player() == null || !participant.player().isOnline() || participant.seat() < 0 || participant.seat() >= PokerLobby.SEATS
             || !ids.add(participant.player().getUniqueId()) || !positions.add(participant.seat())) return false;
       }
+      if (!plugin.reservePlayers(machine, ids)) return false;
+      boolean started = false;
       int amount = Math.max(1, ante);
       var charged = new ArrayList<Player>();
       PokerRound round = null;
@@ -98,12 +110,14 @@ public final class PokerRound implements Runnable, GameTask {
                return false;
             }
             charged.add(player);
+            if (!expected.isCurrent(plugin.machines())) throw new IllegalStateException("Poker machine changed during funding");
          }
          round = new PokerRound(plugin, machine, amount, participants, System.nanoTime());
          machine.busy = true;
          for (Seat seat : round.seats) seat.paid = amount;
          round.begin();
          if (round.handle == Sched.NONE) throw new IllegalStateException("Poker scheduler rejected the round");
+         started = true;
          return true;
       } catch (RuntimeException ex) {
          if (round != null) {
@@ -116,6 +130,8 @@ public final class PokerRound implements Runnable, GameTask {
          refundStart(plugin, charged, amount);
          plugin.getLogger().log(java.util.logging.Level.WARNING, Lang.text("poker.betting.start-failed"), ex);
          return false;
+      } finally {
+         if (!started) plugin.releasePlayers(machine, ids);
       }
    }
 
@@ -182,7 +198,9 @@ public final class PokerRound implements Runnable, GameTask {
    }
 
    @Override
-   public void run() {
+   public synchronized void run() {
+      if (this.done) return;
+      if (!this.active()) { this.abort(); return; }
       try {
          this.tick();
       } catch (Throwable var4) {
@@ -298,9 +316,9 @@ public final class PokerRound implements Runnable, GameTask {
       }
    }
 
-   public void call(UUID id) { this.act(id, false); }
+   public synchronized void call(UUID id) { this.act(id, false); }
 
-   public void raise(UUID id) { this.act(id, true); }
+   public synchronized void raise(UUID id) { this.act(id, true); }
 
    private void act(UUID id, boolean raise) {
       Seat seat = this.acting(id);
@@ -332,7 +350,7 @@ public final class PokerRound implements Runnable, GameTask {
       this.advance();
    }
 
-   public void fold(UUID var1) {
+   public synchronized void fold(UUID var1) {
       PokerRound.Seat var2 = this.acting(var1);
       if (var2 != null) {
          this.foldSeat(var2, false);
@@ -356,7 +374,7 @@ public final class PokerRound implements Runnable, GameTask {
    }
 
    private PokerRound.Seat acting(UUID var1) {
-      if (this.phase == 1 && this.current != null && !this.settled) {
+      if (this.active() && this.phase == 1 && this.current != null && !this.settled) {
          return this.current.id.equals(var1) ? this.current : null;
       } else {
          return null;
@@ -578,12 +596,21 @@ public final class PokerRound implements Runnable, GameTask {
             if (viewer != null) Sched.player(this.plugin, viewer, () -> {
                if (viewer.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder && holder.round == this) {
                   viewer.closeInventory();
-                  PokerLobby.open(this.plugin, viewer, this.machine);
+                  if (this.machineRef.isCurrent(this.plugin.machines())) PokerLobby.open(this.plugin, viewer, this.machine);
                }
             });
          }
          this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.POKER));
       }
+   }
+
+   public boolean active() {
+      return !this.done && this.machineRef.isCurrent(this.plugin.machines()) && this.plugin.taskActive(this);
+   }
+
+   @Override
+   public java.util.Set<UUID> participantIds() {
+      return this.seats.stream().map(seat -> seat.id).collect(java.util.stream.Collectors.toUnmodifiableSet());
    }
 
    public Machine machine() {
@@ -662,6 +689,7 @@ public final class PokerRound implements Runnable, GameTask {
    }
 
    public static void openTurn(MineVegasCasinoPlugin var0, Player var1, PokerRound var2, PokerRound.Seat var3) {
+      if (!var2.active() || var2.over() || !var3.id.equals(var1.getUniqueId())) { var1.closeInventory(); return; }
       PokerRound.Holder var4 = new PokerRound.Holder(var2, var3.id);
       Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("poker.gui.hand_title", var2.machine().name)));
       var4.bind(var5);
@@ -743,14 +771,14 @@ public final class PokerRound implements Runnable, GameTask {
 
    public static void click(MineVegasCasinoPlugin plugin, Player player, InventoryClickEvent event, Inventory top, Holder holder) {
       event.setCancelled(true);
-      if (event.getClickedInventory() != top || !holder.owner.equals(player.getUniqueId())) return;
+      if (!holder.machineRef().isCurrent(plugin.machines()) || event.getClickedInventory() != top || !holder.owner.equals(player.getUniqueId())) return;
       int slot = event.getRawSlot();
       if (slot == 8) { player.closeInventory(); return; }
       if (slot != 11 && slot != 12 && slot != 13) return;
       PokerRound round = holder.round;
       long token = holder.turnVersion;
       Runnable action = () -> {
-         if (plugin.roundTask(round.machine) != round || !player.hasPermission("minevegascasino.use")) return;
+         if (!holder.machineRef().isCurrent(plugin.machines()) || !round.active() || plugin.roundTask(round.machine) != round || !player.hasPermission("minevegascasino.use")) return;
          if (!round.canAct(player.getUniqueId()) || token != round.betting.version()) return;
          if (slot == 11) round.call(player.getUniqueId());
          else if (slot == 12) round.raise(player.getUniqueId());
@@ -758,7 +786,7 @@ public final class PokerRound implements Runnable, GameTask {
       };
       var location = round.machine.at();
       Sched.playerLater(plugin, player, () -> {
-         if (player.getOpenInventory().getTopInventory() != top) return;
+         if (!holder.machineRef().isCurrent(plugin.machines()) || player.getOpenInventory().getTopInventory() != top) return;
          if (Sched.folia() && location != null) Sched.runAt(plugin, location, action); else action.run();
       }, 1L);
    }
@@ -816,12 +844,16 @@ public final class PokerRound implements Runnable, GameTask {
    }
 
    @Override
-   public void abort() {
+   public synchronized void abort() {
       if (!this.done) {
          this.done = true;
          Sched.cancel(this.handle);
-         this.plugin.machines().clearPoker(this.machine);
-         this.machine.busy = false;
+         try {
+            if (this.machineRef.isCurrent(this.plugin.machines())) this.plugin.machines().clearPoker(this.machine);
+         } catch (RuntimeException cleanupFailure) {
+            this.plugin.getLogger().log(Level.WARNING, Lang.text("game.common.animation-failed", this.machine.name), cleanupFailure);
+         }
+         if (this.machineRef.token().equals(this.machine.token()) || this.machine.retired()) this.machine.busy = false;
          this.plugin.untrack(this);
          this.plugin.dropLobby(this.machine);
          for (Seat seat : this.seats) {
@@ -829,11 +861,10 @@ public final class PokerRound implements Runnable, GameTask {
             if (viewer != null) Sched.player(this.plugin, viewer, () -> {
                if (viewer.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder && holder.round == this) {
                   viewer.closeInventory();
-                  PokerLobby.open(this.plugin, viewer, this.machine);
                }
             });
          }
-         this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.POKER));
+         if (this.machineRef.isCurrent(this.plugin.machines())) this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.POKER));
          if (!this.settled) {
             for (PokerRound.Seat var2 : this.seats) {
                if (var2.paid > 0) {
@@ -856,7 +887,11 @@ public final class PokerRound implements Runnable, GameTask {
 
    private record Flight(int start, int slot, int card, double[] to) {}
 
-   public static final class Holder implements InventoryHolder {
+   public static final class Holder implements InventoryHolder, MachineView {
+      private final MachineRef ref;
+
+      @Override
+      public MachineRef machineRef() { return this.ref; }
       public final PokerRound round;
       public final UUID owner;
       private final long turnVersion;
@@ -864,6 +899,7 @@ public final class PokerRound implements Runnable, GameTask {
 
       Holder(PokerRound var1, UUID var2) {
          this.round = var1;
+         this.ref = var1.machineRef;
          this.owner = var2;
          this.turnVersion = var1.betting.version();
       }

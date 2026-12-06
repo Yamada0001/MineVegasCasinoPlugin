@@ -132,12 +132,14 @@ public final class AdminPanel implements Listener {
     private static void create(MineVegasCasinoPlugin plugin, Player player) {
         if (!allowed(plugin, player)) return;
         View view = page(plugin, player, Lang.text("admin.panel.create"));
-        Material[] icons = {Material.LEVER, Material.SUNFLOWER, Material.FEATHER, Material.SLIME_BALL, Material.TARGET, Material.PAPER, Material.BOOK};
+        Material[] icons = {Material.LEVER, Material.SUNFLOWER, Material.FEATHER, Material.SLIME_BALL, Material.TARGET, Material.PAPER, Material.BOOK,
+            Material.BONE, Material.TNT, Material.GOLD_NUGGET, Material.FIRE_CHARGE, Material.ITEM_FRAME, Material.COMPASS};
         var types = SlotCommands.GameType.values();
         for (int index = 0; index < types.length; index++) {
             String type = types[index].spellings().getFirst();
-            int slot = 19 + index;
-            view.inventory.setItem(slot, WheelGui.item(icons[index], "&e" + type, List.of(Lang.text("admin.panel.create-hint"))));
+            int slot = 19 + index / 7 * 9 + index % 7;
+            String display = Lang.text("machine.kind." + types[index].name().toLowerCase(java.util.Locale.ROOT));
+            view.inventory.setItem(slot, WheelGui.item(icons[index], "&e" + display, List.of(Lang.text("admin.panel.create-hint"))));
             view.actions.put(slot, () -> ask(plugin, player, view, "name", name -> {
                 run(plugin, player, "管理", "创建", name, type); open(plugin, player);
             }));

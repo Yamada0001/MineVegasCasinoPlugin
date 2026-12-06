@@ -1,0 +1,4193 @@
+{
+  "all_item_ids": [
+    "minevegascasino:block/arcade/common/die_0",
+    "minevegascasino:block/arcade/common/die_1",
+    "minevegascasino:block/arcade/common/die_2",
+    "minevegascasino:block/arcade/common/die_3",
+    "minevegascasino:block/arcade/common/die_4",
+    "minevegascasino:block/arcade/common/die_5",
+    "minevegascasino:block/arcade/common/die_6",
+    "minevegascasino:block/arcade/memory/back",
+    "minevegascasino:block/arcade/memory/matched",
+    "minevegascasino:block/arcade/memory/pair_0",
+    "minevegascasino:block/arcade/memory/pair_1",
+    "minevegascasino:block/arcade/memory/pair_10",
+    "minevegascasino:block/arcade/memory/pair_11",
+    "minevegascasino:block/arcade/memory/pair_2",
+    "minevegascasino:block/arcade/memory/pair_3",
+    "minevegascasino:block/arcade/memory/pair_4",
+    "minevegascasino:block/arcade/memory/pair_5",
+    "minevegascasino:block/arcade/memory/pair_6",
+    "minevegascasino:block/arcade/memory/pair_7",
+    "minevegascasino:block/arcade/memory/pair_8",
+    "minevegascasino:block/arcade/memory/pair_9",
+    "minevegascasino:block/arcade/mines/cashed",
+    "minevegascasino:block/arcade/mines/covered",
+    "minevegascasino:block/arcade/mines/gem",
+    "minevegascasino:block/arcade/mines/mine",
+    "minevegascasino:block/arcade/mines/safe",
+    "minevegascasino:block/arcade/pressdice/bank",
+    "minevegascasino:block/arcade/pressdice/bank_empty",
+    "minevegascasino:block/arcade/pressdice/bust",
+    "minevegascasino:block/arcade/pressdice/crown",
+    "minevegascasino:block/arcade/pressdice/turn",
+    "minevegascasino:block/arcade/scratch/covered",
+    "minevegascasino:block/arcade/scratch/filler_0",
+    "minevegascasino:block/arcade/scratch/filler_1",
+    "minevegascasino:block/arcade/scratch/filler_2",
+    "minevegascasino:block/arcade/scratch/filler_3",
+    "minevegascasino:block/arcade/scratch/filler_4",
+    "minevegascasino:block/arcade/scratch/filler_5",
+    "minevegascasino:block/arcade/scratch/filler_6",
+    "minevegascasino:block/arcade/scratch/filler_7",
+    "minevegascasino:block/arcade/scratch/filler_8",
+    "minevegascasino:block/arcade/scratch/prize_0",
+    "minevegascasino:block/arcade/scratch/prize_1",
+    "minevegascasino:block/arcade/scratch/prize_100",
+    "minevegascasino:block/arcade/scratch/prize_2",
+    "minevegascasino:block/arcade/scratch/prize_20",
+    "minevegascasino:block/arcade/scratch/prize_5",
+    "minevegascasino:block/arcade/sicbo/cup",
+    "minevegascasino:block/arcade/voyage/node",
+    "minevegascasino:block/arcade/voyage/node_active",
+    "minevegascasino:block/arcade/voyage/node_finish",
+    "minevegascasino:block/arcade/voyage/ship_0",
+    "minevegascasino:block/arcade/voyage/ship_1",
+    "minevegascasino:block/arcade/voyage/ship_2",
+    "minevegascasino:block/arcade/voyage/ship_3",
+    "minevegascasino:block/arcade/voyage/storm",
+    "minevegascasino:block/arcade/voyage/treasure",
+    "roulettecasino:block/memory_0",
+    "roulettecasino:block/memory_1",
+    "roulettecasino:block/memory_2",
+    "roulettecasino:block/memory_3",
+    "roulettecasino:block/mines_0",
+    "roulettecasino:block/mines_1",
+    "roulettecasino:block/mines_2",
+    "roulettecasino:block/mines_3",
+    "roulettecasino:block/pressdice_0",
+    "roulettecasino:block/pressdice_1",
+    "roulettecasino:block/pressdice_2",
+    "roulettecasino:block/pressdice_3",
+    "roulettecasino:block/scratch_0",
+    "roulettecasino:block/scratch_1",
+    "roulettecasino:block/scratch_2",
+    "roulettecasino:block/scratch_3",
+    "roulettecasino:block/sicbo_0",
+    "roulettecasino:block/sicbo_1",
+    "roulettecasino:block/sicbo_2",
+    "roulettecasino:block/sicbo_3",
+    "roulettecasino:block/voyage_0",
+    "roulettecasino:block/voyage_1",
+    "roulettecasino:block/voyage_2",
+    "roulettecasino:block/voyage_3"
+  ],
+  "body_tile_order": "row-major-x-then-z",
+  "coordinate_units": "model_pixels",
+  "front": "+Z",
+  "games": {
+    "memory": {
+      "body_ids": [
+        "roulettecasino:block/memory_0",
+        "roulettecasino:block/memory_1",
+        "roulettecasino:block/memory_2",
+        "roulettecasino:block/memory_3"
+      ],
+      "default_cell_count": 16,
+      "extra_count": 24,
+      "memory_layouts": {
+        "10": [
+          [
+            6.85,
+            14.1,
+            10.2
+          ],
+          [
+            12.95,
+            14.1,
+            10.2
+          ],
+          [
+            19.05,
+            14.1,
+            10.2
+          ],
+          [
+            25.15,
+            14.1,
+            10.2
+          ],
+          [
+            6.85,
+            14.1,
+            16
+          ],
+          [
+            12.95,
+            14.1,
+            16
+          ],
+          [
+            19.05,
+            14.1,
+            16
+          ],
+          [
+            25.15,
+            14.1,
+            16
+          ],
+          [
+            12.95,
+            14.1,
+            21.8
+          ],
+          [
+            19.05,
+            14.1,
+            21.8
+          ]
+        ],
+        "12": [
+          [
+            6.85,
+            14.1,
+            10.2
+          ],
+          [
+            12.95,
+            14.1,
+            10.2
+          ],
+          [
+            19.05,
+            14.1,
+            10.2
+          ],
+          [
+            25.15,
+            14.1,
+            10.2
+          ],
+          [
+            6.85,
+            14.1,
+            16
+          ],
+          [
+            12.95,
+            14.1,
+            16
+          ],
+          [
+            19.05,
+            14.1,
+            16
+          ],
+          [
+            25.15,
+            14.1,
+            16
+          ],
+          [
+            6.85,
+            14.1,
+            21.8
+          ],
+          [
+            12.95,
+            14.1,
+            21.8
+          ],
+          [
+            19.05,
+            14.1,
+            21.8
+          ],
+          [
+            25.15,
+            14.1,
+            21.8
+          ]
+        ],
+        "14": [
+          [
+            6.85,
+            14.1,
+            7.3
+          ],
+          [
+            12.95,
+            14.1,
+            7.3
+          ],
+          [
+            19.05,
+            14.1,
+            7.3
+          ],
+          [
+            25.15,
+            14.1,
+            7.3
+          ],
+          [
+            6.85,
+            14.1,
+            13.1
+          ],
+          [
+            12.95,
+            14.1,
+            13.1
+          ],
+          [
+            19.05,
+            14.1,
+            13.1
+          ],
+          [
+            25.15,
+            14.1,
+            13.1
+          ],
+          [
+            6.85,
+            14.1,
+            18.9
+          ],
+          [
+            12.95,
+            14.1,
+            18.9
+          ],
+          [
+            19.05,
+            14.1,
+            18.9
+          ],
+          [
+            25.15,
+            14.1,
+            18.9
+          ],
+          [
+            12.95,
+            14.1,
+            24.7
+          ],
+          [
+            19.05,
+            14.1,
+            24.7
+          ]
+        ],
+        "16": [
+          [
+            6.85,
+            14.1,
+            7.3
+          ],
+          [
+            12.95,
+            14.1,
+            7.3
+          ],
+          [
+            19.05,
+            14.1,
+            7.3
+          ],
+          [
+            25.15,
+            14.1,
+            7.3
+          ],
+          [
+            6.85,
+            14.1,
+            13.1
+          ],
+          [
+            12.95,
+            14.1,
+            13.1
+          ],
+          [
+            19.05,
+            14.1,
+            13.1
+          ],
+          [
+            25.15,
+            14.1,
+            13.1
+          ],
+          [
+            6.85,
+            14.1,
+            18.9
+          ],
+          [
+            12.95,
+            14.1,
+            18.9
+          ],
+          [
+            19.05,
+            14.1,
+            18.9
+          ],
+          [
+            25.15,
+            14.1,
+            18.9
+          ],
+          [
+            6.85,
+            14.1,
+            24.7
+          ],
+          [
+            12.95,
+            14.1,
+            24.7
+          ],
+          [
+            19.05,
+            14.1,
+            24.7
+          ],
+          [
+            25.15,
+            14.1,
+            24.7
+          ]
+        ],
+        "18": [
+          [
+            5.625,
+            14.1,
+            10.2
+          ],
+          [
+            9.775,
+            14.1,
+            10.2
+          ],
+          [
+            13.925,
+            14.1,
+            10.2
+          ],
+          [
+            18.075,
+            14.1,
+            10.2
+          ],
+          [
+            22.225,
+            14.1,
+            10.2
+          ],
+          [
+            26.375,
+            14.1,
+            10.2
+          ],
+          [
+            5.625,
+            14.1,
+            16
+          ],
+          [
+            9.775,
+            14.1,
+            16
+          ],
+          [
+            13.925,
+            14.1,
+            16
+          ],
+          [
+            18.075,
+            14.1,
+            16
+          ],
+          [
+            22.225,
+            14.1,
+            16
+          ],
+          [
+            26.375,
+            14.1,
+            16
+          ],
+          [
+            5.625,
+            14.1,
+            21.8
+          ],
+          [
+            9.775,
+            14.1,
+            21.8
+          ],
+          [
+            13.925,
+            14.1,
+            21.8
+          ],
+          [
+            18.075,
+            14.1,
+            21.8
+          ],
+          [
+            22.225,
+            14.1,
+            21.8
+          ],
+          [
+            26.375,
+            14.1,
+            21.8
+          ]
+        ],
+        "20": [
+          [
+            5.625,
+            14.1,
+            7.3
+          ],
+          [
+            9.775,
+            14.1,
+            7.3
+          ],
+          [
+            13.925,
+            14.1,
+            7.3
+          ],
+          [
+            18.075,
+            14.1,
+            7.3
+          ],
+          [
+            22.225,
+            14.1,
+            7.3
+          ],
+          [
+            26.375,
+            14.1,
+            7.3
+          ],
+          [
+            5.625,
+            14.1,
+            13.1
+          ],
+          [
+            9.775,
+            14.1,
+            13.1
+          ],
+          [
+            13.925,
+            14.1,
+            13.1
+          ],
+          [
+            18.075,
+            14.1,
+            13.1
+          ],
+          [
+            22.225,
+            14.1,
+            13.1
+          ],
+          [
+            26.375,
+            14.1,
+            13.1
+          ],
+          [
+            5.625,
+            14.1,
+            18.9
+          ],
+          [
+            9.775,
+            14.1,
+            18.9
+          ],
+          [
+            13.925,
+            14.1,
+            18.9
+          ],
+          [
+            18.075,
+            14.1,
+            18.9
+          ],
+          [
+            22.225,
+            14.1,
+            18.9
+          ],
+          [
+            26.375,
+            14.1,
+            18.9
+          ],
+          [
+            13.925,
+            14.1,
+            24.7
+          ],
+          [
+            18.075,
+            14.1,
+            24.7
+          ]
+        ],
+        "22": [
+          [
+            5.625,
+            14.1,
+            7.3
+          ],
+          [
+            9.775,
+            14.1,
+            7.3
+          ],
+          [
+            13.925,
+            14.1,
+            7.3
+          ],
+          [
+            18.075,
+            14.1,
+            7.3
+          ],
+          [
+            22.225,
+            14.1,
+            7.3
+          ],
+          [
+            26.375,
+            14.1,
+            7.3
+          ],
+          [
+            5.625,
+            14.1,
+            13.1
+          ],
+          [
+            9.775,
+            14.1,
+            13.1
+          ],
+          [
+            13.925,
+            14.1,
+            13.1
+          ],
+          [
+            18.075,
+            14.1,
+            13.1
+          ],
+          [
+            22.225,
+            14.1,
+            13.1
+          ],
+          [
+            26.375,
+            14.1,
+            13.1
+          ],
+          [
+            5.625,
+            14.1,
+            18.9
+          ],
+          [
+            9.775,
+            14.1,
+            18.9
+          ],
+          [
+            13.925,
+            14.1,
+            18.9
+          ],
+          [
+            18.075,
+            14.1,
+            18.9
+          ],
+          [
+            22.225,
+            14.1,
+            18.9
+          ],
+          [
+            26.375,
+            14.1,
+            18.9
+          ],
+          [
+            9.775,
+            14.1,
+            24.7
+          ],
+          [
+            13.925,
+            14.1,
+            24.7
+          ],
+          [
+            18.075,
+            14.1,
+            24.7
+          ],
+          [
+            22.225,
+            14.1,
+            24.7
+          ]
+        ],
+        "24": [
+          [
+            5.625,
+            14.1,
+            7.3
+          ],
+          [
+            9.775,
+            14.1,
+            7.3
+          ],
+          [
+            13.925,
+            14.1,
+            7.3
+          ],
+          [
+            18.075,
+            14.1,
+            7.3
+          ],
+          [
+            22.225,
+            14.1,
+            7.3
+          ],
+          [
+            26.375,
+            14.1,
+            7.3
+          ],
+          [
+            5.625,
+            14.1,
+            13.1
+          ],
+          [
+            9.775,
+            14.1,
+            13.1
+          ],
+          [
+            13.925,
+            14.1,
+            13.1
+          ],
+          [
+            18.075,
+            14.1,
+            13.1
+          ],
+          [
+            22.225,
+            14.1,
+            13.1
+          ],
+          [
+            26.375,
+            14.1,
+            13.1
+          ],
+          [
+            5.625,
+            14.1,
+            18.9
+          ],
+          [
+            9.775,
+            14.1,
+            18.9
+          ],
+          [
+            13.925,
+            14.1,
+            18.9
+          ],
+          [
+            18.075,
+            14.1,
+            18.9
+          ],
+          [
+            22.225,
+            14.1,
+            18.9
+          ],
+          [
+            26.375,
+            14.1,
+            18.9
+          ],
+          [
+            5.625,
+            14.1,
+            24.7
+          ],
+          [
+            9.775,
+            14.1,
+            24.7
+          ],
+          [
+            13.925,
+            14.1,
+            24.7
+          ],
+          [
+            18.075,
+            14.1,
+            24.7
+          ],
+          [
+            22.225,
+            14.1,
+            24.7
+          ],
+          [
+            26.375,
+            14.1,
+            24.7
+          ]
+        ],
+        "8": [
+          [
+            6.85,
+            14.1,
+            13.1
+          ],
+          [
+            12.95,
+            14.1,
+            13.1
+          ],
+          [
+            19.05,
+            14.1,
+            13.1
+          ],
+          [
+            25.15,
+            14.1,
+            13.1
+          ],
+          [
+            6.85,
+            14.1,
+            18.9
+          ],
+          [
+            12.95,
+            14.1,
+            18.9
+          ],
+          [
+            19.05,
+            14.1,
+            18.9
+          ],
+          [
+            25.15,
+            14.1,
+            18.9
+          ]
+        ]
+      },
+      "models": {
+        "back": "minevegascasino:block/arcade/memory/back",
+        "matched": "minevegascasino:block/arcade/memory/matched",
+        "pair_0": "minevegascasino:block/arcade/memory/pair_0",
+        "pair_1": "minevegascasino:block/arcade/memory/pair_1",
+        "pair_10": "minevegascasino:block/arcade/memory/pair_10",
+        "pair_11": "minevegascasino:block/arcade/memory/pair_11",
+        "pair_2": "minevegascasino:block/arcade/memory/pair_2",
+        "pair_3": "minevegascasino:block/arcade/memory/pair_3",
+        "pair_4": "minevegascasino:block/arcade/memory/pair_4",
+        "pair_5": "minevegascasino:block/arcade/memory/pair_5",
+        "pair_6": "minevegascasino:block/arcade/memory/pair_6",
+        "pair_7": "minevegascasino:block/arcade/memory/pair_7",
+        "pair_8": "minevegascasino:block/arcade/memory/pair_8",
+        "pair_9": "minevegascasino:block/arcade/memory/pair_9"
+      },
+      "runtime_surface_texture": "minevegascasino:block/arcade/runtime/memory/clean_surface",
+      "runtime_surface_tiles": [
+        "minevegascasino:block/arcade/runtime/memory/clean_surface_0",
+        "minevegascasino:block/arcade/runtime/memory/clean_surface_1",
+        "minevegascasino:block/arcade/runtime/memory/clean_surface_2",
+        "minevegascasino:block/arcade/runtime/memory/clean_surface_3"
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 0,
+          "position": [
+            6.85,
+            14.1,
+            7.3
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 1,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 1,
+          "position": [
+            12.95,
+            14.1,
+            7.3
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 2,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 2,
+          "position": [
+            19.05,
+            14.1,
+            7.3
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 3,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 3,
+          "position": [
+            25.15,
+            14.1,
+            7.3
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 4,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 4,
+          "position": [
+            6.85,
+            14.1,
+            13.1
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 5,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 5,
+          "position": [
+            12.95,
+            14.1,
+            13.1
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 6,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 6,
+          "position": [
+            19.05,
+            14.1,
+            13.1
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 7,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 7,
+          "position": [
+            25.15,
+            14.1,
+            13.1
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 8,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 8,
+          "position": [
+            6.85,
+            14.1,
+            18.9
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 9,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 9,
+          "position": [
+            12.95,
+            14.1,
+            18.9
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 10,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 10,
+          "position": [
+            19.05,
+            14.1,
+            18.9
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 11,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 11,
+          "position": [
+            25.15,
+            14.1,
+            18.9
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 12,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 12,
+          "position": [
+            6.85,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 13,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 13,
+          "position": [
+            12.95,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 14,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 14,
+          "position": [
+            19.05,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 15,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 15,
+          "position": [
+            25.15,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 16,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 16,
+          "position": [
+            22.225,
+            14.1,
+            18.9
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 17,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 17,
+          "position": [
+            26.375,
+            14.1,
+            18.9
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 18,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 18,
+          "position": [
+            5.625,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 19,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 19,
+          "position": [
+            9.775,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 20,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 20,
+          "position": [
+            13.925,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 21,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 21,
+          "position": [
+            18.075,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 22,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 22,
+          "position": [
+            22.225,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 23,
+          "initial_model": "minevegascasino:block/arcade/memory/back",
+          "ordinal": 23,
+          "position": [
+            26.375,
+            14.1,
+            24.7
+          ],
+          "role": "card",
+          "scale": 0.0001,
+          "visible_scale": 1
+        }
+      ],
+      "supported_cell_counts": [
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24
+      ],
+      "surface_texture": "minevegascasino:block/arcade/runtime/memory/clean_surface",
+      "surface_y": 12
+    },
+    "mines": {
+      "body_ids": [
+        "roulettecasino:block/mines_0",
+        "roulettecasino:block/mines_1",
+        "roulettecasino:block/mines_2",
+        "roulettecasino:block/mines_3"
+      ],
+      "extra_count": 25,
+      "models": {
+        "cashed": "minevegascasino:block/arcade/mines/cashed",
+        "covered": "minevegascasino:block/arcade/mines/covered",
+        "gem": "minevegascasino:block/arcade/mines/gem",
+        "mine": "minevegascasino:block/arcade/mines/mine",
+        "safe": "minevegascasino:block/arcade/mines/safe"
+      },
+      "runtime_surface_texture": "minevegascasino:block/arcade/runtime/mines/clean_surface",
+      "runtime_surface_tiles": [
+        "minevegascasino:block/arcade/runtime/mines/clean_surface_0",
+        "minevegascasino:block/arcade/runtime/mines/clean_surface_1",
+        "minevegascasino:block/arcade/runtime/mines/clean_surface_2",
+        "minevegascasino:block/arcade/runtime/mines/clean_surface_3"
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 0,
+          "position": [
+            6.2,
+            15.1,
+            6.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 1,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 1,
+          "position": [
+            11.2,
+            15.1,
+            6.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 2,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 2,
+          "position": [
+            16.2,
+            15.1,
+            6.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 3,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 3,
+          "position": [
+            21.2,
+            15.1,
+            6.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 4,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 4,
+          "position": [
+            26.2,
+            15.1,
+            6.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 5,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 5,
+          "position": [
+            6.2,
+            15.1,
+            11.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 6,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 6,
+          "position": [
+            11.2,
+            15.1,
+            11.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 7,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 7,
+          "position": [
+            16.2,
+            15.1,
+            11.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 8,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 8,
+          "position": [
+            21.2,
+            15.1,
+            11.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 9,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 9,
+          "position": [
+            26.2,
+            15.1,
+            11.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 10,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 10,
+          "position": [
+            6.2,
+            15.1,
+            16.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 11,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 11,
+          "position": [
+            11.2,
+            15.1,
+            16.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 12,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 12,
+          "position": [
+            16.2,
+            15.1,
+            16.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 13,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 13,
+          "position": [
+            21.2,
+            15.1,
+            16.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 14,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 14,
+          "position": [
+            26.2,
+            15.1,
+            16.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 15,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 15,
+          "position": [
+            6.2,
+            15.1,
+            21.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 16,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 16,
+          "position": [
+            11.2,
+            15.1,
+            21.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 17,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 17,
+          "position": [
+            16.2,
+            15.1,
+            21.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 18,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 18,
+          "position": [
+            21.2,
+            15.1,
+            21.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 19,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 19,
+          "position": [
+            26.2,
+            15.1,
+            21.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 20,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 20,
+          "position": [
+            6.2,
+            15.1,
+            26.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 21,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 21,
+          "position": [
+            11.2,
+            15.1,
+            26.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 22,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 22,
+          "position": [
+            16.2,
+            15.1,
+            26.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 23,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 23,
+          "position": [
+            21.2,
+            15.1,
+            26.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 24,
+          "initial_model": "minevegascasino:block/arcade/mines/covered",
+          "ordinal": 24,
+          "position": [
+            26.2,
+            15.1,
+            26.2
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        }
+      ],
+      "surface_texture": "minevegascasino:block/arcade/runtime/mines/clean_surface",
+      "surface_y": 12
+    },
+    "pressdice": {
+      "body_ids": [
+        "roulettecasino:block/pressdice_0",
+        "roulettecasino:block/pressdice_1",
+        "roulettecasino:block/pressdice_2",
+        "roulettecasino:block/pressdice_3"
+      ],
+      "extra_count": 7,
+      "models": {
+        "bank": "minevegascasino:block/arcade/pressdice/bank",
+        "bank_empty": "minevegascasino:block/arcade/pressdice/bank_empty",
+        "bust": "minevegascasino:block/arcade/pressdice/bust",
+        "crown": "minevegascasino:block/arcade/pressdice/crown",
+        "die_0": "minevegascasino:block/arcade/common/die_0",
+        "die_1": "minevegascasino:block/arcade/common/die_1",
+        "die_2": "minevegascasino:block/arcade/common/die_2",
+        "die_3": "minevegascasino:block/arcade/common/die_3",
+        "die_4": "minevegascasino:block/arcade/common/die_4",
+        "die_5": "minevegascasino:block/arcade/common/die_5",
+        "die_6": "minevegascasino:block/arcade/common/die_6",
+        "turn": "minevegascasino:block/arcade/pressdice/turn"
+      },
+      "runtime_surface_texture": "minevegascasino:block/arcade/runtime/pressdice/clean_surface",
+      "runtime_surface_tiles": [
+        "minevegascasino:block/arcade/runtime/pressdice/clean_surface_0",
+        "minevegascasino:block/arcade/runtime/pressdice/clean_surface_1",
+        "minevegascasino:block/arcade/runtime/pressdice/clean_surface_2",
+        "minevegascasino:block/arcade/runtime/pressdice/clean_surface_3"
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "initial_model": "minevegascasino:block/arcade/common/die_0",
+          "ordinal": 0,
+          "position": [
+            16,
+            16.8,
+            16
+          ],
+          "role": "die",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 1,
+          "initial_model": "minevegascasino:block/arcade/pressdice/turn",
+          "ordinal": 0,
+          "position": [
+            5,
+            14,
+            11.7
+          ],
+          "role": "turn",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 2,
+          "initial_model": "minevegascasino:block/arcade/pressdice/crown",
+          "ordinal": 0,
+          "position": [
+            16,
+            20,
+            16
+          ],
+          "role": "crown",
+          "scale": 0.0001,
+          "visible_scale": 1
+        },
+        {
+          "index": 3,
+          "initial_model": "minevegascasino:block/arcade/pressdice/bank_empty",
+          "ordinal": 0,
+          "position": [
+            5,
+            14.2,
+            16
+          ],
+          "role": "bank",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 4,
+          "initial_model": "minevegascasino:block/arcade/pressdice/bank_empty",
+          "ordinal": 1,
+          "position": [
+            27,
+            14.2,
+            16
+          ],
+          "role": "bank",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 5,
+          "initial_model": "minevegascasino:block/arcade/pressdice/bank_empty",
+          "ordinal": 2,
+          "position": [
+            16,
+            14.2,
+            5
+          ],
+          "role": "bank",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 6,
+          "initial_model": "minevegascasino:block/arcade/pressdice/bank_empty",
+          "ordinal": 3,
+          "position": [
+            16,
+            14.2,
+            27
+          ],
+          "role": "bank",
+          "scale": 1,
+          "visible_scale": 1
+        }
+      ],
+      "surface_texture": "minevegascasino:block/arcade/runtime/pressdice/clean_surface",
+      "surface_y": 12
+    },
+    "scratch": {
+      "body_ids": [
+        "roulettecasino:block/scratch_0",
+        "roulettecasino:block/scratch_1",
+        "roulettecasino:block/scratch_2",
+        "roulettecasino:block/scratch_3"
+      ],
+      "extra_count": 9,
+      "models": {
+        "covered": "minevegascasino:block/arcade/scratch/covered",
+        "filler_0": "minevegascasino:block/arcade/scratch/filler_0",
+        "filler_1": "minevegascasino:block/arcade/scratch/filler_1",
+        "filler_2": "minevegascasino:block/arcade/scratch/filler_2",
+        "filler_3": "minevegascasino:block/arcade/scratch/filler_3",
+        "filler_4": "minevegascasino:block/arcade/scratch/filler_4",
+        "filler_5": "minevegascasino:block/arcade/scratch/filler_5",
+        "filler_6": "minevegascasino:block/arcade/scratch/filler_6",
+        "filler_7": "minevegascasino:block/arcade/scratch/filler_7",
+        "filler_8": "minevegascasino:block/arcade/scratch/filler_8",
+        "prize_0": "minevegascasino:block/arcade/scratch/prize_0",
+        "prize_1": "minevegascasino:block/arcade/scratch/prize_1",
+        "prize_100": "minevegascasino:block/arcade/scratch/prize_100",
+        "prize_2": "minevegascasino:block/arcade/scratch/prize_2",
+        "prize_20": "minevegascasino:block/arcade/scratch/prize_20",
+        "prize_5": "minevegascasino:block/arcade/scratch/prize_5"
+      },
+      "runtime_surface_texture": "minevegascasino:block/arcade/runtime/scratch/clean_surface",
+      "runtime_surface_tiles": [
+        "minevegascasino:block/arcade/runtime/scratch/clean_surface_0",
+        "minevegascasino:block/arcade/runtime/scratch/clean_surface_1",
+        "minevegascasino:block/arcade/runtime/scratch/clean_surface_2",
+        "minevegascasino:block/arcade/runtime/scratch/clean_surface_3"
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 0,
+          "position": [
+            9,
+            14.1,
+            12.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 1,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 1,
+          "position": [
+            16,
+            14.1,
+            12.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 2,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 2,
+          "position": [
+            23,
+            14.1,
+            12.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 3,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 3,
+          "position": [
+            9,
+            14.1,
+            19.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 4,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 4,
+          "position": [
+            16,
+            14.1,
+            19.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 5,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 5,
+          "position": [
+            23,
+            14.1,
+            19.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 6,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 6,
+          "position": [
+            9,
+            14.1,
+            26.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 7,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 7,
+          "position": [
+            16,
+            14.1,
+            26.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 8,
+          "initial_model": "minevegascasino:block/arcade/scratch/covered",
+          "ordinal": 8,
+          "position": [
+            23,
+            14.1,
+            26.5
+          ],
+          "role": "cell",
+          "scale": 1,
+          "visible_scale": 1
+        }
+      ],
+      "surface_texture": "minevegascasino:block/arcade/runtime/scratch/clean_surface",
+      "surface_y": 12
+    },
+    "sicbo": {
+      "body_ids": [
+        "roulettecasino:block/sicbo_0",
+        "roulettecasino:block/sicbo_1",
+        "roulettecasino:block/sicbo_2",
+        "roulettecasino:block/sicbo_3"
+      ],
+      "extra_count": 4,
+      "models": {
+        "cup": "minevegascasino:block/arcade/sicbo/cup",
+        "die_0": "minevegascasino:block/arcade/common/die_0",
+        "die_1": "minevegascasino:block/arcade/common/die_1",
+        "die_2": "minevegascasino:block/arcade/common/die_2",
+        "die_3": "minevegascasino:block/arcade/common/die_3",
+        "die_4": "minevegascasino:block/arcade/common/die_4",
+        "die_5": "minevegascasino:block/arcade/common/die_5",
+        "die_6": "minevegascasino:block/arcade/common/die_6"
+      },
+      "runtime_surface_texture": "minevegascasino:block/arcade/runtime/sicbo/clean_surface",
+      "runtime_surface_tiles": [
+        "minevegascasino:block/arcade/runtime/sicbo/clean_surface_0",
+        "minevegascasino:block/arcade/runtime/sicbo/clean_surface_1",
+        "minevegascasino:block/arcade/runtime/sicbo/clean_surface_2",
+        "minevegascasino:block/arcade/runtime/sicbo/clean_surface_3"
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "initial_model": "minevegascasino:block/arcade/common/die_0",
+          "ordinal": 0,
+          "position": [
+            12.8,
+            16,
+            13
+          ],
+          "role": "die",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 1,
+          "initial_model": "minevegascasino:block/arcade/common/die_0",
+          "ordinal": 1,
+          "position": [
+            19.2,
+            16,
+            13
+          ],
+          "role": "die",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "index": 2,
+          "initial_model": "minevegascasino:block/arcade/common/die_0",
+          "ordinal": 2,
+          "position": [
+            16,
+            16,
+            19
+          ],
+          "role": "die",
+          "scale": 1,
+          "visible_scale": 1
+        },
+        {
+          "finished_position": [
+            25.5,
+            18.5,
+            25.5
+          ],
+          "finished_scale": 0.65,
+          "index": 3,
+          "initial_model": "minevegascasino:block/arcade/sicbo/cup",
+          "ordinal": 0,
+          "position": [
+            16,
+            19.5,
+            16
+          ],
+          "role": "cup",
+          "scale": 1,
+          "visible_scale": 1
+        }
+      ],
+      "surface_texture": "minevegascasino:block/arcade/runtime/sicbo/clean_surface",
+      "surface_y": 12
+    },
+    "voyage": {
+      "body_ids": [
+        "roulettecasino:block/voyage_0",
+        "roulettecasino:block/voyage_1",
+        "roulettecasino:block/voyage_2",
+        "roulettecasino:block/voyage_3"
+      ],
+      "default_length": 8,
+      "extra_count": 22,
+      "lane_offset_direction": "left_normal_xz=(-dz,dx)/hypot(dx,dz)",
+      "max_length": 16,
+      "min_length": 2,
+      "models": {
+        "node": "minevegascasino:block/arcade/voyage/node",
+        "node_active": "minevegascasino:block/arcade/voyage/node_active",
+        "node_finish": "minevegascasino:block/arcade/voyage/node_finish",
+        "ship_0": "minevegascasino:block/arcade/voyage/ship_0",
+        "ship_1": "minevegascasino:block/arcade/voyage/ship_1",
+        "ship_2": "minevegascasino:block/arcade/voyage/ship_2",
+        "ship_3": "minevegascasino:block/arcade/voyage/ship_3",
+        "storm": "minevegascasino:block/arcade/voyage/storm",
+        "treasure": "minevegascasino:block/arcade/voyage/treasure"
+      },
+      "node_base_scale": 0.65,
+      "node_progress": "(index+1)/length",
+      "node_scale_formula": "node_base_scale*min(1,node_scale_reference_length/length)",
+      "node_scale_reference_length": 8,
+      "node_y": 14.1,
+      "path_interpolation": "arc_length_linear",
+      "runtime_surface_texture": "minevegascasino:block/arcade/runtime/voyage/clean_surface",
+      "runtime_surface_tiles": [
+        "minevegascasino:block/arcade/runtime/voyage/clean_surface_0",
+        "minevegascasino:block/arcade/runtime/voyage/clean_surface_1",
+        "minevegascasino:block/arcade/runtime/voyage/clean_surface_2",
+        "minevegascasino:block/arcade/runtime/voyage/clean_surface_3"
+      ],
+      "ship_lane_offsets": [
+        -3.6,
+        -1.2,
+        1.2,
+        3.6
+      ],
+      "ship_progress": "clamp(progress/length,0,1)",
+      "ship_y": 16,
+      "slots": [
+        {
+          "index": 0,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 0,
+          "position": [
+            8.180113,
+            14.1,
+            18.359539
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 1,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 1,
+          "position": [
+            11.177756,
+            14.1,
+            17.999978
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 2,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 2,
+          "position": [
+            13.85773,
+            14.1,
+            20.74086
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 3,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 3,
+          "position": [
+            16.098786,
+            14.1,
+            19.168555
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 4,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 4,
+          "position": [
+            18.171708,
+            14.1,
+            15.94401
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 5,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 5,
+          "position": [
+            21.000642,
+            14.1,
+            13.568313
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 6,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 6,
+          "position": [
+            24.384425,
+            14.1,
+            11.802402
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 7,
+          "initial_model": "minevegascasino:block/arcade/voyage/node_finish",
+          "ordinal": 7,
+          "position": [
+            27,
+            14.1,
+            9
+          ],
+          "role": "node",
+          "scale": 0.65,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 8,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 8,
+          "position": [
+            17.135247,
+            14.1,
+            17.556283
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 9,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 9,
+          "position": [
+            18.171708,
+            14.1,
+            15.94401
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 10,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 10,
+          "position": [
+            19.279612,
+            14.1,
+            14.411955
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 11,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 11,
+          "position": [
+            21.000642,
+            14.1,
+            13.568313
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 12,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 12,
+          "position": [
+            22.721671,
+            14.1,
+            12.724671
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 13,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 13,
+          "position": [
+            24.384425,
+            14.1,
+            11.802402
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 14,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 14,
+          "position": [
+            25.692212,
+            14.1,
+            10.401201
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 15,
+          "initial_model": "minevegascasino:block/arcade/voyage/node",
+          "ordinal": 15,
+          "position": [
+            27,
+            14.1,
+            9
+          ],
+          "role": "node",
+          "scale": 0.0001,
+          "visible_scale": 0.65
+        },
+        {
+          "index": 16,
+          "initial_model": "minevegascasino:block/arcade/voyage/ship_0",
+          "lane_offset": -3.6,
+          "ordinal": 0,
+          "position": [
+            2.989845,
+            16,
+            17.513484
+          ],
+          "role": "ship",
+          "scale": 0.7,
+          "visible_scale": 0.7
+        },
+        {
+          "index": 17,
+          "initial_model": "minevegascasino:block/arcade/voyage/ship_1",
+          "lane_offset": -1.2,
+          "ordinal": 1,
+          "position": [
+            4.329948,
+            16,
+            19.504495
+          ],
+          "role": "ship",
+          "scale": 0.7,
+          "visible_scale": 0.7
+        },
+        {
+          "index": 18,
+          "initial_model": "minevegascasino:block/arcade/voyage/ship_2",
+          "lane_offset": 1.2,
+          "ordinal": 2,
+          "position": [
+            5.670052,
+            16,
+            21.495505
+          ],
+          "role": "ship",
+          "scale": 0.7,
+          "visible_scale": 0.7
+        },
+        {
+          "index": 19,
+          "initial_model": "minevegascasino:block/arcade/voyage/ship_3",
+          "lane_offset": 3.6,
+          "ordinal": 3,
+          "position": [
+            7.010155,
+            16,
+            23.486516
+          ],
+          "role": "ship",
+          "scale": 0.7,
+          "visible_scale": 0.7
+        },
+        {
+          "index": 20,
+          "initial_model": "minevegascasino:block/arcade/voyage/storm",
+          "ordinal": 0,
+          "position": [
+            20,
+            16,
+            23.7
+          ],
+          "role": "storm",
+          "scale": 0.0001,
+          "visible_scale": 0.8
+        },
+        {
+          "index": 21,
+          "initial_model": "minevegascasino:block/arcade/voyage/treasure",
+          "ordinal": 0,
+          "position": [
+            26,
+            15.2,
+            6.3
+          ],
+          "role": "treasure",
+          "scale": 0.0001,
+          "visible_scale": 0.8
+        }
+      ],
+      "surface_texture": "minevegascasino:block/arcade/runtime/voyage/clean_surface",
+      "surface_y": 12,
+      "voyage_path": [
+        [
+          5,
+          20.5
+        ],
+        [
+          10.2,
+          17
+        ],
+        [
+          14.6,
+          21.5
+        ],
+        [
+          19.1,
+          14.5
+        ],
+        [
+          24.2,
+          12
+        ],
+        [
+          27,
+          9
+        ]
+      ]
+    }
+  },
+  "model_info": {
+    "minevegascasino:block/arcade/common/die_0": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 0,
+        "east": 0,
+        "north": 0,
+        "south": 0,
+        "up": 0,
+        "west": 0
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/common/die_1": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 6,
+        "east": 4,
+        "north": 2,
+        "south": 5,
+        "up": 1,
+        "west": 3
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/common/die_2": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 5,
+        "east": 4,
+        "north": 6,
+        "south": 1,
+        "up": 2,
+        "west": 3
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/common/die_3": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 4,
+        "east": 1,
+        "north": 2,
+        "south": 5,
+        "up": 3,
+        "west": 6
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/common/die_4": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 3,
+        "east": 6,
+        "north": 2,
+        "south": 5,
+        "up": 4,
+        "west": 1
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/common/die_5": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 2,
+        "east": 4,
+        "north": 1,
+        "south": 6,
+        "up": 5,
+        "west": 3
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/common/die_6": {
+      "bounds": {
+        "max": [
+          11,
+          11,
+          11
+        ],
+        "min": [
+          5,
+          5,
+          5
+        ]
+      },
+      "elements": 1,
+      "face_values": {
+        "down": 1,
+        "east": 4,
+        "north": 5,
+        "south": 2,
+        "up": 6,
+        "west": 3
+      },
+      "kind": "dynamic",
+      "pip_pixels": 16,
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/back": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/matched": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_0": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_1": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_10": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_11": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_2": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_3": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_4": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_5": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_6": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_7": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_8": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/memory/pair_9": {
+      "bounds": {
+        "max": [
+          9.8,
+          8.375,
+          10.3
+        ],
+        "min": [
+          6.2,
+          7.625,
+          5.7
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/mines/cashed": {
+      "bounds": {
+        "max": [
+          10.1,
+          8.475,
+          10.1
+        ],
+        "min": [
+          5.9,
+          7.525,
+          5.9
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/mines/covered": {
+      "bounds": {
+        "max": [
+          10.1,
+          8.475,
+          10.1
+        ],
+        "min": [
+          5.9,
+          7.525,
+          5.9
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/mines/gem": {
+      "bounds": {
+        "max": [
+          9.85,
+          9.425,
+          9.85
+        ],
+        "min": [
+          6.15,
+          6.575,
+          6.15
+        ]
+      },
+      "elements": 4,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/mines/mine": {
+      "bounds": {
+        "max": [
+          10,
+          10,
+          10
+        ],
+        "min": [
+          6,
+          6,
+          6
+        ]
+      },
+      "elements": 5,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/mines/safe": {
+      "bounds": {
+        "max": [
+          10.1,
+          8.475,
+          10.1
+        ],
+        "min": [
+          5.9,
+          7.525,
+          5.9
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/pressdice/bank": {
+      "bounds": {
+        "max": [
+          9.45,
+          8.795,
+          9.45
+        ],
+        "min": [
+          6.55,
+          7.205,
+          6.55
+        ]
+      },
+      "elements": 9,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/pressdice/bank_empty": {
+      "bounds": {
+        "max": [
+          9.45,
+          8.475,
+          9.45
+        ],
+        "min": [
+          6.55,
+          7.525,
+          6.55
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/pressdice/bust": {
+      "bounds": {
+        "max": [
+          9.5,
+          8.425,
+          9.5
+        ],
+        "min": [
+          6.5,
+          7.575,
+          6.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/pressdice/crown": {
+      "bounds": {
+        "max": [
+          10.4,
+          9.85,
+          10.09
+        ],
+        "min": [
+          5.6,
+          6.15,
+          5.91
+        ]
+      },
+      "elements": 9,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/pressdice/turn": {
+      "bounds": {
+        "max": [
+          9.5,
+          8.425,
+          9.5
+        ],
+        "min": [
+          6.5,
+          7.575,
+          6.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/covered": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_0": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_1": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_2": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_3": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_4": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_5": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_6": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_7": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/filler_8": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/prize_0": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/prize_1": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/prize_100": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/prize_2": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/prize_20": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/scratch/prize_5": {
+      "bounds": {
+        "max": [
+          10.8,
+          8.4,
+          10.5
+        ],
+        "min": [
+          5.2,
+          7.6,
+          5.5
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/sicbo/cup": {
+      "bounds": {
+        "max": [
+          17.7,
+          14.5,
+          17.7
+        ],
+        "min": [
+          -1.7,
+          1.5,
+          -1.7
+        ]
+      },
+      "elements": 12,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/node": {
+      "bounds": {
+        "max": [
+          9.65,
+          8.4,
+          9.65
+        ],
+        "min": [
+          6.35,
+          7.6,
+          6.35
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/node_active": {
+      "bounds": {
+        "max": [
+          9.65,
+          8.4,
+          9.65
+        ],
+        "min": [
+          6.35,
+          7.6,
+          6.35
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/node_finish": {
+      "bounds": {
+        "max": [
+          9.65,
+          8.4,
+          9.65
+        ],
+        "min": [
+          6.35,
+          7.6,
+          6.35
+        ]
+      },
+      "elements": 3,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/ship_0": {
+      "bounds": {
+        "max": [
+          9.55,
+          10.75,
+          10.225
+        ],
+        "min": [
+          6.45,
+          5.25,
+          5.775
+        ]
+      },
+      "elements": 9,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/ship_1": {
+      "bounds": {
+        "max": [
+          9.55,
+          10.75,
+          10.225
+        ],
+        "min": [
+          6.45,
+          5.25,
+          5.775
+        ]
+      },
+      "elements": 9,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/ship_2": {
+      "bounds": {
+        "max": [
+          9.55,
+          10.75,
+          10.225
+        ],
+        "min": [
+          6.45,
+          5.25,
+          5.775
+        ]
+      },
+      "elements": 9,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/ship_3": {
+      "bounds": {
+        "max": [
+          9.55,
+          10.75,
+          10.225
+        ],
+        "min": [
+          6.45,
+          5.25,
+          5.775
+        ]
+      },
+      "elements": 9,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/storm": {
+      "bounds": {
+        "max": [
+          10,
+          9.75,
+          9.1
+        ],
+        "min": [
+          6,
+          6.25,
+          6.9
+        ]
+      },
+      "elements": 5,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "minevegascasino:block/arcade/voyage/treasure": {
+      "bounds": {
+        "max": [
+          10,
+          9.625,
+          9.625
+        ],
+        "min": [
+          6,
+          6.375,
+          6.375
+        ]
+      },
+      "elements": 6,
+      "kind": "dynamic",
+      "pivot": [
+        8,
+        8,
+        8
+      ]
+    },
+    "roulettecasino:block/memory_0": {
+      "assembly_position": [
+        8,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.45,
+          16
+        ],
+        "min": [
+          0.8,
+          0,
+          0.8
+        ]
+      },
+      "elements": 16,
+      "kind": "body",
+      "tile": 0,
+      "tile_origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/memory_1": {
+      "assembly_position": [
+        24,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.45,
+          16
+        ],
+        "min": [
+          0,
+          0,
+          0.8
+        ]
+      },
+      "elements": 16,
+      "kind": "body",
+      "tile": 1,
+      "tile_origin": [
+        16,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/memory_2": {
+      "assembly_position": [
+        8,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.45,
+          15.2
+        ],
+        "min": [
+          0.8,
+          0,
+          0
+        ]
+      },
+      "elements": 17,
+      "kind": "body",
+      "tile": 2,
+      "tile_origin": [
+        0,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/memory_3": {
+      "assembly_position": [
+        24,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.45,
+          15.2
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ]
+      },
+      "elements": 17,
+      "kind": "body",
+      "tile": 3,
+      "tile_origin": [
+        16,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/mines_0": {
+      "assembly_position": [
+        8,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.15,
+          16
+        ],
+        "min": [
+          0.8,
+          0,
+          0.8
+        ]
+      },
+      "elements": 17,
+      "kind": "body",
+      "tile": 0,
+      "tile_origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/mines_1": {
+      "assembly_position": [
+        24,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.15,
+          16
+        ],
+        "min": [
+          0,
+          0,
+          0.8
+        ]
+      },
+      "elements": 17,
+      "kind": "body",
+      "tile": 1,
+      "tile_origin": [
+        16,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/mines_2": {
+      "assembly_position": [
+        8,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.15,
+          15.2
+        ],
+        "min": [
+          0.8,
+          0,
+          0
+        ]
+      },
+      "elements": 29,
+      "kind": "body",
+      "tile": 2,
+      "tile_origin": [
+        0,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/mines_3": {
+      "assembly_position": [
+        24,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.15,
+          15.2
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ]
+      },
+      "elements": 29,
+      "kind": "body",
+      "tile": 3,
+      "tile_origin": [
+        16,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/pressdice_0": {
+      "assembly_position": [
+        8,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.1,
+          16
+        ],
+        "min": [
+          0.8,
+          0,
+          0.8
+        ]
+      },
+      "elements": 21,
+      "kind": "body",
+      "tile": 0,
+      "tile_origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/pressdice_1": {
+      "assembly_position": [
+        24,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.1,
+          16
+        ],
+        "min": [
+          0,
+          0,
+          0.8
+        ]
+      },
+      "elements": 21,
+      "kind": "body",
+      "tile": 1,
+      "tile_origin": [
+        16,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/pressdice_2": {
+      "assembly_position": [
+        8,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.1,
+          15.2
+        ],
+        "min": [
+          0.8,
+          0,
+          0
+        ]
+      },
+      "elements": 23,
+      "kind": "body",
+      "tile": 2,
+      "tile_origin": [
+        0,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/pressdice_3": {
+      "assembly_position": [
+        24,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.1,
+          15.2
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ]
+      },
+      "elements": 23,
+      "kind": "body",
+      "tile": 3,
+      "tile_origin": [
+        16,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/scratch_0": {
+      "assembly_position": [
+        8,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          16,
+          21.7,
+          16
+        ],
+        "min": [
+          0.8,
+          0,
+          0.8
+        ]
+      },
+      "elements": 20,
+      "kind": "body",
+      "tile": 0,
+      "tile_origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/scratch_1": {
+      "assembly_position": [
+        24,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          21.7,
+          16
+        ],
+        "min": [
+          0,
+          0,
+          0.8
+        ]
+      },
+      "elements": 20,
+      "kind": "body",
+      "tile": 1,
+      "tile_origin": [
+        16,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/scratch_2": {
+      "assembly_position": [
+        8,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          16,
+          13.2,
+          15.2
+        ],
+        "min": [
+          0.8,
+          0,
+          0
+        ]
+      },
+      "elements": 13,
+      "kind": "body",
+      "tile": 2,
+      "tile_origin": [
+        0,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/scratch_3": {
+      "assembly_position": [
+        24,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          15.2,
+          13.2,
+          15.2
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ]
+      },
+      "elements": 13,
+      "kind": "body",
+      "tile": 3,
+      "tile_origin": [
+        16,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/sicbo_0": {
+      "assembly_position": [
+        8,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          16,
+          14.2,
+          16
+        ],
+        "min": [
+          0.5,
+          0,
+          0.5
+        ]
+      },
+      "elements": 15,
+      "kind": "body",
+      "tile": 0,
+      "tile_origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/sicbo_1": {
+      "assembly_position": [
+        24,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          15.5,
+          14.2,
+          16
+        ],
+        "min": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      "elements": 15,
+      "kind": "body",
+      "tile": 1,
+      "tile_origin": [
+        16,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/sicbo_2": {
+      "assembly_position": [
+        8,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          16,
+          14.2,
+          15.5
+        ],
+        "min": [
+          0.5,
+          0,
+          0
+        ]
+      },
+      "elements": 17,
+      "kind": "body",
+      "tile": 2,
+      "tile_origin": [
+        0,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/sicbo_3": {
+      "assembly_position": [
+        24,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          15.5,
+          14.2,
+          15.5
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ]
+      },
+      "elements": 17,
+      "kind": "body",
+      "tile": 3,
+      "tile_origin": [
+        16,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/voyage_0": {
+      "assembly_position": [
+        8,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          16,
+          14.7,
+          16
+        ],
+        "min": [
+          0.65,
+          0,
+          0.8
+        ]
+      },
+      "elements": 13,
+      "kind": "body",
+      "tile": 0,
+      "tile_origin": [
+        0,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/voyage_1": {
+      "assembly_position": [
+        24,
+        8,
+        8
+      ],
+      "bounds": {
+        "max": [
+          15.35,
+          15,
+          16
+        ],
+        "min": [
+          0,
+          0,
+          0.8
+        ]
+      },
+      "elements": 26,
+      "kind": "body",
+      "tile": 1,
+      "tile_origin": [
+        16,
+        0,
+        0
+      ]
+    },
+    "roulettecasino:block/voyage_2": {
+      "assembly_position": [
+        8,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          16,
+          15,
+          15.2
+        ],
+        "min": [
+          0.65,
+          0,
+          0
+        ]
+      },
+      "elements": 29,
+      "kind": "body",
+      "tile": 2,
+      "tile_origin": [
+        0,
+        0,
+        16
+      ]
+    },
+    "roulettecasino:block/voyage_3": {
+      "assembly_position": [
+        24,
+        8,
+        24
+      ],
+      "bounds": {
+        "max": [
+          15.35,
+          14.7,
+          15.2
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ]
+      },
+      "elements": 16,
+      "kind": "body",
+      "tile": 3,
+      "tile_origin": [
+        16,
+        0,
+        16
+      ]
+    }
+  },
+  "origin": [
+    8,
+    8,
+    8
+  ],
+  "placement": "(vertex-origin)*scale+position",
+  "schema": 2,
+  "surface_y": 12
+}

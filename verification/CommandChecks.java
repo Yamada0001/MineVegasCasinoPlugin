@@ -133,7 +133,8 @@ public final class CommandChecks {
       suggestions(ADMIN, List.of(), "points", "editor", "");
       suggestions(CONSOLE, List.of("查询", "发放", "扣除", "设置"), "points", "");
       suggestions(CONSOLE, List.of("删除", "列表", "赔率", "实体", "体检", "调试", "重载", "倍率", "帮助"), "管理", "");
-      suggestions(ADMIN, List.of("老虎机", "财富轮盘", "鸭子赛跑", "弹珠机", "轮盘赌桌", "二十一点", "扑克桌"), "管理", "create", "新机台", "");
+      suggestions(ADMIN, List.of("老虎机", "财富轮盘", "鸭子赛跑", "弹珠机", "轮盘赌桌", "二十一点", "扑克桌",
+         "皇家骰宝", "金库雷阵", "豪运刮金", "骰王争霸", "王牌配对", "赌城航线"), "管理", "create", "新机台", "");
       suggestions(ADMIN, List.of("poker", "pokerholdem"), "ADMIN", "创建", "新机台", "PO");
       suggestions(ADMIN, List.of("旧机台"), "管理", "REMOVE", "旧");
       suggestions(ADMIN, List.of("清理"), "admin", "ent", "");

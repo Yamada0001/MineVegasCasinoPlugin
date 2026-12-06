@@ -1,0 +1,38 @@
+# Shared defaults for the six arcade games. Monetary wins are total returns, including the stake.
+enabled: true
+turn-seconds: 30
+single-win-percent: 200
+# Human multiplayer settlement uses this share of the pot, without the solo payout coefficient.
+multiplayer-return-percent: 80
+
+# Independent switches; GUI item models require the matching client resource pack.
+visuals:
+  models: true
+  gui-icons: true
+  animations: true
+  result-display-ticks: 40
+
+sicbo:
+  normal-pay: 2
+  triple-pay: 30
+
+mines:
+  count: 3
+  max-reveals: 8
+  return-percent: 96
+
+# Scratch tickets use fixed outcome weights, not configurable reward entries:
+# return x0/x1/x2/x5/x20/x100 has weight 600/250/100/40/9/1 (1000 tickets in total).
+# The reward is fixed when the ticket is purchased; scratching only reveals that reward.
+
+pressdice:
+  rounds: 5
+  max-rolls: 3
+
+memory:
+  pairs: 8
+  max-attempts: 48
+
+voyage:
+  length: 8
+  max-rounds: 8

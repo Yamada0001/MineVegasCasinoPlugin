@@ -17,7 +17,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
 public final class LanguageFiles {
     public static final List<String> MODULES = List.of("commands.yml", "admin.yml", "shop.yml", "machines.yml",
         "diagnostics.yml", "common.yml", "games/slot.yml", "games/wheel.yml", "games/derby.yml",
-        "games/plinko.yml", "games/roulette.yml", "games/blackjack.yml", "games/poker.yml");
+        "games/plinko.yml", "games/roulette.yml", "games/blackjack.yml", "games/poker.yml",
+        "games/arcade.yml", "games/sicbo.yml", "games/mines.yml", "games/scratch.yml",
+        "games/pressdice.yml", "games/memory.yml", "games/voyage.yml");
     private LanguageFiles() {}
 
     public static String module(String key) {
@@ -29,7 +31,8 @@ public final class LanguageFiles {
         if (key.startsWith("service.") || key.startsWith("diagnostics.") || key.startsWith("config.warning.")) return "diagnostics.yml";
         if (key.startsWith("poker.")) return "games/poker.yml";
         if (key.startsWith("blackjack.")) return "games/blackjack.yml";
-        for (String game : List.of("slot", "wheel", "derby", "plinko", "roulette", "blackjack")) {
+        for (String game : List.of("slot", "wheel", "derby", "plinko", "roulette", "blackjack",
+            "arcade", "sicbo", "mines", "scratch", "pressdice", "memory", "voyage")) {
             if (key.startsWith("game." + game + ".")) return "games/" + game + ".yml";
         }
         return "common.yml";

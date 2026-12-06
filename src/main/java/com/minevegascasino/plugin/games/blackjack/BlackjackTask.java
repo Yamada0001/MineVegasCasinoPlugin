@@ -5,6 +5,7 @@ import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
 import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Sched;
 
@@ -36,6 +37,8 @@ public final class BlackjackTask implements Runnable, GameTask {
    private static final int PHASE_DONE = 5;
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final MachineRef machineRef;
+   private boolean begun;
    private final double payoutFactor;
    private final UUID playerId;
    private final String playerName;
@@ -59,7 +62,7 @@ public final class BlackjackTask implements Runnable, GameTask {
    private boolean holeShown;
    private boolean playerBust;
    private boolean settled;
-   private boolean done;
+   private volatile boolean done;
    private Sched.Handle handle = Sched.NONE;
    private final List<BlackjackTask.Flight> flights = new ArrayList<>();
 
@@ -70,6 +73,7 @@ public final class BlackjackTask implements Runnable, GameTask {
    public BlackjackTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5, boolean var7) {
       this.plugin = var1;
       this.machine = var2;
+      this.machineRef = MachineRef.capture(var2);
       this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
@@ -77,6 +81,10 @@ public final class BlackjackTask implements Runnable, GameTask {
       this.charge = var4;
       this.shoe = new BlackjackTable.Shoe(var5);
       this.forceNatural = var7;
+   }
+
+   public boolean active() {
+      return !this.done && this.machineRef.isCurrent(this.plugin.machines()) && this.plugin.taskActive(this);
    }
 
    public Machine machine() {
@@ -108,7 +116,7 @@ public final class BlackjackTask implements Runnable, GameTask {
    }
 
    public boolean canDouble() {
-      return this.phase == 1 && this.pn == 2 && !this.doubled && !this.settled;
+      return this.active() && this.phase == 1 && this.pn == 2 && !this.doubled && !this.settled;
    }
 
    public int secondsLeft() {
@@ -120,7 +128,10 @@ public final class BlackjackTask implements Runnable, GameTask {
       return this.playerId;
    }
 
-   public void begin() {
+   public synchronized void begin() {
+      if (this.begun || this.done) return;
+      this.begun = true;
+      if (!this.machineRef.isCurrent(this.plugin.machines())) { this.abort(); return; }
       this.machine.busy = true;
       this.plugin.track(this);
       this.plugin.machines().setLabel(this.machine, Lang.text("game.blackjack.label-dealing"));
@@ -147,10 +158,13 @@ public final class BlackjackTask implements Runnable, GameTask {
       this.dealDone = 1 + var1 + 4;
       this.play(Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.5F, 1.4F);
       this.handle = Sched.timerAt(this.plugin, this.machine.at(), this, 1L, 1L);
+      if (this.handle == Sched.NONE) this.abort();
    }
 
    @Override
-   public void run() {
+   public synchronized void run() {
+      if (this.done) return;
+      if (!this.active()) { this.abort(); return; }
       try {
          this.tick();
       } catch (Throwable var4) {
@@ -230,7 +244,8 @@ public final class BlackjackTask implements Runnable, GameTask {
       }
    }
 
-   public void hit() {
+   public synchronized void hit() {
+      if (!this.active()) return;
       if (this.phase == 1 && !this.done) {
          Player var1 = this.online();
          if (var1 != null) {
@@ -253,13 +268,15 @@ public final class BlackjackTask implements Runnable, GameTask {
       }
    }
 
-   public void stand() {
+   public synchronized void stand() {
+      if (!this.active()) return;
       if (this.phase == 1 || this.phase == 2) {
          this.startDealer(Lang.text("game.blackjack.label-dealer-hit"));
       }
    }
 
-   public void doubleDown() {
+   public synchronized void doubleDown() {
+      if (!this.active()) return;
       if (this.canDouble()) {
          Player var1 = this.online();
          if (var1 != null) {
@@ -441,14 +458,21 @@ public final class BlackjackTask implements Runnable, GameTask {
    }
 
    @Override
-   public void abort() {
+   public synchronized void abort() {
       if (!this.done) {
          this.done = true;
          Sched.cancel(this.handle);
-         this.plugin.machines().clearBlackjack(this.machine);
-         this.machine.busy = false;
+         if (this.machineRef.token().equals(this.machine.token()) || this.machine.retired()) this.machine.busy = false;
          this.plugin.untrack(this);
-         this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.BLACKJACK));
+         try {
+            if (this.machineRef.isCurrent(this.plugin.machines())) {
+               this.plugin.machines().clearBlackjack(this.machine);
+
+               this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.BLACKJACK));
+            }
+         } catch (RuntimeException cleanupFailure) {
+            this.plugin.getLogger().log(Level.WARNING, Lang.text("game.common.animation-failed", this.machine.name), cleanupFailure);
+         }
          if (!this.settled) {
             boolean var1 = this.plugin.eco().give(Bukkit.getOfflinePlayer(this.playerId), this.charge);
             this.plugin

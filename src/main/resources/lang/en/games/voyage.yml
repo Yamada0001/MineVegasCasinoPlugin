@@ -1,0 +1,8 @@
+game:
+  voyage:
+    rules:
+      '1': '&7Casino Voyage: solo vs computer or 2–4 humans; default 8 stages/8 rounds. All choices stay hidden until everyone submits.'
+      '2': '&7SAFE: +1 progress, +1 treasure. RISK: 1/6 retreats 1 and loses unlocked treasure; otherwise +2 progress, +3 treasure.'
+      '3': '&7DOCK locks treasure and ends your voyage; the finish docks automatically. Rank by finish reached, treasure, then progress.'
+      '4': '&7See configuration and lobby for limits and returns. Solo draws refund; human pot shares never use the solo coefficient.'
+      '5': '&7Timeout/disconnect uses a default action. Leaving or closing after the game starts does not request a refund.'

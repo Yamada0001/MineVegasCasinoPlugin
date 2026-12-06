@@ -1,0 +1,8 @@
+game:
+  scratch:
+    rules:
+      '1': '&7Golden Scratch is solo: buy a ticket for your stake, then scratch to reveal it.'
+      '2': '&7Ticket total return factors: 0 / 1 / 2 / 5 / 20 / 100x.'
+      '3': '&7Fixed respective weights: 600 / 250 / 100 / 40 / 9 / 1 (total 1000).'
+      '4': '&7The prize is fixed when purchased. The reveal order cannot change the reward.'
+      '5': '&7Returns include the stake and use the solo coefficient. Closing does not cancel a purchased ticket.'

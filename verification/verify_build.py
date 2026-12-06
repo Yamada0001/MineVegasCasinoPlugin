@@ -6,6 +6,7 @@ Requires the JDK and Maven used for the build; no Python packages are required.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,12 @@ CHECKS = {
     "QodanaChecks.java": "QodanaChecks",
     "TextApiChecks.java": "TextApiChecks",
     "ManagementChecks.java": "ManagementChecks",
+    "ArcadeCoreChecks.java": "com.minevegascasino.plugin.games.arcade.core.ArcadeCoreChecks",
+    "ArcadePaymentChecks.java": "com.minevegascasino.plugin.games.arcade.ArcadePaymentChecks",
+    "MachineLifecycleChecks.java": "MachineLifecycleChecks",
+    "ArcadeAdapterChecks.java": "com.minevegascasino.plugin.games.arcade.ArcadeAdapterChecks",
+    "ArcadeIconChecks.java": "com.minevegascasino.plugin.games.arcade.ArcadeIconChecks",
+    "ArcadeVisualChecks.java": "com.minevegascasino.plugin.verification.ArcadeVisualChecks",
 }
 
 
@@ -93,7 +100,7 @@ def verify_artifacts() -> Path:
         require(descriptor_value(descriptor, "main") == "com.minevegascasino.plugin.MineVegasCasinoPlugin",
                 "Plugin entrypoint changed")
         require("${project.version}" not in descriptor, "plugin.yml was not Maven-filtered")
-        resources = ["config.yml", "shop.yml"] + [path.relative_to(ROOT / "src/main/resources").as_posix() for path in (ROOT / "src/main/resources/lang").rglob("*.yml")]
+        resources = ["config.yml", "shop.yml", "games.yml", "arcade-models.json"] + [path.relative_to(ROOT / "src/main/resources").as_posix() for path in (ROOT / "src/main/resources/lang").rglob("*.yml")]
         for resource in resources:
             expected = (ROOT / "src/main/resources" / resource).read_bytes()
             require(plugin.read(resource) == expected, f"Resource was filtered or changed: {resource}")
@@ -129,7 +136,14 @@ def verify_java(jar: Path) -> None:
 
 
 def main() -> None:
-    verify_java(verify_artifacts())
+    jar = verify_artifacts()
+    verify_java(jar)
+    # The local pairing tool refuses to use a stale report for a different JAR.
+    report = {"schema": 1, "status": "passed", "jar": jar.name,
+              "jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest(), "checks": list(CHECKS.values()),
+              "live_server_started": False, "live_vault_provider_started": False,
+              "python_tests": "run separately; not claimed by this Java/JAR report"}
+    (ROOT / "target/build-verification.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print("Build verification passed. No Minecraft server or live Vault provider was started.", flush=True)
 
 

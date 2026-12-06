@@ -1,0 +1,8 @@
+game:
+  sicbo:
+    rules:
+      '1': '&7Royal Sic Bo is solo: stake first, then roll three six-sided dice.'
+      '2': '&7Small totals 4–10; Big totals 11–17. All triples are excluded.'
+      '3': '&7Triple means three matching dice, including 1/1/1 and 6/6/6.'
+      '4': '&7Default total returns: Small/Big 2x, Triple 30x; configuration and solo coefficient apply.'
+      '5': '&7A losing choice returns 0. Closing the menu after starting does not refund the stake.'

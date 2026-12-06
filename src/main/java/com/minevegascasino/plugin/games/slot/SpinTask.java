@@ -8,6 +8,7 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
 import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Sched;
 
@@ -29,6 +30,8 @@ public final class SpinTask implements Runnable, GameTask {
    private static final int LAMP_DIM = 2;
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final MachineRef machineRef;
+   private boolean begun;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -45,12 +48,13 @@ public final class SpinTask implements Runnable, GameTask {
    private int lastLamp = -1;
    private int frame = 0;
    private boolean settled = false;
-   private boolean done = false;
+   private volatile boolean done = false;
    private Sched.Handle handle = Sched.NONE;
 
    public SpinTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, int[] var5, double var6, long var8) {
       this.plugin = var1;
       this.machine = var2;
+      this.machineRef = MachineRef.capture(var2);
       double payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
@@ -80,12 +84,22 @@ public final class SpinTask implements Runnable, GameTask {
       this.plan = new SpinPlan(var12, faces, this.kind, System.nanoTime());
    }
 
+   public boolean active() {
+      return !this.done && this.machineRef.isCurrent(this.plugin.machines()) && this.plugin.taskActive(this);
+   }
+
+   @Override
+   public Machine machine() { return this.machine; }
+
    @Override
    public UUID playerId() {
       return this.playerId;
    }
 
-   public void begin() {
+   public synchronized void begin() {
+      if (this.begun || this.done) return;
+      this.begun = true;
+      if (!this.machineRef.isCurrent(this.plugin.machines())) { this.abort(); return; }
       this.machine.busy = true;
       this.plugin.track(this);
       this.plugin.machines().setLabel(this.machine, Lang.text("game.slot.label-spinning"));
@@ -93,10 +107,13 @@ public final class SpinTask implements Runnable, GameTask {
       this.plugin.machines().setLights(this.machine, 0);
       this.play(Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.7F, 1.4F);
       this.handle = Sched.timerAt(this.plugin, this.machine.at(), this, 1L, 1L);
+      if (this.handle == Sched.NONE) this.abort();
    }
 
    @Override
-   public void run() {
+   public synchronized void run() {
+      if (this.done) return;
+      if (!this.active()) { this.abort(); return; }
       try {
          this.tick();
       } catch (Throwable var4) {
@@ -330,15 +347,21 @@ public final class SpinTask implements Runnable, GameTask {
    }
 
    @Override
-   public void abort() {
+   public synchronized void abort() {
       if (!this.done) {
          this.done = true;
          Sched.cancel(this.handle);
-         this.machine.busy = false;
+         if (this.machineRef.token().equals(this.machine.token()) || this.machine.retired()) this.machine.busy = false;
          this.plugin.untrack(this);
-         this.plugin.machines().setLabel(this.machine, this.plugin.cfg().coloredLabel());
-         this.plugin.machines().setLights(this.machine, 0);
-         this.plugin.machines().resetReels(this.machine);
+         try {
+            if (this.machineRef.isCurrent(this.plugin.machines())) {
+               this.plugin.machines().setLabel(this.machine, this.plugin.cfg().coloredLabel());
+               this.plugin.machines().setLights(this.machine, 0);
+               this.plugin.machines().resetReels(this.machine);
+            }
+         } catch (RuntimeException cleanupFailure) {
+            this.plugin.getLogger().log(Level.WARNING, Lang.text("game.common.animation-failed", this.machine.name), cleanupFailure);
+         }
          if (this.settled) {
             this.plugin.getLogger().info(Lang.text("game.common.refund-skipped", this.playerName, this.machine.name));
          } else {

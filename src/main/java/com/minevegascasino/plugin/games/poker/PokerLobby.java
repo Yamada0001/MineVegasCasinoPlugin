@@ -8,6 +8,9 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
+import com.minevegascasino.plugin.machine.MachineView;
+import com.minevegascasino.plugin.util.Sched;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -174,6 +177,7 @@ public final class PokerLobby {
    }
 
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
+      if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       PokerRound active = var0.roundTask(var2);
       if (active != null) {
          var seat = active.seatOf(var1.getUniqueId());
@@ -182,6 +186,7 @@ public final class PokerLobby {
          return;
       }
       PokerLobby var3 = var0.lobby(var2);
+      if (var3 == null) { var1.closeInventory(); return; }
       var3.prune();
       PokerLobby.Holder var4 = new PokerLobby.Holder(var2, var3, var1.getUniqueId());
       Inventory var5 = Bukkit.createInventory(var4, 45, Msg.component(Lang.text("poker.lobby.title", var2.name)));
@@ -304,24 +309,26 @@ public final class PokerLobby {
       boolean cancelled = event.isCancelled();
       event.setCancelled(true);
       if (cancelled || event.getClickedInventory() != top || !holder.owner.equals(player.getUniqueId()) || holder.queued
-         || !player.hasPermission("minevegascasino.use")) return;
+         || !holder.machineRef().isCurrent(plugin.machines()) || !player.hasPermission("minevegascasino.use")) return;
       holder.queued = true;
       com.minevegascasino.plugin.util.Sched.playerLater(plugin, player, () -> {
          holder.queued = false;
-         if (!player.isOnline() || player.getOpenInventory().getTopInventory() != top || !player.hasPermission("minevegascasino.use")) return;
+         if (!holder.machineRef().isCurrent(plugin.machines()) || !player.isOnline() || player.getOpenInventory().getTopInventory() != top || !player.hasPermission("minevegascasino.use")) return;
          clickNow(plugin, player, event, top, holder);
       }, 1L);
    }
 
    private static void clickNow(MineVegasCasinoPlugin var0, Player var1, InventoryClickEvent var2, Inventory var3, PokerLobby.Holder var4) {
       var2.setCancelled(true);
+      if (!var4.machineRef().isCurrent(var0.machines())) { var1.closeInventory(); return; }
       if (var2.getClickedInventory() == var3) {
          Machine var5 = var4.machine;
          PokerLobby var6 = var0.lobby(var5);
+         if (var6 == null) { var1.closeInventory(); return; }
          var6.prune();
          if (var4.lobby != var6 || var4.version != var6.version || var5.busy || var0.machines().get(var5.name) != var5) {
             var1.closeInventory();
-            open(var0, var1, var5);
+            if (var4.machineRef().isCurrent(var0.machines()) && !var5.busy) open(var0, var1, var5);
             return;
          }
          int var7 = var2.getRawSlot();
@@ -394,81 +401,72 @@ public final class PokerLobby {
       }
    }
 
-   private static void start(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
-      PokerLobby var3 = var0.lobby(var2);
-      if (!var0.cfg().ready()) {
-         var0.msg().send(var1, Lang.text("poker.lobby.message.invalid_config"));
-      } else if (var2.busy) {
-         var0.msg().send(var1, Lang.text("poker.lobby.message.busy"));
-      } else if (!var3.isHost(var1.getUniqueId())) {
-         var0.msg().send(var1, Lang.text("poker.lobby.message.only_host_deals"));
-      } else {
-         var3.prune();
-         List<Player> var4 = var3.onlinePlayers();
-         if (var4.size() < 2) {
-            var0.msg().send(var1, Lang.text("poker.lobby.message.not_enough_players"));
-         } else {
-            World var5 = Bukkit.getWorld(var2.worldName);
-
-            for (Player var12 : var4) {
-               if (!var12.hasPermission("minevegascasino.use")) {
-                  var0.msg().send(var1, Lang.text("poker.lobby.message.player_no_permission", var12.getName()));
-                  return;
-               }
-
-               if (var5 == null || !var12.getWorld().equals(var5) || var12.getLocation().distanceSquared(var2.center(var5)) > 64.0) {
-                  var0.msg().send(var1, Lang.text("poker.lobby.message.player_too_far", var12.getName()));
-                  var0.msg().send(var12, Lang.text("poker.lobby.message.you_too_far", var2.name));
-                  return;
-               }
-
-               if (!var0.eco().has(var12, var3.ante())) {
-                  var0.msg().send(var1, Lang.text("poker.lobby.message.player_cannot_afford", var12.getName(), var3.ante()));
-                  var0.msg().send(var12, Lang.text("poker.lobby.message.you_cannot_afford", var3.ante()));
-                  return;
-               }
-
-               if (var0.isSpinning(var12)) {
-                  var0.msg().send(var1, Lang.text("poker.lobby.message.player_pending", var12.getName()));
-                  return;
-               }
-            }
-
-            int var11 = var3.ante();
-            ArrayList<PokerRound.Sit> var7 = new ArrayList<>(var4.size());
-
-            for (Player var9 : var4) {
-               int var10 = var3.seatOf(var9.getUniqueId());
-               var7.add(new PokerRound.Sit(var9, Math.max(0, var10)));
-            }
-
-            for (Player var14 : var4) {
-               if (var14.getOpenInventory().getTopInventory().getHolder() instanceof PokerLobby.Holder) {
-                  var14.closeInventory();
-               }
-            }
-
-            if (PokerRound.start(var0, var2, var11, var7)) {
-               var3.clear();
-            } else {
-               var0.msg().send(var1, Lang.text("poker.lobby.message.deal_failed"));
-               refresh(var0, var2);
-            }
-
-         }
+   private static void start(MineVegasCasinoPlugin plugin, Player host, Machine machine) {
+      if (!plugin.machines().isCurrent(machine)) { host.closeInventory(); return; }
+      PokerLobby lobby = plugin.lobby(machine);
+      if (lobby == null) return;
+      if (!plugin.cfg().ready() || machine.busy || !lobby.isHost(host.getUniqueId())) return;
+      lobby.prune();
+      List<Player> players = lobby.onlinePlayers();
+      if (players.size() < 2) {
+         plugin.msg().send(host, Lang.text("poker.lobby.message.not_enough_players"));
+         return;
       }
+      MachineRef ref = MachineRef.capture(machine);
+      long version = lobby.version;
+      int ante = lobby.ante();
+      List<PokerRound.Sit> participants = new ArrayList<>();
+      for (Player player : players) participants.add(new PokerRound.Sit(player, lobby.seatOf(player.getUniqueId())));
+      java.util.concurrent.atomic.AtomicInteger remaining = new java.util.concurrent.atomic.AtomicInteger(players.size());
+      java.util.concurrent.atomic.AtomicBoolean failed = new java.util.concurrent.atomic.AtomicBoolean();
+      java.util.concurrent.atomic.AtomicBoolean completed = new java.util.concurrent.atomic.AtomicBoolean();
+      // Expiry owns no money/reservations and cannot retry or launch a late round.
+      Sched.later(plugin, () -> completed.set(true), 60L);
+      for (Player player : players) Sched.player(plugin, player, () -> {
+         World world = Bukkit.getWorld(machine.worldName);
+         if (!ref.isCurrent(plugin.machines()) || !player.isOnline() || !player.hasPermission("minevegascasino.use")
+            || world == null || !player.getWorld().equals(world) || player.getLocation().distanceSquared(machine.center(world)) > 64.0
+            || plugin.isSpinning(player) || !plugin.eco().has(player, ante)) failed.set(true);
+         if (remaining.decrementAndGet() != 0 || !completed.compareAndSet(false, true)) return;
+         if (failed.get()) {
+            PokerRound.tell(plugin, host, Lang.text("poker.lobby.message.deal_failed"));
+            return;
+         }
+         org.bukkit.Location at = machine.at();
+         if (at == null) return;
+         Sched.runAt(plugin, at, () -> {
+            if (!ref.isCurrent(plugin.machines()) || lobby.version != version || machine.busy) return;
+            if (PokerRound.start(plugin, machine, ante, participants)) {
+               lobby.clear();
+               for (Player viewer : players) Sched.player(plugin, viewer, () -> {
+                  if (viewer.getOpenInventory().getTopInventory().getHolder() instanceof MachineView view
+                     && view.machineRef().equals(ref)) viewer.closeInventory();
+               });
+            } else {
+               PokerRound.tell(plugin, host, Lang.text("poker.lobby.message.deal_failed"));
+               refresh(plugin, machine);
+            }
+         });
+      });
    }
 
    public static void refresh(MineVegasCasinoPlugin plugin, Machine machine) {
+      if (!plugin.machines().isCurrent(machine)) return;
+      MachineRef ref = MachineRef.capture(machine);
       for (Player viewer : Bukkit.getOnlinePlayers()) {
          com.minevegascasino.plugin.util.Sched.player(plugin, viewer, () -> {
-            if (viewer.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder && holder.machine == machine)
+            if (ref.isCurrent(plugin.machines()) && viewer.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder
+               && holder.machine == machine && holder.machineRef().equals(ref))
                open(plugin, viewer, machine);
          });
       }
    }
 
-   public static final class Holder implements InventoryHolder {
+   public static final class Holder implements InventoryHolder, MachineView {
+      private final MachineRef ref;
+
+      @Override
+      public MachineRef machineRef() { return this.ref; }
       public final Machine machine;
       private Inventory inv;
       private final PokerLobby lobby;
@@ -478,6 +476,7 @@ public final class PokerLobby {
 
       Holder(Machine machine, PokerLobby lobby, UUID owner) {
          this.machine = machine;
+         this.ref = MachineRef.capture(machine);
          this.owner = owner;
          this.lobby = lobby;
          this.version = lobby.version;

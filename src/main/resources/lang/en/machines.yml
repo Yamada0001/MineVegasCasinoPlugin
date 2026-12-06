@@ -7,6 +7,12 @@ machine:
     roulette: Roulette Table
     slot: Slot Machine
     wheel: Wheel of Fortune
+    sicbo: Royal Sic Bo
+    mines: Vault Mines
+    scratch: Golden Scratch
+    pressdice: Dice Crown
+    memory: Royal Pairs
+    voyage: Casino Voyage
   label: '&6&lMineVegas &7&oRight-click to play'
   label-blackjack: '&6&lBlackjack &7&oRight-click to sit'
   label-derby: '&6&lDuck Derby &7&oRight-click to bet'
@@ -14,6 +20,12 @@ machine:
   label-poker: '&6&lTexas Hold''em &7&oRight-click to sit'
   label-roulette: '&6&lRoulette &7&oRight-click to bet'
   label-wheel: '&6&lWheel of Fortune &7&oRight-click to play'
+  label-sicbo: '&6&lRoyal Sic Bo &7&oRight-click to bet'
+  label-mines: '&6&lVault Mines &7&oRight-click to explore'
+  label-scratch: '&6&lGolden Scratch &7&oRight-click to buy a ticket'
+  label-pressdice: '&6&lDice Crown &7&oRight-click to sit'
+  label-memory: '&6&lRoyal Pairs &7&oRight-click to sit'
+  label-voyage: '&6&lCasino Voyage &7&oRight-click to sit'
 symbols:
   amethyst: '&d&lAmethyst'
   dew: '&3&lMoon Dew'

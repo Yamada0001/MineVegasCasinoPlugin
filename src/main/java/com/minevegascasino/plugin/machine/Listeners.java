@@ -70,6 +70,12 @@ public final class Listeners implements Listener {
       }
    }
 
+   @EventHandler
+   public void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent event) {
+      // Entity loads also occur in chunks with no remaining machine registry entry.
+      for (Entity entity : event.getEntities()) this.plugin.machines().removeOrphan(entity);
+   }
+
    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
    public void onInteractEntity(PlayerInteractEntityEvent var1) {
       if (var1.getHand() == EquipmentSlot.HAND) {
@@ -145,6 +151,9 @@ public final class Listeners implements Listener {
                            this.plugin.msg().send(var3, Lang.text("hardening.listeners.occupied"));
                         }
                         break;
+                     case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE:
+                        // The main integration supplies the arcade GUI dispatch here.
+                        break;
                      default:
                         SlotGui.openPanel(this.plugin, var3, var2);
                   }
@@ -159,6 +168,14 @@ public final class Listeners implements Listener {
       Inventory var2 = var1.getView().getTopInventory();
       InventoryHolder var3 = var2.getHolder();
       if (var1.getWhoClicked() instanceof Player var4) {
+         if (var3 instanceof MachineView view && !view.machineRef().isCurrent(this.plugin.machines())) {
+            var1.setCancelled(true);
+            Sched.player(this.plugin, var4, () -> {
+               if (var4.getOpenInventory().getTopInventory() == var2) var4.closeInventory();
+            });
+            return;
+         }
+         // Extension point: dispatch future machine-specific holders after this shared epoch guard.
          if (isGameView(var3)) {
             if (var1.isCancelled()) {
                return;
@@ -378,16 +395,16 @@ public final class Listeners implements Listener {
                   case 8 -> var2.closeInventory();
                   case 11 -> {
                      var2.closeInventory();
-                     var7.hit();
+                     this.machineAction(var5.machineRef(), var7::hit);
                   }
                   case 13 -> {
                      var2.closeInventory();
-                     var7.stand();
+                     this.machineAction(var5.machineRef(), var7::stand);
                   }
                   case 15 -> {
                      if (var7.canDouble()) {
                         var2.closeInventory();
-                        var7.doubleDown();
+                        this.machineAction(var5.machineRef(), var7::doubleDown);
                      } else {
                         var2.playSound(var2.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6F, 0.8F);
                      }
@@ -435,7 +452,7 @@ public final class Listeners implements Listener {
                   case 11:
                      if (var7.canCall()) {
                         var2.closeInventory();
-                        var7.call();
+                        this.machineAction(var5.machineRef(), var7::call);
                      } else {
                         var2.playSound(var2.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6F, 0.8F);
                      }
@@ -443,7 +460,7 @@ public final class Listeners implements Listener {
                   case 13:
                      if (var7.canFold()) {
                         var2.closeInventory();
-                        var7.fold();
+                        this.machineAction(var5.machineRef(), var7::fold);
                      }
                }
             }
@@ -482,20 +499,26 @@ public final class Listeners implements Listener {
       }
    }
 
+   private void machineAction(MachineRef ref, Runnable action) {
+      Location at = ref.machine().at();
+      if (at != null) Sched.runAt(this.plugin, at, () -> {
+         if (ref.isCurrent(this.plugin.machines())) action.run();
+      });
+   }
+
    private void nextTick(Player player, Runnable action) {
       Inventory current = player.getOpenInventory().getTopInventory();
+      MachineRef ref = current.getHolder() instanceof MachineView view ? view.machineRef() : null;
       Sched.playerLater(this.plugin, player, () -> {
-         if (player.isOnline() && player.getOpenInventory().getTopInventory() == current && player.hasPermission("minevegascasino.use")) {
+         if ((ref == null || ref.isCurrent(this.plugin.machines())) && player.isOnline()
+            && player.getOpenInventory().getTopInventory() == current && player.hasPermission("minevegascasino.use")) {
             action.run();
          }
       }, 1L);
    }
 
    private static boolean isGameView(InventoryHolder holder) {
-      return holder instanceof SlotGui.Holder || holder instanceof WheelGui.Holder || holder instanceof DerbyGui.Holder
-         || holder instanceof PlinkoGui.Holder || holder instanceof RouletteGui.Holder || holder instanceof BlackjackGui.Holder
-         || holder instanceof PokerGui.Holder || holder instanceof RankGui.Holder || holder instanceof PokerLobby.Holder
-         || holder instanceof PokerRound.Holder;
+      return holder instanceof MachineView;
    }
 
    @EventHandler(priority = EventPriority.LOWEST)

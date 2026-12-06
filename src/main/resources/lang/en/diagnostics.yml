@@ -71,6 +71,7 @@ service:
     build-stamp: 'Loaded JAR: {0} · {1} B · SHA-256 {2}… (reload the plugin after changing the JAR to avoid missing-class errors)'
     build-stamp-failed: 'Could not read the plugin JAR fingerprint (the plugin can still run): {0}'
     config-warning: '[Config] {0}'
+    invalid-games: 'Invalid games.yml; new arcade games are unavailable: {0}'
     economy-connected: 'Connected to economy provider: {0}'
     invalid-symbols: The symbol table has fewer than two valid symbols. Disabling the plugin. Check the symbols section in config.yml.
     machine-start-schedule-failed: 'Could not schedule machine startup. Machines will be repaired when their chunks load: {0}'

@@ -7,6 +7,8 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
+import com.minevegascasino.plugin.machine.MachineView;
 import com.minevegascasino.plugin.machine.Payouts;
 
 import java.util.ArrayList;
@@ -35,6 +37,7 @@ public final class DerbyGui {
    }
 
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
+      if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       SlotConfig var3 = var0.cfg();
       DerbyGui.Holder var4 = new DerbyGui.Holder(var2);
       Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.derby.title", var2.name)));
@@ -101,12 +104,17 @@ public final class DerbyGui {
       var1.openInventory(var5);
    }
 
-   public static final class Holder implements InventoryHolder {
+   public static final class Holder implements InventoryHolder, MachineView {
+      private final MachineRef ref;
+
+      @Override
+      public MachineRef machineRef() { return this.ref; }
       public final Machine machine;
       private Inventory inv;
 
       Holder(Machine var1) {
          this.machine = var1;
+         this.ref = MachineRef.capture(var1);
       }
 
       void bind(Inventory var1) {

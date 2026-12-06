@@ -1,0 +1,8 @@
+game:
+  mines:
+    rules:
+      '1': '&7Vault Mines is solo on 25 cells; defaults are 3 mines and at most 8 safe reveals.'
+      '2': '&7Each safe reveal increases the cash-out return. See the preview for current limits.'
+      '3': '&7Base return factor = configured return rate / probability of all safe reveals (default 96%).'
+      '4': '&7Cash out voluntarily or settle at the safe-reveal limit. Hitting a mine returns 0.'
+      '5': '&7The solo payout coefficient applies. Closing or disconnecting does not request a refund.'

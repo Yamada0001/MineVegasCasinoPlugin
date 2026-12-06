@@ -235,15 +235,7 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
                this.plugin.msg().send(sender, Lang.text("command.admin.machine-type"));
                return;
             }
-            Machine.Kind kind = switch (type) {
-               case SLOT -> Machine.Kind.SLOT;
-               case WHEEL -> Machine.Kind.WHEEL;
-               case DERBY -> Machine.Kind.DERBY;
-               case PLINKO -> Machine.Kind.PLINKO;
-               case ROULETTE -> Machine.Kind.ROULETTE;
-               case BLACKJACK -> Machine.Kind.BLACKJACK;
-               case POKER -> Machine.Kind.POKER;
-            };
+            Machine.Kind kind = Machine.Kind.valueOf(type.name());
             this.create(sender, (Player)sender, args[2], kind);
          }
          case REMOVE -> {

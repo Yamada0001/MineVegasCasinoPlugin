@@ -6,6 +6,7 @@ import com.minevegascasino.plugin.data.Ledger;
 import com.minevegascasino.plugin.data.Ranking;
 import com.minevegascasino.plugin.economy.Eco;
 import com.minevegascasino.plugin.economy.Points;
+import com.minevegascasino.plugin.games.arcade.ArcadeService;
 import com.minevegascasino.plugin.games.blackjack.BlackjackTask;
 import com.minevegascasino.plugin.games.derby.DerbyTask;
 import com.minevegascasino.plugin.games.derby.RacePlan;
@@ -24,6 +25,8 @@ import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Listeners;
 import com.minevegascasino.plugin.machine.Machine;
 import com.minevegascasino.plugin.machine.MachineManager;
+import com.minevegascasino.plugin.machine.MachineRef;
+import com.minevegascasino.plugin.machine.MachineView;
 import com.minevegascasino.plugin.shop.Shop;
 import com.minevegascasino.plugin.util.ChatInput;
 import com.minevegascasino.plugin.util.Debug;
@@ -45,6 +48,7 @@ import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -60,6 +64,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    private Ledger ledger;
    private Points points;
    private Shop shop;
+   private ArcadeService arcade;
    private ChatInput chat;
    private final Debug debug = new Debug();
    private final Random random = new Random();
@@ -68,6 +73,11 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    private final Map<UUID, Integer> colors = new ConcurrentHashMap<>();
    private final Map<Machine, PokerLobby> lobbies = new ConcurrentHashMap<>();
    private final Set<GameTask> running = ConcurrentHashMap.newKeySet();
+   private final Map<UUID, Machine> playerClaims = new ConcurrentHashMap<>();
+   private record LaunchAccess(UUID player, Location location, boolean permitted) {}
+   private record PreparedGame(GameTask task, Runnable begin) {}
+   private final ThreadLocal<LaunchAccess> launchAccess = new ThreadLocal<>();
+   private volatile boolean acceptingGames = true;
    private File betsFile;
    private Sched.Handle saveTask;
    private Sched.Handle betsSaveTask;
@@ -112,6 +122,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       return this.shop;
    }
 
+   public ArcadeService arcade() { return this.arcade; }
+
    public ChatInput chat() {
       return this.chat;
    }
@@ -123,6 +135,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    @Override
    public void onEnable() {
       instance = this;
+      this.acceptingGames = true;
       this.saveDefaultConfig();
       Lang.load(this);
       this.config = new SlotConfig();
@@ -185,6 +198,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
             slotCommand.setExecutor(var5);
             slotCommand.setTabCompleter(var5);
 
+            this.arcade = new ArcadeService(this);
+            this.getServer().getPluginManager().registerEvents(this.arcade, this);
             this.getServer().getPluginManager().registerEvents(new Listeners(this), this);
             this.getServer().getPluginManager().registerEvents(new com.minevegascasino.plugin.command.AdminPanel(this), this);
             this.getServer().getPluginManager().registerEvents(this.chat, this);
@@ -208,13 +223,19 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
    @Override
    public void onDisable() {
+      this.acceptingGames = false;
       com.minevegascasino.plugin.command.AdminPanel.invalidate();
       com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
+      if (this.machines != null) {
+         for (Machine machine : this.machines.all()) { machine.renewToken(); this.invalidateMachineViews(machine); }
+      }
+      if (this.arcade != null) this.arcade.clear();
       for (GameTask var3 : new ArrayList<>(this.running)) {
          var3.abort();
       }
 
       this.running.clear();
+      this.playerClaims.clear();
       if (this.rankTicker != null) {
          Sched.cancel(this.rankTicker);
          this.rankTicker = null;
@@ -315,18 +336,9 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
-   public boolean isSpinning(Player var1) {
-      for (GameTask var3 : this.running) {
-         if (var3.playerId() != null && var3.playerId().equals(var1.getUniqueId())) {
-            return true;
-         }
-
-         if (var3 instanceof PokerRound var4 && var4.has(var1.getUniqueId())) {
-            return true;
-         }
-      }
-
-      return false;
+   public boolean isSpinning(Player player) {
+       UUID id = player.getUniqueId();
+       return this.playerClaims.containsKey(id) || this.running.stream().anyMatch(task -> task.participantIds().contains(id));
    }
 
    public int laneOf(Player var1) {
@@ -356,21 +368,56 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    }
 
    public boolean startSpin(Player player, Machine machine) {
-      return switch (machine.kind) {
-         case WHEEL -> this.startWheel(player, machine);
-         case DERBY -> this.startRace(player, machine);
-         case PLINKO -> this.startPlinko(player, machine);
-         case ROULETTE -> this.startRoulette(player, machine);
-         case BLACKJACK -> this.startBlackjack(player, machine);
-         case POKER -> this.startPoker(player, machine);
-         case SLOT -> this.startSlot(player, machine);
-      };
+    if (!this.acceptingGames || !this.machines.isCurrent(machine)) {
+        this.msg.send(player, Lang.text("game.arcade.deleted"));
+           return false;
+       }
+       if (ArcadeService.supports(machine.kind)) {
+           this.arcade.open(player, machine);
+           return false;
+       }
+       if (!this.nearMachine(player, machine)) {
+           this.msg.send(player, Lang.text("service.plugin.play.too-far"));
+           return false;
+       }
+    MachineRef ref = MachineRef.capture(machine);
+    LaunchAccess access = new LaunchAccess(player.getUniqueId(), player.getLocation().clone(), player.hasPermission("minevegascasino.use"));
+    var location = machine.at();
+       if (location == null) return false;
+       return Sched.runAt(this, location, () -> {
+        if (!this.acceptingGames || !ref.isCurrent(this.machines) || Bukkit.getPlayer(access.player()) != player) return;
+        this.launchAccess.set(access);
+        try {
+            switch (machine.kind) {
+                case SLOT -> this.startSlot(player, machine);
+                case WHEEL -> this.startWheel(player, machine);
+                case DERBY -> this.startRace(player, machine);
+                case PLINKO -> this.startPlinko(player, machine);
+                case ROULETTE -> this.startRoulette(player, machine);
+                case BLACKJACK -> this.startBlackjack(player, machine);
+                case POKER -> this.startPoker(player, machine);
+                default -> throw new IllegalArgumentException("Not a legacy game");
+            }
+        } finally {
+            this.launchAccess.remove();
+        }
+       }) != Sched.NONE;
    }
 
    private boolean nearMachine(Player player, Machine machine) {
-      World world = Bukkit.getWorld(machine.worldName);
-      return world != null && player.getWorld().equals(world)
-         && player.getLocation().distanceSquared(machine.center(world)) <= 64.0;
+       LaunchAccess access = this.launchAccess.get();
+       Location location = access != null && access.player().equals(player.getUniqueId()) ? access.location() : player.getLocation();
+       World world = Bukkit.getWorld(machine.worldName);
+       return world != null && world.equals(location.getWorld()) && location.distanceSquared(machine.center(world)) <= 64.0;
+   }
+
+   private boolean playPermission(Player player) {
+       LaunchAccess access = this.launchAccess.get();
+       return access != null && access.player().equals(player.getUniqueId()) ? access.permitted() : player.hasPermission("minevegascasino.use");
+   }
+
+   private void playMessage(Player player, String text) {
+       Sched.player(this, player, () -> this.msg.send(player, text));
    }
 
    private boolean safePayout(Machine machine, int bet) {
@@ -384,6 +431,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          case ROULETTE -> 27.75;
          case BLACKJACK -> 4.0;
          case POKER -> 55.0;
+         default -> 0.0;
       };
       try {
          if (!Double.isFinite(maximum) || maximum < 0) return false;
@@ -395,33 +443,42 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
-   private boolean charge(Player var1, Machine var2, int var3) {
-      if (!this.config.ready()) {
-         this.msg.send(var1, Lang.text("service.plugin.play.invalid-config"));
+   private boolean charge(Player var1, Machine var2, int var3, MachineRef expected) {
+      if (!this.acceptingGames || !expected.isCurrent(this.machines)) {
+         Sched.player(this, var1, () -> this.playMessage(var1, Lang.text("game.arcade.deleted")));
          return false;
-      } else if (!var1.hasPermission("minevegascasino.use")) {
-         this.msg.send(var1, Lang.text("service.plugin.play.no-permission"));
+      } else if (!this.config.ready()) {
+         this.playMessage(var1, Lang.text("service.plugin.play.invalid-config"));
+         return false;
+      } else if (!this.playPermission(var1)) {
+         this.playMessage(var1, Lang.text("service.plugin.play.no-permission"));
          return false;
       } else if (var2.busy) {
-         this.msg.send(var1, this.config.msgSpinning);
+         this.playMessage(var1, this.config.msgSpinning);
          return false;
       } else if (this.isSpinning(var1)) {
-         this.msg.send(var1, this.config.msgBusy);
+         this.playMessage(var1, this.config.msgBusy);
          return false;
       } else if (!this.safePayout(var2, var3)) {
-         this.msg.send(var1, Lang.text("admin.factor.overflow"));
+         this.playMessage(var1, Lang.text("admin.factor.overflow"));
          return false;
       } else if (!this.eco.has(var1, var3)) {
-         this.msg.send(var1, Msg.fill(this.config.msgNoMoney, "bet", String.valueOf(var3)));
+         this.playMessage(var1, Msg.fill(this.config.msgNoMoney, "bet", String.valueOf(var3)));
+         return false;
+      } else if (!expected.isCurrent(this.machines)) {
          return false;
       } else if (!this.machines.ensure(var2)) {
-         this.msg.send(var1, Lang.text("service.plugin.play.unloaded-world"));
+         this.playMessage(var1, Lang.text("service.plugin.play.unloaded-world"));
          return false;
       } else if (!this.nearMachine(var1, var2)) {
-         this.msg.send(var1, Lang.text("service.plugin.play.too-far"));
+         this.playMessage(var1, Lang.text("service.plugin.play.too-far"));
+         return false;
+      } else if (!this.reservePlayers(var2, Set.of(var1.getUniqueId()))) {
+         this.playMessage(var1, this.config.msgBusy);
          return false;
       } else if (!this.eco.take(var1, var3)) {
-         this.msg.send(var1, Lang.text("service.plugin.play.charge-failed"));
+         this.releasePlayers(var2, Set.of(var1.getUniqueId()));
+         this.playMessage(var1, Lang.text("service.plugin.play.charge-failed"));
          this.getLogger().warning(Lang.text("service.plugin.play.charge-warning", var1.getName(), var3, var2.name));
          return false;
       } else {
@@ -429,22 +486,36 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
-   private boolean play(Player var1, Machine var2, int var3, Runnable var4) {
-      if (!this.charge(var1, var2, var3)) {
-         return false;
-      }
-
-      try {
-         var2.busy = true;
-         var4.run();
-         return true;
-      } catch (Throwable var7) {
-         var2.busy = false;
-         this.getLogger().log(Level.SEVERE, Lang.text("service.plugin.play.start-failed", var1.getName(), var2.name, var3), var7);
-         boolean var6 = this.eco.give(var1, var3);
-         this.msg.send(var1, var6 ? Lang.text("service.plugin.play.refunded", var3) : Lang.text("service.plugin.play.refund-failed"));
-         return false;
-      }
+   private boolean play(Player player, Machine machine, int stake, java.util.function.Supplier<PreparedGame> factory) {
+       MachineRef expected = MachineRef.capture(machine);
+       if (!this.charge(player, machine, stake, expected)) return false;
+       PreparedGame prepared = null;
+       try {
+           if (!this.acceptingGames || !expected.isCurrent(this.machines)) {
+               boolean refunded = this.eco.give(player, stake);
+               this.playMessage(player, refunded ? Lang.text("service.plugin.play.refunded", stake) : Lang.text("service.plugin.play.refund-failed"));
+               if (!refunded) this.getLogger().severe("Stale launch refund requires manual review: " + player.getUniqueId() + " " + stake);
+               return false;
+           }
+           prepared = factory.get();
+           prepared.begin().run();
+           return this.running.contains(prepared.task());
+       } catch (Throwable failure) {
+           this.getLogger().log(Level.SEVERE, Lang.text("service.plugin.play.start-failed", player.getName(), machine.name, stake), failure);
+           if (prepared != null) {
+               // Once a task owns the stake, only its idempotent abort may refund it.
+               // It may already have refunded and untracked itself before throwing.
+               try { prepared.task().abort(); }
+               catch (RuntimeException refundFailure) { this.getLogger().log(Level.SEVERE, "Game abort requires manual review", refundFailure); }
+           } else {
+               boolean refunded = this.eco.give(player, stake);
+               this.playMessage(player, refunded ? Lang.text("service.plugin.play.refunded", stake) : Lang.text("service.plugin.play.refund-failed"));
+           }
+           return false;
+       } finally {
+           // Keeps claims owned by tracked games, but also releases aborted pre-track startups.
+           this.releasePlayers(machine, Set.of(player.getUniqueId()));
+       }
    }
 
    private boolean startSlot(Player var1, Machine var2) {
@@ -454,7 +525,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          int[] var5 = var4 == null ? this.config.odds.spin(this.random) : Debug.slotResult(this.config, var4);
          double var6 = this.config.odds.multiplier(var5[0], var5[1], var5[2]);
          long var8 = Math.round(var3 * var6);
-         new SpinTask(this, var2, var1, var3, var5, var6, var8).begin();
+         SpinTask task = new SpinTask(this, var2, var1, var3, var5, var6, var8);
+         return new PreparedGame(task, task::begin);
       });
    }
 
@@ -465,7 +537,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          int var5 = Debug.wheelSegment(var4);
          int var6 = var5 >= 0 ? var5 : WheelTable.roll(this.random);
          long var7 = WheelTable.payout(var3, var6, this.config.wheelDivisor);
-         new WheelTask(this, var2, var1, var3, var6, var7).begin();
+         WheelTask task = new WheelTask(this, var2, var1, var3, var6, var7);
+         return new PreparedGame(task, task::begin);
       });
    }
 
@@ -477,7 +550,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          int var6 = Debug.derbyWinner(var5, var4);
          int var7 = var6 >= 0 ? var6 : this.random.nextInt(4);
          RacePlan.Plan var8 = RacePlan.plan(var7, this.random.nextLong());
-         new DerbyTask(this, var2, var1, var3, var4, var8).begin();
+         DerbyTask task = new DerbyTask(this, var2, var1, var3, var4, var8);
+         return new PreparedGame(task, task::begin);
       });
    }
 
@@ -485,7 +559,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       int var3 = this.betOf(var1);
       return this.play(var1, var2, var3, () -> {
          Debug.Entry var4 = this.debug.take(var1.getUniqueId(), var2);
-         new PlinkoTask(this, var2, var1, var3, this.random.nextLong(), Debug.plinkoPocket(var4)).begin();
+         PlinkoTask task = new PlinkoTask(this, var2, var1, var3, this.random.nextLong(), Debug.plinkoPocket(var4));
+         return new PreparedGame(task, task::begin);
       });
    }
 
@@ -496,7 +571,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          Debug.Entry var5 = this.debug.take(var1.getUniqueId(), var2);
          int var6 = Debug.roulettePocket(var5, var4);
          int var7 = var6 >= 0 ? var6 : this.random.nextInt(37);
-         new RouletteTask(this, var2, var1, var3, var4, var7).begin();
+         RouletteTask task = new RouletteTask(this, var2, var1, var3, var4, var7);
+         return new PreparedGame(task, task::begin);
       });
    }
 
@@ -504,7 +580,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       int var3 = this.betOf(var1);
       return this.play(var1, var2, var3, () -> {
          Debug.Entry var4 = this.debug.take(var1.getUniqueId(), var2);
-         new BlackjackTask(this, var2, var1, var3, this.random.nextLong(), Debug.blackjackNatural(var4)).begin();
+         BlackjackTask task = new BlackjackTask(this, var2, var1, var3, this.random.nextLong(), Debug.blackjackNatural(var4));
+         return new PreparedGame(task, task::begin);
       });
    }
 
@@ -520,9 +597,13 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
    private boolean startPoker(Player var1, Machine var2) {
       int var3 = this.betOf(var1);
-      boolean var4 = this.play(var1, var2, var3, () -> new PokerTask(this, var2, var1, var3, this.random.nextLong()).begin());
+      boolean var4 = this.play(var1, var2, var3, () -> {
+         PokerTask task = new PokerTask(this, var2, var1, var3, this.random.nextLong());
+         return new PreparedGame(task, task::begin);
+      });
       if (var4) {
-         this.lobby(var2).clear();
+         PokerLobby lobby = this.lobby(var2);
+         if (lobby != null) lobby.clear();
       }
 
       return var4;
@@ -549,7 +630,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    }
 
    public PokerLobby lobby(Machine machine) {
-      return this.lobbies.computeIfAbsent(machine, key -> new PokerLobby(key, this.config.defaultBet));
+      return this.machines.isCurrent(machine)
+         ? this.lobbies.computeIfAbsent(machine, key -> new PokerLobby(key, this.config.defaultBet)) : null;
    }
 
    public void dropLobby(Machine var1) {
@@ -564,12 +646,70 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
-   public void track(GameTask var1) {
-      this.running.add(var1);
+   public synchronized boolean reservePlayers(Machine machine, Set<UUID> players) {
+       if (!this.acceptingGames || !this.machines.isCurrent(machine) || machine.busy
+        || this.playerClaims.containsValue(machine) || players.isEmpty()) return false;
+       for (UUID id : players) {
+           if (id == null || this.playerClaims.containsKey(id)
+               || this.running.stream().anyMatch(task -> task.participantIds().contains(id))) return false;
+       }
+    players.forEach(id -> this.playerClaims.put(id, machine));
+    machine.busy = true;
+    return true;
    }
 
-   public void untrack(GameTask var1) {
-      this.running.remove(var1);
+   public synchronized void releasePlayers(Machine machine, Set<UUID> players) {
+       for (UUID id : players) {
+           if (this.running.stream().noneMatch(task -> task.participantIds().contains(id))) this.playerClaims.remove(id, machine);
+       }
+       if (!this.playerClaims.containsValue(machine) && this.running.stream().noneMatch(task -> task.machine() == machine)) machine.busy = false;
+   }
+
+   public boolean taskActive(GameTask task) {
+       return this.running.contains(task) && this.machines.isCurrent(task.machine());
+   }
+
+   public void invalidateMachineViews(Machine machine) {
+       for (Player player : Bukkit.getOnlinePlayers()) {
+           Sched.player(this, player, () -> {
+               if (player.getOpenInventory().getTopInventory().getHolder() instanceof MachineView view && view.machine() == machine) {
+                   player.closeInventory();
+               }
+           });
+       }
+   }
+
+   public void abortMachine(Machine machine) {
+       this.dropLobby(machine);
+       Runnable abort = () -> {
+           if (this.arcade != null) this.arcade.abort(machine);
+           for (GameTask task : List.copyOf(this.running)) {
+               if (task.machine() == machine) {
+                   try { task.abort(); }
+                   catch (RuntimeException ex) { this.getLogger().log(Level.SEVERE, "Cannot abort game on " + machine.name, ex); }
+               }
+           }
+       };
+       var location = machine.at();
+    if (Sched.folia() && location != null && !Bukkit.isOwnedByCurrentRegion(location)) Sched.runAt(this, location, abort);
+    else abort.run();
+   }
+
+   public synchronized void track(GameTask task) {
+       if (!this.machines.isCurrent(task.machine())) throw new IllegalStateException("Retired machine cannot own a game");
+       for (UUID id : task.participantIds()) {
+           Machine claim = this.playerClaims.get(id);
+           if (claim != null && claim != task.machine()) throw new IllegalStateException("Player already reserved by another game");
+           if (this.running.stream().anyMatch(other -> other != task && other.participantIds().contains(id))) {
+               throw new IllegalStateException("Player already playing");
+           }
+       }
+       task.participantIds().forEach(id -> this.playerClaims.put(id, task.machine()));
+       this.running.add(task);
+   }
+
+   public synchronized void untrack(GameTask task) {
+       if (this.running.remove(task)) this.releasePlayers(task.machine(), task.participantIds());
    }
 
    public Set<GameTask> running() {
@@ -688,33 +828,58 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    }
 
    public void reloadEverything() {
-      com.minevegascasino.plugin.command.AdminPanel.invalidate();
-      com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
-      this.lobbies.clear();
-      for (GameTask var3 : new ArrayList<>(this.running)) {
-         var3.abort();
-      }
+       if (!this.acceptingGames) return;
+       this.acceptingGames = false;
+       com.minevegascasino.plugin.command.AdminPanel.invalidate();
+       com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
+       List<Machine> snapshot = this.machines == null ? List.of() : List.copyOf(this.machines.all());
+       for (Machine machine : snapshot) { machine.renewToken(); this.invalidateMachineViews(machine); }
+       if (snapshot.isEmpty()) { this.finishReload(); return; }
+       var pending = new java.util.concurrent.atomic.AtomicInteger(snapshot.size());
+       var failed = new java.util.concurrent.atomic.AtomicBoolean();
+       Runnable completed = () -> {
+           if (pending.decrementAndGet() != 0) return;
+           Runnable finish = () -> {
+               if (failed.get()) {
+                   this.getLogger().severe("Reload stopped: a machine owner queue was unavailable; no new configuration was applied");
+                   this.acceptingGames = true;
+               } else this.finishReload();
+           };
+           if (Sched.folia()) Sched.run(this, finish); else finish.run();
+       };
+       for (Machine machine : snapshot) {
+           Runnable stop = () -> {
+               try { this.abortMachine(machine); }
+               finally { completed.run(); }
+           };
+           var location = machine.at();
+           if (Sched.folia() && location != null && !Bukkit.isOwnedByCurrentRegion(location)) {
+               if (Sched.runAt(this, location, stop) == Sched.NONE) { failed.set(true); completed.run(); }
+           } else stop.run();
+       }
+   }
 
-      this.running.clear();
-      this.reloadConfig();
-      Lang.load(this);
-      this.config = new SlotConfig();
-      this.config.load(this.getConfig(), this.getLogger());
-      this.reportWarnings();
-      this.msg = new Msg(this.config.prefix);
-      this.reloadShop();
-      if (this.ledger != null) {
-         this.ledger.applyConfig(this.config);
-      }
-
-      if (this.machines != null) {
-         this.machines.despawnAll();
-         if (this.config.ready()) {
-            this.machines.spawnAll();
-         }
-      }
-
-      this.logSummary();
+   private void finishReload() {
+       try {
+           this.lobbies.clear();
+           if (this.arcade != null) this.arcade.clear();
+           this.reloadConfig();
+           Lang.load(this);
+           this.config = new SlotConfig();
+           this.config.load(this.getConfig(), this.getLogger());
+           this.reportWarnings();
+           this.msg = new Msg(this.config.prefix);
+           if (this.arcade != null) this.arcade.reload();
+           this.reloadShop();
+           if (this.ledger != null) this.ledger.applyConfig(this.config);
+           if (this.machines != null) {
+               this.machines.despawnAll();
+               if (this.config.ready()) this.machines.spawnAll();
+           }
+           this.logSummary();
+       } finally {
+           this.acceptingGames = true;
+       }
    }
 
    public void reloadShop() {
@@ -815,18 +980,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    }
 
    public Set<UUID> runningPlayers() {
-      HashSet<UUID> var1 = new HashSet<>();
-
-      for (GameTask var3 : this.running) {
-         if (var3 instanceof PokerRound var4) {
-            for (PokerRound.Seat var6 : var4.seats()) {
-               var1.add(var6.id());
-            }
-         } else if (var3.playerId() != null) {
-            var1.add(var3.playerId());
-         }
-      }
-
-      return var1;
+       Set<UUID> players = new HashSet<>(this.playerClaims.keySet());
+       this.running.forEach(task -> players.addAll(task.participantIds()));
+       return Set.copyOf(players);
    }
 }

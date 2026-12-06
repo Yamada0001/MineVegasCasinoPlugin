@@ -1,0 +1,8 @@
+game:
+  memory:
+    rules:
+      '1': '&7Royal Pairs supports solo vs computer or 2–4 humans on a shared board (default 16 cells, 8 pairs).'
+      '2': '&7Reveal two matching cards to score a pair. The turn passes even after a successful match.'
+      '3': '&7End when all pairs are found or the attempt limit is reached (default 48 attempts). See current configuration.'
+      '4': '&7The computer remembers only revealed cards, never unseen ones. Most pairs at the end wins.'
+      '5': '&7See lobby for returns; solo draws refund, humans share the pot. Timeout/disconnect uses defaults, not refunds.'

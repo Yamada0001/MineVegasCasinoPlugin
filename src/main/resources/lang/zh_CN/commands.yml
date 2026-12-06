@@ -40,7 +40,7 @@ command:
     player-not-found-short: '&c找不到玩家 &e{0}&c。'
   help:
     admin: ' &8管理：'
-    admin-create: '  &7/slot 管理 创建 <名称> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌]'
+    admin-create: '  &7/slot 管理 创建 <名称> [老虎机|财富轮盘|鸭子赛跑|弹珠机|轮盘赌桌|二十一点|扑克桌|皇家骰宝|金库雷阵|豪运刮金|骰王争霸|王牌配对|赌城航线]'
     admin-debug: '  &7/slot 管理 调试 [列表] &8- 查看调试挂载及用法'
     admin-delete: '  &7/slot 管理 删除 <名称> &8- 删掉'
     admin-doctor: '  &7/slot 管理 体检 &8- 服务端体检：TPS / 内存 / 各世界实体分布'
@@ -55,7 +55,7 @@ command:
     bet: ' &e/slot 下注 <金币> &7→ 直接设注额'
     my-stats: ' &e/slot 总账 我的 &7→ 我的赌场账'
     points: ' &e/slot 积分 [我的] &7→ 我的积分 + 兑换界面'
-    rate: ' &e/slot 回报率 &7→ 七类机器的回报率总榜'
+    rate: ' &e/slot 回报率 &7→ 全部玩法的回报率总榜'
     right-click: ' &e右键机器 &7→ 打开控制台（选注额 / 看赔付表 / 开摇）'
     spin: ' &e点「摇一次」 &7→ 自动关界面，看机器转完出结果'
     stats: ' &e/slot 总账 [今日] &7→ 总账：投入 / 派出 / 盈亏'

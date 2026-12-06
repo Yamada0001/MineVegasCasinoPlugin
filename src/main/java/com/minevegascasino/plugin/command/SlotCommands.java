@@ -83,7 +83,13 @@ public final class SlotCommands {
       PLINKO("弹珠机", "plinko", "弹珠"),
       ROULETTE("轮盘赌桌", "roulette", "轮盘桌", "赌桌"),
       BLACKJACK("二十一点", "blackjack", "21点", "21"),
-      POKER("扑克桌", "poker", "pokerholdem", "扑克", "德州");
+      POKER("扑克桌", "poker", "pokerholdem", "扑克", "德州"),
+      SICBO("皇家骰宝", "sicbo", "骰宝", "royalsicbo", "royal-sic-bo"),
+      MINES("金库雷阵", "mines", "雷阵", "vaultmines", "vault-mines"),
+      SCRATCH("豪运刮金", "scratch", "刮金", "goldenscratch", "golden-scratch"),
+      PRESSDICE("骰王争霸", "pressdice", "骰王", "dicecrown", "dice-crown"),
+      MEMORY("王牌配对", "memory", "配对", "royalpairs", "royal-pairs"),
+      VOYAGE("赌城航线", "voyage", "航线", "casinovoyage", "casino-voyage");
 
       private final List<String> spellings;
 

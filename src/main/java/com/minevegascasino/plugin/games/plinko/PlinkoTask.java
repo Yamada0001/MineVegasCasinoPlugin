@@ -6,6 +6,7 @@ import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
 import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Anim;
 import com.minevegascasino.plugin.util.Sched;
@@ -24,6 +25,8 @@ import org.bukkit.entity.Player;
 public final class PlinkoTask implements Runnable, GameTask {
    private final MineVegasCasinoPlugin plugin;
    private final Machine machine;
+   private final MachineRef machineRef;
+   private boolean begun;
    private final UUID playerId;
    private final String playerName;
    private final int bet;
@@ -35,7 +38,7 @@ public final class PlinkoTask implements Runnable, GameTask {
    private boolean settled = false;
    private double lastBallX = Double.NaN;
    private double lastBallY = Double.NaN;
-   private boolean done = false;
+   private volatile boolean done = false;
    private Sched.Handle handle = Sched.NONE;
 
    public PlinkoTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5) {
@@ -45,6 +48,7 @@ public final class PlinkoTask implements Runnable, GameTask {
    public PlinkoTask(MineVegasCasinoPlugin var1, Machine var2, Player var3, int var4, long var5, int var7) {
       this.plugin = var1;
       this.machine = var2;
+      this.machineRef = MachineRef.capture(var2);
       double payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
@@ -54,22 +58,35 @@ public final class PlinkoTask implements Runnable, GameTask {
       this.pay = Payouts.scale(PlinkoTable.payout(var4, this.pocket), payoutFactor);
    }
 
+   public boolean active() {
+      return !this.done && this.machineRef.isCurrent(this.plugin.machines()) && this.plugin.taskActive(this);
+   }
+
+   @Override
+   public Machine machine() { return this.machine; }
+
    @Override
    public UUID playerId() {
       return this.playerId;
    }
 
-   public void begin() {
+   public synchronized void begin() {
+      if (this.begun || this.done) return;
+      this.begun = true;
+      if (!this.machineRef.isCurrent(this.plugin.machines())) { this.abort(); return; }
       this.machine.busy = true;
       this.plugin.track(this);
       this.plugin.machines().setLabel(this.machine, Lang.text("game.plinko.label-dropping"));
       this.plugin.machines().setPlinkoBall(this.machine, 24.0, 38.5, 1.0F);
       this.play(Sound.BLOCK_IRON_TRAPDOOR_OPEN, 0.6F, 1.4F);
       this.handle = Sched.timerAt(this.plugin, this.machine.at(), this, 1L, 1L);
+      if (this.handle == Sched.NONE) this.abort();
    }
 
    @Override
-   public void run() {
+   public synchronized void run() {
+      if (this.done) return;
+      if (!this.active()) { this.abort(); return; }
       try {
          this.tick();
       } catch (Throwable var4) {
@@ -197,15 +214,21 @@ public final class PlinkoTask implements Runnable, GameTask {
    }
 
    @Override
-   public void abort() {
+   public synchronized void abort() {
       if (!this.done) {
          this.done = true;
          Sched.cancel(this.handle);
-         this.machine.busy = false;
+         if (this.machineRef.token().equals(this.machine.token()) || this.machine.retired()) this.machine.busy = false;
          this.plugin.untrack(this);
-         this.plugin.machines().setPlinkoBall(this.machine, 24.0, 38.5, 0.0F);
-         this.plugin.machines().setPlinkoRim(this.machine, -1, false);
-         this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.PLINKO));
+         try {
+            if (this.machineRef.isCurrent(this.plugin.machines())) {
+               this.plugin.machines().setPlinkoBall(this.machine, 24.0, 38.5, 0.0F);
+               this.plugin.machines().setPlinkoRim(this.machine, -1, false);
+               this.plugin.machines().setLabel(this.machine, this.plugin.cfg().labelFor(Machine.Kind.PLINKO));
+            }
+         } catch (RuntimeException cleanupFailure) {
+            this.plugin.getLogger().log(Level.WARNING, Lang.text("game.common.animation-failed", this.machine.name), cleanupFailure);
+         }
          if (this.settled) {
             this.plugin.getLogger().info(Lang.text("game.common.refund-skipped", this.playerName, this.machine.name));
          } else {

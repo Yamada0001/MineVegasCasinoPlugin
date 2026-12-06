@@ -7,6 +7,12 @@ machine:
     roulette: 轮盘赌桌
     slot: 老虎机
     wheel: 财富轮盘
+    sicbo: 皇家骰宝
+    mines: 金库雷阵
+    scratch: 豪运刮金
+    pressdice: 骰王争霸
+    memory: 王牌配对
+    voyage: 赌城航线
   label: '&6&lMineVegas &7&o右键开始'
   label-blackjack: '&6&l二十一点 &7&o右键坐下'
   label-derby: '&6&l鸭子赛跑 &7&o右键押注'
@@ -14,6 +20,12 @@ machine:
   label-poker: '&6&l德州扑克 &7&o右键入座'
   label-roulette: '&6&l轮盘赌桌 &7&o右键押注'
   label-wheel: '&6&l命运之轮 &7&o右键开始'
+  label-sicbo: '&6&l皇家骰宝 &7&o右键押注'
+  label-mines: '&6&l金库雷阵 &7&o右键探宝'
+  label-scratch: '&6&l豪运刮金 &7&o右键购票'
+  label-pressdice: '&6&l骰王争霸 &7&o右键入座'
+  label-memory: '&6&l王牌配对 &7&o右键入座'
+  label-voyage: '&6&l赌城航线 &7&o右键入座'
 symbols:
   amethyst: '&d&l紫晶'
   dew: '&3&l月露'

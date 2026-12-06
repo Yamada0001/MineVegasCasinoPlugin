@@ -40,7 +40,33 @@ public final class Machine {
    public double rotorAngle;
    public final int[] bjCard = new int[16];
    public final int[] pkCard = new int[13];
-   public boolean busy;
+   public volatile boolean busy;
+   volatile ArcadeRig arcadeRig;
+   private final UUID instanceId = UUID.randomUUID();
+   private volatile UUID token = UUID.randomUUID();
+   private volatile boolean retired;
+
+   public UUID token() { return this.token; }
+
+   public boolean retired() { return this.retired; }
+
+   public synchronized boolean retire() {
+      if (this.retired) return false;
+      this.retired = true;
+      if (this.arcadeRig != null) this.arcadeRig.cancel();
+      this.token = UUID.randomUUID();
+      return true;
+   }
+
+   /** Invalidate captured views/tasks without making this registered instance unusable. */
+   public synchronized void renewToken() {
+      if (!this.retired) {
+         if (this.arcadeRig != null) this.arcadeRig.cancel();
+         this.token = UUID.randomUUID();
+      }
+   }
+
+   public String instanceTag() { return "mvcasino-instance:" + this.instanceId; }
 
    public Machine(Machine.Kind var1, String var2, String var3, int var4, int var5, int var6, float var7) {
       this.kind = var1;
@@ -82,6 +108,7 @@ public final class Machine {
    }
 
    public float hitWidth() {
+      if (this.kind.arcade()) return 2.1F;
       return switch (this.kind) {
          case SLOT -> 1.7F;
          case DERBY, BLACKJACK, POKER -> 4.3F;
@@ -91,7 +118,7 @@ public final class Machine {
    }
 
    public float hitHeight() {
-      return 2.8F;
+      return this.kind.arcade() ? 2.0F : 2.8F;
    }
 
    public double hitOffsetY() {
@@ -99,6 +126,7 @@ public final class Machine {
    }
 
    public float hitCentreX() {
+      if (this.kind.arcade()) return 0.5F;
       return switch (this.kind) {
          case ROULETTE, BLACKJACK, POKER -> 0.5F;
          default -> 0.0F;
@@ -106,6 +134,7 @@ public final class Machine {
    }
 
    public float hitCentreZ() {
+      if (this.kind.arcade()) return 0.5F;
       return switch (this.kind) {
          case DERBY -> -1.5F;
          case ROULETTE, BLACKJACK -> 0.5F;
@@ -120,7 +149,13 @@ public final class Machine {
       PLINKO,
       ROULETTE,
       BLACKJACK,
-      POKER;
+      POKER,
+      SICBO,
+      MINES,
+      SCRATCH,
+      PRESSDICE,
+      MEMORY,
+      VOYAGE;
 
       public String key() {
          return this.name().toLowerCase(Locale.ROOT);
@@ -144,7 +179,15 @@ public final class Machine {
          return SLOT;
       }
 
+      public boolean arcade() {
+         return switch (this) {
+            case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE -> true;
+            default -> false;
+         };
+      }
+
       public int columns() {
+         if (this.arcade()) return 2;
          if (this == SLOT) {
             return 1;
          } else if (this != BLACKJACK && this != POKER) {
@@ -155,6 +198,7 @@ public final class Machine {
       }
 
       public int rows() {
+         if (this.arcade()) return 2;
          return switch (this) {
             case DERBY -> 4;
             case ROULETTE, BLACKJACK -> 2;
@@ -163,7 +207,7 @@ public final class Machine {
       }
 
       public int anchorColumn() {
-         return this == SLOT ? 0 : 1;
+         return this == SLOT || this.arcade() ? 0 : 1;
       }
 
       public int anchorRow() {

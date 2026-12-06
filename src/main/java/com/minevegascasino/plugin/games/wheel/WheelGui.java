@@ -6,6 +6,8 @@ import com.minevegascasino.plugin.data.RankGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
+import com.minevegascasino.plugin.machine.MachineView;
 import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.machine.MachineManager;
 
@@ -51,6 +53,7 @@ public final class WheelGui {
    }
 
    public static void openPanel(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
+      if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       SlotConfig var3 = var0.cfg();
       WheelGui.Holder var4 = new WheelGui.Holder(WheelGui.Kind.PANEL, var2);
       Inventory var5 = Bukkit.createInventory(var4, 27, Msg.component(Lang.text("game.wheel.title", var2.name)));
@@ -91,6 +94,7 @@ public final class WheelGui {
    }
 
    public static void openPaytable(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
+      if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       SlotConfig var3 = var0.cfg();
       WheelGui.Holder var4 = new WheelGui.Holder(WheelGui.Kind.PAYTABLE, var2);
       Inventory var5 = Bukkit.createInventory(var4, 54, Msg.component(Lang.text("game.wheel.odds-title")));
@@ -198,7 +202,11 @@ public final class WheelGui {
       return Math.abs(var0 - Math.rint(var0)) < 0.005 ? String.valueOf((long)Math.rint(var0)) : String.format("%.2f", var0);
    }
 
-   public static final class Holder implements InventoryHolder {
+   public static final class Holder implements InventoryHolder, MachineView {
+      private final MachineRef ref;
+
+      @Override
+      public MachineRef machineRef() { return this.ref; }
       public final WheelGui.Kind kind;
       public final Machine machine;
       private Inventory inv;
@@ -206,6 +214,7 @@ public final class WheelGui {
       Holder(WheelGui.Kind var1, Machine var2) {
          this.kind = var1;
          this.machine = var2;
+         this.ref = MachineRef.capture(var2);
       }
 
       void bind(Inventory var1) {

@@ -13,6 +13,8 @@ import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
+import com.minevegascasino.plugin.machine.MachineRef;
+import com.minevegascasino.plugin.machine.MachineView;
 import com.minevegascasino.plugin.machine.MachineManager;
 
 import java.util.ArrayList;
@@ -59,6 +61,7 @@ public final class RankGui {
    }
 
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
+      if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       SlotConfig var3 = var0.cfg();
       RankGui.Holder var4 = new RankGui.Holder(var2);
       Inventory var5 = Bukkit.createInventory(var4, 54, Msg.component(Lang.text("game.rank.title", var2.name)));
@@ -104,6 +107,7 @@ public final class RankGui {
    }
 
    public static void backTo(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
+      if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       switch (var2.kind) {
          case WHEEL:
             WheelGui.openPanel(var0, var1, var2);
@@ -127,6 +131,9 @@ public final class RankGui {
             } else {
                BlackjackGui.open(var0, var1, var2);
             }
+            break;
+         case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE:
+            var0.startSpin(var1, var2);
             break;
          default:
             SlotGui.openPanel(var0, var1, var2);
@@ -167,12 +174,17 @@ public final class RankGui {
       };
    }
 
-   public static final class Holder implements InventoryHolder {
+   public static final class Holder implements InventoryHolder, MachineView {
+      private final MachineRef ref;
+
+      @Override
+      public MachineRef machineRef() { return this.ref; }
       public final Machine machine;
       private Inventory inv;
 
       Holder(Machine var1) {
          this.machine = var1;
+         this.ref = MachineRef.capture(var1);
       }
 
       void bind(Inventory var1) {
