@@ -64,6 +64,14 @@ public final class ArcadeGui {
         if (count != expected || type == ArcadeGame.Type.MEMORY && (count < 8 || count > 24 || count % 2 != 0)) {
             throw new IllegalArgumentException("Unexpected arcade board size: " + type + "/" + count);
         }
+        Map<Integer, Integer> slots = cellSlots(type, cells);
+        boolean mines = type == ArcadeGame.Type.MINES;
+        return new Layout(slots, mines ? List.of(18, 27, 36) : List.of(46, 48, 50), List.of(0, 1, 6, 7),
+            type == ArcadeGame.Type.VOYAGE ? List.of(20, 24, 29, 33) : List.of(), mines ? 45 : 49);
+    }
+
+    private static Map<Integer, Integer> cellSlots(ArcadeGame.Type type, List<ArcadeGame.Cell> cells) {
+        int count = cells.size();
         int columns = count <= 16 ? 4 : 6;
         int rows = (count + columns - 1) / columns;
         Map<Integer, Integer> slots = new LinkedHashMap<>();
@@ -86,9 +94,7 @@ public final class ArcadeGui {
             };
             slots.put(index, slot);
         }
-        boolean mines = type == ArcadeGame.Type.MINES;
-        return new Layout(slots, mines ? List.of(18, 27, 36) : List.of(46, 48, 50), List.of(0, 1, 6, 7),
-            type == ArcadeGame.Type.VOYAGE ? List.of(20, 24, 29, 33) : List.of(), mines ? 45 : 49);
+        return slots;
     }
 
     enum ItemKind { NORMAL, CURRENCY, BET }

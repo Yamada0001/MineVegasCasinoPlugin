@@ -199,13 +199,12 @@ public final class SlotConfig {
    // Paper resolves item capabilities through its live registry; keep parsing independently testable.
    private CurrencyIcon loadCurrencyIcon(FileConfiguration config, java.util.function.Predicate<Material> isItem) {
       String materialName = config.getString("gui.currency-item.material", "GOLD_NUGGET");
-      Material material = materialName == null ? null : Material.matchMaterial(materialName.trim());
+      Material material = Material.matchMaterial(materialName.trim());
       if (material == null || material.isLegacy() || material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR || !isItem.test(material)) {
          this.warnings.add(Lang.text("config.warning.currency-material-invalid", materialName));
          material = Material.GOLD_NUGGET;
       }
-      String modelId = config.getString("gui.currency-item.item-model", "");
-      modelId = modelId == null ? "" : modelId.trim();
+      String modelId = config.getString("gui.currency-item.item-model", "").trim();
       if (!modelId.isEmpty() && !modelId.matches("[a-z0-9_.-]+:[a-z0-9/._-]+")) {
          this.warnings.add(Lang.text("config.warning.currency-model-invalid", modelId));
          modelId = "";
