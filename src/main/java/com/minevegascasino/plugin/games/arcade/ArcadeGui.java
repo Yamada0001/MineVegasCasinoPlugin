@@ -165,8 +165,12 @@ public final class ArcadeGui {
         for (var entry : holder.items().entrySet()) {
             ItemView item = entry.getValue();
             ItemStack stack = switch (item.kind()) {
-                case BET -> WheelGui.betButton(new CurrencyIcon(item.material(), item.modelId()), item.selected(), item.amount(), item.lore());
-                case CURRENCY -> WheelGui.currencyItem(new CurrencyIcon(item.material(), item.modelId()), item.name(), item.lore());
+                case BET, CURRENCY -> {
+                    CurrencyIcon icon = new CurrencyIcon(item.material(), item.modelId());
+                    yield item.kind() == ItemKind.BET
+                        ? WheelGui.betButton(icon, item.selected(), item.amount(), item.lore())
+                        : WheelGui.currencyItem(icon, item.name(), item.lore());
+                }
                 case NORMAL -> ArcadeIcons.apply(WheelGui.item(item.material(), item.name(), item.lore()), item.modelId(),
                     view.config().visuals().guiIcons());
             };
@@ -224,9 +228,10 @@ public final class ArcadeGui {
 
     private static void menu(Holder holder, UUID viewer) {
         ArcadeService.View view = holder.view;
+        String modeInfo = text(view.type().competitive() ? "computer-info" : "solo-info");
         List<String> info = new ArrayList<>(stake(holder));
         info.add(text(view.seats().isEmpty() ? "stake-open" : "bet-locked"));
-        info.add(text(view.type().competitive() ? "computer-info" : "solo-info"));
+        info.add(modeInfo);
         if (view.host() != null) view.seats().stream().filter(seat -> seat.id().equals(view.host()))
             .findFirst().ifPresent(seat -> info.add(text("host", seat.name())));
         holder.item(4, Material.SUNFLOWER, view.ref().machine().kind.displayName(), info, null);
@@ -251,7 +256,7 @@ public final class ArcadeGui {
         List<String> confirmation = new ArrayList<>(stake(holder));
         if (view.type() == ArcadeGame.Type.SICBO) confirmation.add(text("sicbo-choice." + view.selection()));
         if (view.seats().isEmpty()) {
-            confirmation.add(text(view.type().competitive() ? "computer-info" : "solo-info"));
+            confirmation.add(modeInfo);
             confirmation.add(text("confirm-stake"));
             if (holder.balance() < view.bet()) confirmation.add(text("insufficient", view.bet()));
             holder.currency(22, text(view.type().competitive() ? "open-computer" : "open-solo"), "solo", view.bet(), confirmation, false);
