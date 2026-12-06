@@ -43,9 +43,6 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.entity.Display.Billboard;
 import org.bukkit.entity.Display.Brightness;
 import org.bukkit.entity.ItemDisplay.ItemDisplayTransform;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -1180,7 +1177,6 @@ public final class MachineManager {
          }
 
          this.spawnSign(var1, var2);
-         this.placeFootprint(var1, var2);
       } catch (Throwable var6) {
          this.plugin.getLogger().log(Level.SEVERE, Lang.text("service.machines.spawn-rolled-back", var1.name), var6);
          this.despawn(var1);
@@ -1752,55 +1748,20 @@ public final class MachineManager {
          var1.reelIds[var8] = null;
       }
 
-      this.clearFootprint(var1);
       var1.busy = false;
    }
 
-   /** Anchor blocks under the UI model keep players and projectiles from clipping through the visual. */
-   private void placeFootprint(Machine machine, World world) {
-      BlockData barrier = Material.BARRIER.createBlockData();
-      for (int[] cell : footprint(machine)) {
-         Block block = world.getBlockAt(machine.bx + cell[0], machine.by, machine.bz + cell[1]);
-         if (block.getType() == Material.AIR || block.getType() == Material.CAVE_AIR
-            || block.getType() == Material.VOID_AIR || block.isLiquid()) {
-            block.setBlockData(barrier, false);
-         }
-      }
-   }
-
-   private void clearFootprint(Machine machine) {
-      World world = Bukkit.getWorld(machine.worldName);
-      if (world == null) return;
-      for (int[] cell : footprint(machine)) {
-         Block block = world.getBlockAt(machine.bx + cell[0], machine.by, machine.bz + cell[1]);
-         if (block.getType() == Material.BARRIER) block.setType(Material.AIR, false);
-      }
-   }
-
-   /** Blocks occupied by the visual model's base layer, in machine-relative grid cells. */
-   public static List<int[]> footprint(Machine machine) {
-      int columns = machine.kind.columns();
-      int rows = machine.kind.rows();
-      int baseX = machine.kind.anchorColumn();
-      int baseZ = machine.kind.anchorRow();
-      List<int[]> cells = new ArrayList<>(columns * rows);
-      for (int x = 0; x < columns; x++) {
-         for (int z = 0; z < rows; z++) {
-            cells.add(new int[]{baseX + x, baseZ + z});
-         }
-      }
-      return cells;
-   }
-
-   /** True when the block position belongs to a live machine's footprint (protects against griefing). */
+   /**
+    * Virtual collision volume: the block cells the UI model visually occupies, without any
+    * real blocks inside. Players walk through freely and neighbouring blocks stay editable;
+    * only interactions targeting these cells are cancelled so the model stays intact.
+    */
    public Machine machineOwningBlock(World world, int x, int y, int z) {
       if (world == null) return null;
       for (Machine machine : this.machines.values()) {
-         if (machine.worldName.equals(world.getName()) && machine.by == y) {
-            int baseX = machine.kind.anchorColumn();
-            int baseZ = machine.kind.anchorRow();
-            int localX = x - machine.bx - baseX;
-            int localZ = z - machine.bz - baseZ;
+         if (machine.worldName.equals(world.getName()) && y >= machine.by && y < machine.by + 2) {
+            int localX = x - machine.bx - machine.kind.anchorColumn();
+            int localZ = z - machine.bz - machine.kind.anchorRow();
             if (localX >= 0 && localX < machine.kind.columns() && localZ >= 0 && localZ < machine.kind.rows()) {
                return machine;
             }

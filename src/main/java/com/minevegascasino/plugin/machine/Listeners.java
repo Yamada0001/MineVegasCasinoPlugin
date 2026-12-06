@@ -557,7 +557,21 @@ public final class Listeners implements Listener {
          var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
       if (machine != null) {
          var1.setCancelled(true);
-         if (var1.getPlayer() != null && var1.getPlayer().hasPermission("minevegascasino.admin")) {
+         if (var1.getPlayer() != null) {
+            var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
+               .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockPlace(org.bukkit.event.block.BlockPlaceEvent var1) {
+      // Virtual shield: the model occupies these cells visually; deny placement with feedback, no real blocks involved.
+      Machine machine = this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
+         var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
+      if (machine != null) {
+         var1.setCancelled(true);
+         if (var1.getPlayer() != null) {
             var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
                .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
          }

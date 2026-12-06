@@ -54,7 +54,7 @@ hardening:
     result_pending: '&r&b[提示]&r&f 这局还在发牌或摊牌，请等待结果。&r'
     round_occupied: '&r&e[警告]&r&e 这张桌子正在多人对局，请等他们打完。&r'
     round_over: '&r&b[提示]&r&f 这一局已结算，请等桌面清台。&r'
-    block-protected: '&r&c[失败]&r&c 机台 &e{0} &c占用了这个方块。&r'
+    block-protected: '&r&c[失败]&r&c 机台 &e{0} &c的模型占用了这个位置。&r'
   points:
     bad_records: points.yml 有 {0} 条无法解析的记录，已跳过。
     file_format: 格式：`积分|名字|累计消费金币|累计兑换积分`
