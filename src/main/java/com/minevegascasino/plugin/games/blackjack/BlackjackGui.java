@@ -57,6 +57,7 @@ public final class BlackjackGui {
             List.of(
                Lang.text("game.common.balance", WheelGui.fmt(var0.eco().balance(var1))),
                Lang.text("game.common.current-bet", var6),
+               Lang.text("game.common.bet-hint"),
                "",
                Lang.text("game.blackjack.stats", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
@@ -71,10 +72,10 @@ public final class BlackjackGui {
       for (int var9 = 0; var9 < var7.size() && var9 < 9; var9++) {
          int var10 = var7.get(var9);
          boolean var11 = var10 == var6;
-         var5.setItem(var8 + var9, WheelGui.betButton(var3.currencyIcon, var11, var10, null));
+         var5.setItem(var8 + var9, WheelGui.betButton(var3.betIcon(var10), var11, var10, null));
       }
 
-      var5.setItem(22, WheelGui.currencyItem(var3.currencyIcon, Lang.text("game.blackjack.deal"), List.of(Lang.text("game.blackjack.deal-bet", var6), "", Lang.text("game.blackjack.deal-rule"))));
+      var5.setItem(22, WheelGui.currencyItem(var3.dealIcon, Lang.text("game.blackjack.deal"), List.of(Lang.text("game.blackjack.deal-bet", var6), "", Lang.text("game.blackjack.deal-rule"))));
       var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("game.blackjack.table-cards"), List.of(Lang.text("game.blackjack.table-info"))));
       com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine);
       var1.openInventory(var5);
@@ -86,13 +87,14 @@ public final class BlackjackGui {
       Inventory var4 = Bukkit.createInventory(var3, 27, Msg.component(Lang.text("game.blackjack.turn-title", var2.machine().name)));
       var3.bind(var4);
       WheelGui.fillDark(var4);
+      var4.setItem(0, WheelGui.item(Material.BOOK, Lang.text("game.common.how-to"), List.of(Lang.text("game.blackjack.how-bet"), Lang.text("game.blackjack.how-win"), Lang.text("game.blackjack.how-dealer"), Lang.text("game.blackjack.how-push"))));
       ArrayList<String> var5 = new ArrayList<>();
       var5.add(Lang.text("game.blackjack.hand-cards", BlackjackTable.handName(var2.playerCards(), var2.playerCount())));
       var5.add(Lang.text("game.blackjack.hand-total", BlackjackTable.totalName(var2.playerCards(), var2.playerCount())));
       var5.add("");
       var5.add(Lang.text("game.blackjack.dealer-up-card", BlackjackTable.cardName(var2.dealerUpCard())));
       var5.add(Lang.text("game.blackjack.hand-bet", var2.bet()));
-      var4.setItem(4, WheelGui.item(Material.PAPER, Lang.text("game.blackjack.your-hand"), var5));
+      var4.setItem(4, WheelGui.item(Material.SUNFLOWER, Lang.text("game.blackjack.name") + " &7· " + Lang.text("game.blackjack.your-hand"), var5));
       var4.setItem(11, WheelGui.item(Material.LIME_CONCRETE, Lang.text("game.blackjack.hit"), List.of(Lang.text("game.blackjack.hit-info"), Lang.text("game.blackjack.hit-warning"))));
       var4.setItem(13, WheelGui.item(Material.RED_CONCRETE, Lang.text("game.blackjack.stand"), List.of(Lang.text("game.blackjack.stand-info"))));
       boolean var6 = var2.canDouble();

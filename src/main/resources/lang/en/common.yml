@@ -10,6 +10,8 @@ game:
     close: '&cClose'
     current-bet: '&7Current bet: &e{0}'
     how-to: '&e&lHow to Play'
+    bet-hint: '&eSelect a bet below, then click the start button'
+    paytable-open: '&eClick for the full payout and probability table'
     max-payout: '&7Maximum payout: &e{0} &7coins'
     observed-rtp: '&7Observed RTP: &f{0}'
     refund-failed: '&r&c[Failed]&r&c Maintenance canceled this spin, but the refund failed. Please contact an administrator.&r'

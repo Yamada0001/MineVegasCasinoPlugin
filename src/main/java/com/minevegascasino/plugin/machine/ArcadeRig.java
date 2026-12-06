@@ -34,6 +34,7 @@ public final class ArcadeRig {
     private long writeSequence;
     private ArcadeVisualFrame frame;
     private Sched.Handle job = Sched.NONE;
+    private Sched.Handle resetJob = Sched.NONE;
 
     ArcadeRig(MineVegasCasinoPlugin plugin, MachineManager manager, Machine machine, ArcadeModelCatalog catalog) {
         this.plugin = plugin; this.manager = manager; this.ref = MachineRef.capture(machine); this.catalog = catalog;
@@ -98,23 +99,30 @@ public final class ArcadeRig {
         int ticks = Math.clamp(settings(this.plugin).resultDisplayTicks(), 0, 200);
         if (ticks == 0) { this.idle(); return; }
         ArcadeVisualFrame.Token token = this.token();
+        // Arm cleanup before any entity lookup/write or optional animation can fail.
+        // Cosmetic failures must not turn a bounded result display into permanent state.
+        this.resetLater(token, ticks);
+        if (!this.current(token)) return;
         // Rebind terminal entity-owner writes to the retention epoch, too.
         this.write(token, this.frame);
         ArcadeVisualSettings options = settings(this.plugin);
         int steps = Math.min(5, ticks / 2);
         if (steps > 0 && options.models() && options.animations()
             && (this.ref.machine().kind == Machine.Kind.SICBO || this.ref.machine().kind == Machine.Kind.PRESSDICE)) {
-            this.settle(token, this.frame, 1, steps, ticks - steps*2);
-        } else this.resetLater(token, ticks);
+            this.settle(token, this.frame, 1, steps);
+        }
     }
     private void resetLater(ArcadeVisualFrame.Token token, int ticks) {
         if (ticks <= 0) { this.idle(); return; }
-        this.job = Sched.laterAt(this.plugin, this.ref.machine().at(), () -> this.guarded(token, () -> {
+        this.resetJob = Sched.laterAt(this.plugin, this.ref.machine().at(), () -> this.guarded(token, () -> {
+            this.resetJob = Sched.NONE; // A running one-shot is no longer pending work.
             if (this.retained) this.idle();
         }), ticks);
+        if (this.resetJob == Sched.NONE) this.idle();
     }
-    private void settle(ArcadeVisualFrame.Token token, ArcadeVisualFrame terminal, int step, int steps, int remaining) {
+    private void settle(ArcadeVisualFrame.Token token, ArcadeVisualFrame terminal, int step, int steps) {
         this.job = Sched.laterAt(this.plugin, this.ref.machine().at(), () -> this.guarded(token, () -> {
+            this.job = Sched.NONE;
             // A public-face-only bounce at the parked cup; no invented rolls or payment delay.
             List<ArcadeVisualFrame.Pose> poses = new ArrayList<>(terminal.slots());
             if (step < steps) {
@@ -128,8 +136,7 @@ public final class ArcadeRig {
                 }
             }
             this.write(token, new ArcadeVisualFrame(terminal.version(), true, poses));
-            if (step < steps) this.settle(token, terminal, step+1, steps, remaining);
-            else this.resetLater(token, remaining);
+            if (step < steps) this.settle(token, terminal, step+1, steps);
         }), 2);
     }
     synchronized void cancel() {
@@ -140,7 +147,10 @@ public final class ArcadeRig {
         this.frame = ArcadeVisuals.project(this.catalog, this.ref.machine().kind.key(), null, false);
         this.write(this.token(), this.frame);
     }
-    private void stopJob() { Sched.cancel(this.job); this.job = Sched.NONE; }
+    private void stopMotion() { Sched.cancel(this.job); this.job = Sched.NONE; }
+    private void stopJob() {
+        this.stopMotion(); Sched.cancel(this.resetJob); this.resetJob = Sched.NONE;
+    }
     private ArcadeVisualFrame.Token token() {
         return new ArcadeVisualFrame.Token(this.ref.token(), this.visualRound, this.version, this.generation, List.copyOf(this.ref.machine().extras));
     }
@@ -150,11 +160,12 @@ public final class ArcadeRig {
     }
     private synchronized void guarded(ArcadeVisualFrame.Token token, Runnable action) {
         if (!this.current(token)) return;
-        try { action.run(); } catch (RuntimeException ex) { this.log(ex); this.stopJob(); }
+        try { action.run(); } catch (RuntimeException ex) { this.log(ex); this.stopMotion(); }
     }
     private void animate(ArcadeVisualFrame.Token token, ArcadeVisualFrame from, ArcadeVisualFrame target, int step) {
         // One outstanding, finite callback; it has no ensure/spawn or core-game access.
         this.job = Sched.laterAt(this.plugin, this.ref.machine().at(), () -> this.guarded(token, () -> {
+            this.job = Sched.NONE;
             double fraction = step / 5.0;
             ArcadeVisualFrame tween = ArcadeVisuals.interpolate(from, target, fraction);
             if (step < 5 && (this.ref.machine().kind == Machine.Kind.SICBO || this.ref.machine().kind == Machine.Kind.PRESSDICE)) {

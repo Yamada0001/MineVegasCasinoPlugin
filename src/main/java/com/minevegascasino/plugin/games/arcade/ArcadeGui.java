@@ -1,5 +1,6 @@
 package com.minevegascasino.plugin.games.arcade;
 
+import com.minevegascasino.plugin.config.SlotConfig.CurrencyIcon;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame;
 import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
@@ -42,7 +43,7 @@ public final class ArcadeGui {
             slots.addAll(actions);
             slots.addAll(seats);
             slots.addAll(voyage);
-            slots.addAll(List.of(4, 8, back));
+            slots.addAll(List.of(0, 4, 8, back));
             for (int slot : slots) {
                 if (slot < 0 || slot >= 54 || !occupied.add(slot)) {
                     throw new IllegalArgumentException("Overlapping or invalid arcade slot: " + slot);
@@ -66,7 +67,7 @@ public final class ArcadeGui {
         }
         Map<Integer, Integer> slots = cellSlots(type, cells);
         boolean mines = type == ArcadeGame.Type.MINES;
-        return new Layout(slots, mines ? List.of(18, 27, 36) : List.of(46, 48, 50), List.of(0, 1, 6, 7),
+        return new Layout(slots, mines ? List.of(18, 27, 36) : List.of(46, 48, 50), List.of(1, 2, 6, 7),
             type == ArcadeGame.Type.VOYAGE ? List.of(20, 24, 29, 33) : List.of(), mines ? 45 : 49);
     }
 
@@ -121,9 +122,10 @@ public final class ArcadeGui {
             return item == null ? null : item.button();
         }
         Map<Integer, ItemView> items() { return Map.copyOf(this.items); }
+        int size() { return this.view.round() == null ? 27 : 54; }
 
         private void put(int slot, ItemView item) {
-            if (slot < 0 || slot >= 54 || this.items.putIfAbsent(slot, item) != null) {
+            if (slot < 0 || slot >= size() || this.items.putIfAbsent(slot, item) != null) {
                 throw new IllegalArgumentException("Duplicate or invalid rendered slot: " + slot);
             }
         }
@@ -141,8 +143,13 @@ public final class ArcadeGui {
         }
 
         void currency(int slot, String name, String action, int argument, List<String> lore, boolean tier) {
-            put(slot, new ItemView(this.view.currencyIcon().material(), name, lore, this.view.currencyIcon().modelId(),
-                new Button(action, argument), tier ? ItemKind.BET : ItemKind.CURRENCY, argument, argument == this.view.bet()));
+            CurrencyIcon icon = this.view.betIcons().getOrDefault(tier ? argument : this.view.bet(), this.view.currencyIcon());
+            put(slot, new ItemView(icon.material(), name, lore, icon.modelId(), new Button(action, argument),
+                tier ? ItemKind.BET : ItemKind.CURRENCY, argument, tier && argument == this.view.bet()));
+        }
+
+        void option(int slot, CurrencyIcon icon, String name, String action, int argument, List<String> lore, boolean selected) {
+            put(slot, new ItemView(icon.material(), name, lore, icon.modelId(), new Button(action, argument), ItemKind.CURRENCY, 0, selected));
         }
     }
 
@@ -154,15 +161,22 @@ public final class ArcadeGui {
     public static void open(Player player, ArcadeService.View view, boolean onlyIfViewing, double balance) {
         if (onlyIfViewing && !viewing(player, view.tableId())) return;
         Holder holder = compose(view, player.getUniqueId(), balance);
-        holder.inventory = Bukkit.createInventory(holder, 54, Msg.component(text("title", view.ref().machine().name)));
+        holder.inventory = Bukkit.createInventory(holder, holder.size(), Msg.component(text("title", view.ref().machine().name)));
         for (var entry : holder.items().entrySet()) {
             ItemView item = entry.getValue();
             ItemStack stack = switch (item.kind()) {
-                case BET -> WheelGui.betButton(view.currencyIcon(), item.selected(), item.amount(), item.lore());
-                case CURRENCY -> WheelGui.currencyItem(view.currencyIcon(), item.name(), item.lore());
+                case BET -> WheelGui.betButton(new CurrencyIcon(item.material(), item.modelId()), item.selected(), item.amount(), item.lore());
+                case CURRENCY -> WheelGui.currencyItem(new CurrencyIcon(item.material(), item.modelId()), item.name(), item.lore());
                 case NORMAL -> ArcadeIcons.apply(WheelGui.item(item.material(), item.name(), item.lore()), item.modelId(),
                     view.config().visuals().guiIcons());
             };
+            if (item.selected() && item.kind() == ItemKind.CURRENCY) {
+                var meta = stack.getItemMeta();
+                if (meta != null) {
+                    meta.setEnchantmentGlintOverride(true);
+                    stack.setItemMeta(meta);
+                }
+            }
             holder.inventory.setItem(entry.getKey(), stack);
         }
         player.openInventory(holder.inventory);
@@ -170,11 +184,13 @@ public final class ArcadeGui {
 
     static Holder compose(ArcadeService.View view, UUID viewer, double balance) {
         Holder holder = new Holder(view, balance);
-        // A restrained gold header leaves the native board and its negative space readable.
-        for (int slot : List.of(2, 3, 5)) holder.item(slot, Material.YELLOW_STAINED_GLASS_PANE, " ", List.of(), null);
+        holder.item(0, Material.BOOK, Lang.text("game.common.how-to"), rules(holder), null);
         holder.button(8, Material.BARRIER, text("close"), "close", 0, List.of());
         if (view.round() == null) menu(holder, viewer);
         else round(holder);
+        for (int slot = 0; slot < holder.size(); slot++) {
+            if (!holder.items.containsKey(slot)) holder.item(slot, Material.BLACK_STAINED_GLASS_PANE, " ", List.of(), null);
+        }
         return holder;
     }
 
@@ -208,39 +224,42 @@ public final class ArcadeGui {
 
     private static void menu(Holder holder, UUID viewer) {
         ArcadeService.View view = holder.view;
-        List<String> info = new ArrayList<>(rules(holder));
+        List<String> info = new ArrayList<>(stake(holder));
+        info.add(text(view.seats().isEmpty() ? "stake-open" : "bet-locked"));
+        info.add(text(view.type().competitive() ? "computer-info" : "solo-info"));
         if (view.host() != null) view.seats().stream().filter(seat -> seat.id().equals(view.host()))
             .findFirst().ifPresent(seat -> info.add(text("host", seat.name())));
-        holder.item(4, Material.BOOK, text("status.lobby") + " " + view.ref().machine().kind.displayName(), info,
-            ArcadeIcons.buttonId(view.type(), "emblem", 0));
+        holder.item(4, Material.SUNFLOWER, view.ref().machine().kind.displayName(), info, null);
         if (view.seats().isEmpty()) {
-            for (int i = 0; i < Math.min(8, view.tiers().size()); i++) {
+            int count = Math.min(8, view.tiers().size());
+            int start = WheelGui.betStart(count);
+            for (int i = 0; i < count; i++) {
                 int amount = view.tiers().get(i);
-                holder.currency(10 + i, text("bet", amount), "bet", amount, List.of(text("balance", WheelGui.fmt(holder.balance()))), true);
+                holder.currency(start + i, text("bet", amount), "bet", amount, List.of(text("balance", WheelGui.fmt(holder.balance()))), true);
             }
         } else {
-            // A locked stake is still clickable for its explanation, but never offers "click to select".
             holder.currency(13, text("locked-stake", view.bet()), "bet", view.bet(), List.of(text("bet-locked")), false);
         }
         if (view.type() == ArcadeGame.Type.SICBO) {
             for (int choice = 0; choice < 3; choice++) {
-                holder.button(20 + choice * 2, choice == view.selection() ? Material.LIME_CONCRETE : Material.WHITE_CONCRETE,
-                    text("sicbo-choice." + choice), "select", choice,
-                    List.of(text(choice == view.selection() ? "choice-selected" : "choice-select")));
+                boolean selected = choice == view.selection();
+                String name = (selected ? text("selected-prefix") : "") + text("sicbo-choice." + choice);
+                holder.option(18 + choice, view.sicboIcons().get(choice), name, "select", choice,
+                    List.of(text(selected ? "choice-selected" : "choice-select")), selected);
             }
         }
         List<String> confirmation = new ArrayList<>(stake(holder));
         if (view.type() == ArcadeGame.Type.SICBO) confirmation.add(text("sicbo-choice." + view.selection()));
         if (view.seats().isEmpty()) {
+            confirmation.add(text(view.type().competitive() ? "computer-info" : "solo-info"));
             confirmation.add(text("confirm-stake"));
             if (holder.balance() < view.bet()) confirmation.add(text("insufficient", view.bet()));
-            holder.currency(31, text("open-solo"), "solo", view.bet(), confirmation, false);
-            if (view.type().competitive()) holder.button(33, Material.PLAYER_HEAD, text("open-multi"), "join", 0,
+            holder.currency(22, text(view.type().competitive() ? "open-computer" : "open-solo"), "solo", view.bet(), confirmation, false);
+            if (view.type().competitive()) holder.button(24, Material.PLAYER_HEAD, text("open-multi"), "join", 0,
                 List.of(text("bet", view.bet()), text("need-players")), null);
-            holder.item(49, Material.LIME_DYE, text("status.choose"), stake(holder), null);
             return;
         }
-        List<Integer> seats = List.of(0, 1, 6, 7);
+        List<Integer> seats = List.of(10, 12, 14, 16);
         for (int index = 0; index < view.seats().size() && index < seats.size(); index++) {
             ArcadePayments.Seat seat = view.seats().get(index);
             boolean ready = view.ready().contains(seat.id());
@@ -252,19 +271,19 @@ public final class ArcadeGui {
         confirmation.add(text("bet-locked"));
         if (view.seats().stream().anyMatch(seat -> seat.id().equals(viewer))) {
             boolean ready = view.ready().contains(viewer);
-            holder.button(40, ready ? Material.YELLOW_DYE : Material.LIME_CONCRETE, text(ready ? "unready" : "ready"), "ready", 0,
+            holder.button(20, ready ? Material.YELLOW_DYE : Material.LIME_CONCRETE, text(ready ? "unready" : "ready"), "ready", 0,
                 confirmation, null);
-            holder.button(42, Material.OAK_DOOR, text("leave"), "leave", 0, List.of(text("leave-hint")));
+            holder.button(24, Material.OAK_DOOR, text("leave"), "leave", 0, List.of(text("leave-hint")));
             if (viewer.equals(view.host())) {
                 boolean canStart = view.seats().size() >= 2 && view.ready().containsAll(view.seats().stream().map(ArcadePayments.Seat::id).toList());
-                holder.button(41, canStart ? Material.EMERALD_BLOCK : Material.CLOCK, text(canStart ? "start" : "start-wait"), "multi", 0,
+                holder.button(22, canStart ? Material.EMERALD_BLOCK : Material.CLOCK, text(canStart ? "start" : "start-wait"), "multi", 0,
                     List.of(text("bet", view.bet()), text(canStart ? "confirm-stake" : "all-ready")), null);
             }
         } else {
-            holder.button(40, view.seats().size() < 4 ? Material.PLAYER_HEAD : Material.GRAY_DYE,
+            holder.button(22, view.seats().size() < 4 ? Material.PLAYER_HEAD : Material.GRAY_DYE,
                 text(view.seats().size() < 4 ? "open-multi" : "full"), "join", 0, confirmation, null);
         }
-        holder.item(49, Material.CLOCK, text("status.preparing"), List.of(text("need-players"), text("bet-locked")), null);
+        holder.item(26, Material.CLOCK, text("status.preparing"), List.of(text("need-players"), text("bet-locked")), null);
     }
 
     private static void round(Holder holder) {
@@ -283,10 +302,8 @@ public final class ArcadeGui {
             if (value != null && value >= 0) lore.add(key.equals("selection") ? text("sicbo-choice." + value) : text("detail." + key, value));
         }
         if (snapshot.over()) lore.add(text("result", round.result()));
-        List<String> rules = rules(holder);
-        lore.addAll(rules.subList(2, rules.size()));
-        holder.item(4, Material.BOOK, text("status." + state) + " " + holder.view.ref().machine().kind.displayName(), lore,
-            ArcadeIcons.buttonId(holder.view.type(), "emblem", 0));
+        else if (!round.result().isBlank()) lore.add(round.result());
+        holder.item(4, Material.SUNFLOWER, text("status." + state) + " " + holder.view.ref().machine().kind.displayName(), lore, null);
         for (ArcadeGame.Cell cell : snapshot.cells()) {
             Material material = cell.matched() ? Material.LIME_STAINED_GLASS_PANE : cellMaterial(cell);
             String label = cell.revealed() || cell.matched() ? symbolLabel(cell.symbol()) : text("hidden");

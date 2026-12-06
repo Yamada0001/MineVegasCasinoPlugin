@@ -1,5 +1,9 @@
 config:
   warning:
+    bet-icon-amount-invalid: '[警告] gui.bet-items.{0} 不是有效正整数金额，已忽略该显示条目。'
+    gui-icon-section-invalid: '[警告] {0} 不是配置段，已回退默认显示图标。'
+    gui-icon-material-invalid: '[警告] {0}.material={1} 不是有效物品材质，已回退 {2}；不影响实际金币。'
+    gui-icon-model-invalid: '[警告] {0}.item-model={1} 不是有效命名空间 ID，已回退原版外观。'
     currency-material-invalid: '[警告] 金币显示材质 {0} 无效，已回退 GOLD_NUGGET；不影响实际金币。'
     currency-model-invalid: '[警告] 金币模型 ID {0} 不是有效命名空间 ID，已回退原版外观。'
     default-tier: '[警告] bet.default={0} 不在 tiers 里，已改成 {1}。'

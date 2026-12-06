@@ -59,12 +59,16 @@ public final class ArcadeService implements Listener {
     public record View(MachineRef ref, UUID tableId, long version, ArcadeGame.Type type, int bet,
                        int selection, List<Integer> tiers, List<ArcadePayments.Seat> seats,
                        Set<UUID> ready, UUID host, ArcadeConfig config, RoundView round,
-                       CurrencyIcon currencyIcon, boolean participant) {
+                       CurrencyIcon currencyIcon, boolean participant,
+                       Map<Integer, CurrencyIcon> betIcons, List<CurrencyIcon> sicboIcons) {
         public View {
             tiers = List.copyOf(tiers);
             seats = List.copyOf(seats);
             ready = Set.copyOf(ready);
             java.util.Objects.requireNonNull(currencyIcon, "currencyIcon");
+            betIcons = Map.copyOf(betIcons);
+            sicboIcons = List.copyOf(sicboIcons);
+            if (sicboIcons.size() != 3) throw new IllegalArgumentException("Three Sicbo option icons required");
         }
     }
 
@@ -270,7 +274,8 @@ public final class ArcadeService implements Listener {
         View view = new View(table.ref, table.id, table.version, table.type, table.bet, selection,
             List.copyOf(this.plugin.cfg().tiers), List.copyOf(seats), Set.copyOf(table.ready), host,
             round == null ? this.config : round.settings(), round == null ? null : round.view(viewer),
-            this.plugin.cfg().currencyIcon, round != null && round.participantIds().contains(viewer));
+            this.plugin.cfg().currencyIcon, round != null && round.participantIds().contains(viewer),
+            this.plugin.cfg().betIcons, this.plugin.cfg().sicboIcons);
         ViewTickets.Ticket ticket = this.views.issue(viewer, table.id, !onlyIfViewing);
         Sched.player(this.plugin, player, () -> {
             if (table.ref.isCurrent(this.plugin.machines()) && this.views.current(ticket)) {

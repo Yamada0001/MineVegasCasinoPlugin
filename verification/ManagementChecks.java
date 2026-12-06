@@ -31,6 +31,8 @@ public final class ManagementChecks {
         panelSessions();
         helpAndPermissions();
         arcadeFunding();
+        arcadeFeedback();
+        arcadeCompletion();
         System.out.println("ManagementChecks: " + checks + " migration, permissions, seating and betting checks passed");
     }
 
@@ -157,6 +159,87 @@ public final class ManagementChecks {
         }
     }
 
+    private static void arcadeFeedback() throws Exception {
+        var lang = com.minevegascasino.plugin.i18n.Lang.class;
+        // Assert semantics independently of local/custom translations and preserve the active language.
+        Object previous = field(lang, "active").get(null);
+        var messages = new java.util.HashMap<String, String>();
+        for (String key : List.of("funding", "your-turn", "computer-turn", "player-turn", "choosing", "waiting-computer"))
+            messages.put("game.arcade.feedback." + key, key + ":{0}");
+        for (String key : List.of("won", "lost", "draw", "winners")) messages.put("game.arcade.outcome." + key, key + ":{0}");
+        field(lang, "active").set(null, Map.copyOf(messages));
+        try {
+            for (Machine.Kind kind : Machine.Kind.values()) if (kind.arcade()) try (ArcadeFixture f = new ArcadeFixture(1, false, kind)) {
+                UUID human = f.seats.getFirst().id(), spectator = UUID.randomUUID();
+                check(f.view(human).result().startsWith("funding:"), "Funding described as a playable turn");
+                f.begin(); f.confirm(0, true);
+                int expected = kind == Machine.Kind.PRESSDICE || kind == Machine.Kind.MEMORY || kind == Machine.Kind.VOYAGE ? 2 : 1;
+                check(f.view(human).names().size() == expected, "Solo/computer seats confused: " + kind);
+                long deadline = field(f.round.getClass(), "deadline").getLong(f.round);
+                if (expected == 1) {
+                    check(f.view(human).result().startsWith("your-turn:"), "True solo game waits for nonexistent opponent");
+                    continue;
+                }
+                for (int seat : new int[]{0, 1}) {
+                    f.game(feedbackState(kind, seat, java.util.Set.of(seat)), null);
+                    check(f.view(human).result().startsWith(seat == 0 ? "your-turn:" : kind == Machine.Kind.VOYAGE ? "waiting-computer:" : "computer-turn:"),
+                        "Missing viewer-aware turn/computer feedback: " + kind);
+                    check(!f.view(spectator).result().startsWith("your-turn:"), "Spectator asked to act");
+                }
+                f.game(feedbackState(kind, 0, java.util.Set.of(0)), null);
+                check(f.view(spectator).result().contains("Funding0"), "Waiting player name is absent");
+                for (List<Integer> winners : List.of(List.of(0), List.of(1), List.of(0, 1))) {
+                    f.game(feedbackState(kind, 0, java.util.Set.of()),
+                        new com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Outcome(winners,
+                            com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Prize.zero(), List.of(5, 3), "fixture"));
+                    check(f.view(human).result().startsWith(winners.size() > 1 ? "draw:" : winners.contains(0) ? "won:" : "lost:"), "Result did not distinguish win/loss/draw");
+                    check(f.view(spectator).result().startsWith("winners:"), "Spectator received a personal result");
+                }
+                check(field(f.round.getClass(), "deadline").getLong(f.round) == deadline, "Reading feedback changed the action deadline");
+            }
+            try (ArcadeFixture f = new ArcadeFixture(2, true, Machine.Kind.PRESSDICE)) {
+                f.begin(); f.confirm(0, true); f.confirm(1, true);
+                f.game(feedbackState(Machine.Kind.PRESSDICE, 1, java.util.Set.of(1)), null);
+                check(f.view(f.seats.getFirst().id()).result().equals("player-turn:Funding1"), "Human opponent was described as computer");
+                f.game(feedbackState(Machine.Kind.PRESSDICE, 1, java.util.Set.of()),
+                    new com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Outcome(List.of(1),
+                        com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Prize.zero(), List.of(0, 1), "fixture"));
+                check(f.view(f.seats.getFirst().id()).result().equals("lost:Funding1"), "Human winner lost their name");
+            }
+        } finally { field(lang, "active").set(null, previous); }
+    }
+    private static com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Snapshot feedbackState(Machine.Kind kind, int seat, java.util.Set<Integer> pending) {
+        return new com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Snapshot(1, 1, kind == Machine.Kind.VOYAGE ? -1 : seat, 1,
+            false, List.of(0, 0), List.of(), java.util.Set.of(), Map.of("seat0Active", 1L), pending);
+    }
+    private static void arcadeCompletion() throws Exception {
+        // Drive the actual core via ArcadeRound's 5-tick timer: human timeouts and NPC moves,
+        // including NPC-only remaining Voyage rounds after the human has docked.
+        for (Machine.Kind kind : Machine.Kind.values()) if (kind.arcade()) for (boolean timeout : new boolean[]{false, true}) try (ArcadeFixture f = new ArcadeFixture(1, false, kind)) {
+            f.begin(); f.confirm(0, true);
+            for (int tick = 0; tick < 10_000 && !f.closed(); tick++) {
+                var snapshot = f.view(f.seats.getFirst().id()).snapshot();
+                if (!timeout && !snapshot.actions().isEmpty()) {
+                    var actions = snapshot.actions();
+                    var action = actions.contains(com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.CASH_OUT) ? com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.CASH_OUT
+                        : actions.contains(com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.BANK) ? com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.BANK
+                        : actions.contains(com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.DOCK) ? com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.DOCK
+                        : actions.contains(com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.ROLL) ? com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.ROLL
+                        : com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.REVEAL;
+                    int choice = action != com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Action.REVEAL ? 0 : snapshot.cells().stream().filter(cell -> !cell.matched()
+                        && (kind == Machine.Kind.MEMORY ? cell.index() != snapshot.numbers().getOrDefault("first", -1L) : !cell.revealed()))
+                        .mapToInt(com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Cell::index).findFirst().orElse(0);
+                    f.act(snapshot.version(), action.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'), choice);
+                } else f.round.run();
+            }
+            check(f.round.completed() && !f.plugin.taskActive(f.round) && !f.round.machine().busy && f.timerCancelled,
+                "Actual normal/timeout/NPC completion failed to close and release: " + kind + "/" + timeout);
+            check(f.charges == 1 && f.refunds <= 1 && f.round.machine().spins == 1, "Completion changed payment/accounting count");
+            int callbacks = f.callbacks.size(); f.round.run(); f.round.abort();
+            check(f.callbacks.size() == callbacks && f.charges == 1, "Late timer/cancel repeated terminal feedback/payment");
+        }
+    }
+
     /** Actual ArcadeRound adapter with an in-memory scheduler/economy, not a live server. */
     private static final class ArcadeFixture implements AutoCloseable {
         final Map<UUID, Player> players = new java.util.HashMap<>();
@@ -169,15 +252,22 @@ public final class ManagementChecks {
         boolean timerCancelled;
 
         ArcadeFixture(int count, boolean multiplayer) throws Exception {
+            this(count, multiplayer, Machine.Kind.PRESSDICE);
+        }
+        ArcadeFixture(int count, boolean multiplayer, Machine.Kind kind) throws Exception {
             var unsafe = (sun.misc.Unsafe) field(sun.misc.Unsafe.class, "theUnsafe").get(null);
             plugin = (com.minevegascasino.plugin.MineVegasCasinoPlugin) unsafe.allocateInstance(com.minevegascasino.plugin.MineVegasCasinoPlugin.class);
             var manager = (com.minevegascasino.plugin.machine.MachineManager) unsafe.allocateInstance(com.minevegascasino.plugin.machine.MachineManager.class);
-            Machine machine = new Machine(Machine.Kind.PRESSDICE, "arcade-funding", "absent-fixture-world", 0, 64, 0, 0);
+            Machine machine = new Machine(kind, "arcade-funding", "absent-fixture-world", 0, 64, 0, 0);
             machine.busy = true; machine.payoutFactor(2);
             field(manager.getClass(), "machines").set(manager, new java.util.concurrent.ConcurrentHashMap<>(Map.of(machine.name, machine)));
             field(plugin.getClass(), "machines").set(plugin, manager);
             field(plugin.getClass(), "running").set(plugin, java.util.concurrent.ConcurrentHashMap.newKeySet());
             field(plugin.getClass(), "playerClaims").set(plugin, new java.util.concurrent.ConcurrentHashMap<UUID, Machine>());
+            var ranking = (com.minevegascasino.plugin.data.Ranking) unsafe.allocateInstance(com.minevegascasino.plugin.data.Ranking.class);
+            field(ranking.getClass(), "board").set(ranking, new java.util.concurrent.ConcurrentHashMap<>());
+            field(ranking.getClass(), "names").set(ranking, new java.util.concurrent.ConcurrentHashMap<>());
+            field(plugin.getClass(), "rank").set(plugin, ranking);
             var economy = (net.milkbowl.vault.economy.Economy) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
                 new Class<?>[]{net.milkbowl.vault.economy.Economy.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getBalance" -> 1000.0;
@@ -197,7 +287,7 @@ public final class ManagementChecks {
                 });
             var scheduler = (org.bukkit.scheduler.BukkitScheduler) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
                 new Class<?>[]{org.bukkit.scheduler.BukkitScheduler.class}, (proxy, method, args) -> switch (method.getName()) {
-                    case "runTaskTimer" -> task;
+                    case "runTaskTimer", "runTaskLater" -> task;
                     case "runTask" -> { callbacks.add((Runnable) args[1]); yield task; }
                     default -> throw new AssertionError("Unexpected scheduler access: " + method.getName());
                 });
@@ -239,6 +329,24 @@ public final class ManagementChecks {
         }
         void confirm(int seat, boolean valid) throws Exception {
             var method = round.getClass().getDeclaredMethod("confirm", int.class, boolean.class); method.setAccessible(true); method.invoke(round, seat, valid);
+        }
+        void act(long version, String action, int choice) throws Exception {
+            var method = round.getClass().getDeclaredMethod("act", UUID.class, long.class, com.minevegascasino.plugin.games.arcade.ArcadeGui.Button.class);
+            method.setAccessible(true); method.invoke(round, seats.getFirst().id(), version, new com.minevegascasino.plugin.games.arcade.ArcadeGui.Button(action, choice));
+        }
+        com.minevegascasino.plugin.games.arcade.ArcadeService.RoundView view(UUID viewer) throws Exception {
+            var method = round.getClass().getDeclaredMethod("view", UUID.class); method.setAccessible(true);
+            return (com.minevegascasino.plugin.games.arcade.ArcadeService.RoundView) method.invoke(round, viewer);
+        }
+        void game(com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Snapshot snapshot,
+                  com.minevegascasino.plugin.games.arcade.core.ArcadeGame.Outcome outcome) throws Exception {
+            Object game = Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.minevegascasino.plugin.games.arcade.core.ArcadeGame.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "snapshot" -> snapshot;
+                    case "outcome" -> outcome;
+                    default -> throw new AssertionError("Unexpected feedback game access: " + method.getName());
+                });
+            field(round.getClass(), "game").set(round, game);
         }
         boolean closed() throws Exception { return field(round.getClass(), "closed").getBoolean(round); }
         boolean funding() throws Exception { return field(round.getClass(), "funding").getBoolean(round); }

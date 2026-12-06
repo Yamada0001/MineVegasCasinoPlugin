@@ -699,6 +699,7 @@ public final class PokerRound implements Runnable, GameTask {
          var5.setItem(var7, var6);
       }
 
+      var5.setItem(0, WheelGui.item(Material.BOOK, Lang.text("game.common.how-to"), List.of(Lang.text("poker.lobby.rules.hole_cards"), Lang.text("poker.lobby.rules.call"), Lang.text("poker.lobby.rules.turn"), Lang.text("poker.lobby.rules.showdown"))));
       long var19 = var2.potNow();
       long callCost = var2.canAct(var3.id) ? var2.betting.callCost(var2.seats.indexOf(var3)) : 0;
       long var9 = var19 + callCost;
@@ -711,7 +712,7 @@ public final class PokerRound implements Runnable, GameTask {
       var11.add(Lang.text("poker.round.gui.pot", var19));
       var11.add(Lang.text("poker.round.gui.pot_after_call", var9));
       var11.add(Lang.text("poker.round.gui.winner_pays", (long)Math.floor(var9 * 0.8)));
-      var5.setItem(4, WheelGui.item(Material.PAPER, Lang.text("poker.gui.hand_heading"), var11));
+      var5.setItem(4, WheelGui.item(Material.SUNFLOWER, Lang.text("poker.lobby.heading") + " &7· " + Lang.text("poker.gui.hand_heading"), var11));
       boolean var12 = callCost == 0 || var0.eco().has(var1, callCost);
       boolean var13 = var2.canAct(var3.id);
       ArrayList<String> var14 = new ArrayList<>();

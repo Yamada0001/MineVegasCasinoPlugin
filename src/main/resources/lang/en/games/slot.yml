@@ -1,5 +1,6 @@
 game:
   slot:
+    how-start: '&7Select a bet, click Spin, then watch the machine for the result'
     back-panel: '&7Return to the control panel'
     bet-max-payout: '&8Top multiplier: {0}x → {1} coins'
     broadcast: '&8[&6&lMineVegas&8] &r&e{0} &fhit {2}&r &fat &6{1} &fand won &6{4} &fcoins (&6{3}x&f)!'

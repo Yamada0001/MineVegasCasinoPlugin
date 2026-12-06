@@ -1,5 +1,9 @@
 config:
   warning:
+    bet-icon-amount-invalid: '[Warning] gui.bet-items.{0} is not a valid positive integer amount; ignoring this display entry.'
+    gui-icon-section-invalid: '[Warning] {0} is not a configuration section; using the fallback display icon.'
+    gui-icon-material-invalid: '[Warning] {0}.material={1} is not a valid item material; using {2}. Actual coins are unchanged.'
+    gui-icon-model-invalid: '[Warning] {0}.item-model={1} is not a valid namespaced ID; using the vanilla appearance.'
     currency-material-invalid: '[Warning] Invalid coin display material {0}; using GOLD_NUGGET. Actual coins are unchanged.'
     currency-model-invalid: '[Warning] Coin model {0} is not a valid namespaced ID; using the vanilla appearance.'
     default-tier: '[Warning] bet.default={0} is not a configured tier; using {1}.'

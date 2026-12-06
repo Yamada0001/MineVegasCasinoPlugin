@@ -1,5 +1,6 @@
 game:
   slot:
+    how-start: '&7先选注额，再点「摇一次」，到机器屏幕看结果'
     back-panel: '&7回到控制台'
     bet-max-payout: '&8最高赔率 {0} 倍 → {1} 金币'
     broadcast: '&8[&6&lMineVegas&8] &r&e{0} &f在 &6{1} &f摇出了 {2}&r &f（&6{3} 倍&f），抱走 &6{4} &f金币！'

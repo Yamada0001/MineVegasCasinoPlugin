@@ -1,5 +1,6 @@
 game:
   wheel:
+    how-start: '&7Select a bet, click Spin, then wait for the pointer to stop'
     back: '&aBack'
     blank-info: '&7This segment has no payout.'
     blank-result: '&8&lBlank'

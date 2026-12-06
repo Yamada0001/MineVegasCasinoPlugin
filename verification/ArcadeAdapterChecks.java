@@ -195,6 +195,7 @@ public final class ArcadeAdapterChecks {
                         }
                     }
                     currencyMenus(type);
+                    configuredMenus(type);
                     if (language.equals("zh_CN")) {
                         printLayout(type, 8);
                         if (type == ArcadeGame.Type.MEMORY) { printLayout(type, 4); printLayout(type, 12); }
@@ -235,7 +236,7 @@ public final class ArcadeAdapterChecks {
         Machine machine = new Machine(Machine.Kind.valueOf(type.name()), "Layout fixture", "world", 0, 64, 0, 0);
         return new ArcadeService.View(MachineRef.capture(machine), UUID.randomUUID(), 1, type, 100, 0,
             new ArrayList<>(List.of(10, 100, 1000)), seats, ready, seats.isEmpty() ? null : seats.get(0).id(),
-            config, round, currency, participant);
+            config, round, currency, participant, Map.of(), new com.minevegascasino.plugin.config.SlotConfig().sicboIcons);
     }
 
     private static void boardRecipes(ArcadeGame.Type type, Rules rules, int count) {
@@ -298,9 +299,12 @@ public final class ArcadeAdapterChecks {
         for (int slot : layout.actions()) check(occupied.add(slot), "Action overlaps board");
         for (int slot : layout.seats()) check(occupied.add(slot), "Score overlaps board/action");
         for (int slot : layout.voyage()) check(occupied.add(slot), "Voyage status overlaps controls");
-        for (int slot : List.of(layout.back(), 4, 8)) check(occupied.add(slot), "Return/info/close overlaps board");
+        for (int slot : List.of(layout.back(), 0, 4, 8)) check(occupied.add(slot), "Return/info/close overlaps board");
         check(occupied.stream().allMatch(slot -> slot >= 0 && slot < 54), "Out of bounds layout");
-        check(layout.seats().equals(List.of(0, 1, 6, 7)), "Scores not isolated in header");
+        check(layout.seats().equals(List.of(1, 2, 6, 7)), "Scores overlap the common help/title header");
+        check(holder.size() == 54, "A running round lost its large board");
+        check(holder.items().get(0).material() == Material.BOOK && holder.items().get(0).name().equals(Lang.text("game.common.how-to")), "Round help book missing from first slot");
+        check(holder.items().get(4).material() == Material.SUNFLOWER, "Round title differs from existing game GUI style");
         if (holder.view().type() == ArcadeGame.Type.MEMORY) {
             int size = snapshot.cells().size(), columns = size <= 16 ? 4 : 6;
             int rows = (size + columns - 1) / columns;
@@ -365,22 +369,31 @@ public final class ArcadeAdapterChecks {
             for (CurrencyIcon currency : List.of(CurrencyIcon.VANILLA, new CurrencyIcon(Material.PAPER, "minevegascasino:arcade/common/chip_gold"))) {
                 var view = view(type, config, currency, List.of(), Set.of(), null, false);
                 var holder = ArcadeGui.compose(view, host, 25);
+                check(holder.size() == 27 && holder.items().size() == 27, "Selection lobby is not a compact native 27-slot GUI");
+                check(holder.items().get(0).material() == Material.BOOK && holder.items().get(0).name().equals(Lang.text("game.common.how-to")), "Lobby first slot is not the shared help book");
+                check(holder.items().get(4).material() == Material.SUNFLOWER && holder.items().get(4).name().contains(Machine.Kind.valueOf(type.name()).displayName()), "Lobby title is not centered in the existing style");
                 check(view.currencyIcon().equals(currency), "Immutable View lost currency config snapshot");
                 immutable(() -> view.tiers().add(250));
                 List<ArcadeGui.ItemView> bets = holder.items().values().stream().filter(item -> item.kind() == ArcadeGui.ItemKind.BET).toList();
                 check(bets.size() == 3 && bets.stream().filter(ArcadeGui.ItemView::selected).count() == 1, "Stake selection not unique");
-                if (type == ArcadeGame.Type.MINES && icons) System.out.println("GUI currency recipe (not a client screenshot): " + currency
-                    + " / " + bets.stream().sorted(java.util.Comparator.comparingInt(ArcadeGui.ItemView::amount))
-                        .map(item -> item.amount() + ":selected=" + item.selected() + ":" + item.kind()).toList());
                 for (var item : bets) {
-                    check(item.material() == currency.material() && item.modelId().equals(currency.modelId()), "ArcadeIcons overrode global currency");
+                    check(item.material() == currency.material() && item.modelId().equals(currency.modelId()), "ArcadeIcons overrode global currency fallback");
                     check(item.selected() == (item.amount() == view.bet()), "Stake highlight disagrees with amount");
                 }
-                check(holder.items().get(31).kind() == ArcadeGui.ItemKind.CURRENCY, "Solo stake confirmation bypassed shared currency");
-                check(holder.items().get(31).lore().contains(Lang.text("game.arcade.insufficient", 100)), "Low balance not explained at confirmation");
+                check(holder.items().get(22).kind() == ArcadeGui.ItemKind.CURRENCY, "Solo confirmation bypassed shared currency");
+                check(holder.items().get(22).lore().contains(Lang.text("game.arcade.insufficient", 100)), "Low balance not explained at confirmation");
+                check(holder.items().get(22).name().equals(Lang.text(type.competitive() ? "game.arcade.open-computer" : "game.arcade.open-solo")), "Solo and computer modes are mislabeled");
                 for (ArcadeGame.Type settings : ArcadeGame.Type.values()) {
-                    check(holder.items().get(4).lore().contains(configuredLine(settings, config.rules())) == (settings == type),
-                        "Rules include another game's settings or omit current settings");
+                    check(holder.items().get(0).lore().contains(configuredLine(settings, config.rules())) == (settings == type), "Help includes another game's settings or omits current settings");
+                }
+                check(holder.items().keySet().stream().allMatch(slot -> slot < holder.size()), "Small lobby contains out-of-bounds controls");
+                if (type == ArcadeGame.Type.SICBO) {
+                    List<Material> dyes = List.of(Material.YELLOW_DYE, Material.LIGHT_BLUE_DYE, Material.LIME_DYE);
+                    for (int choice = 0; choice < 3; choice++) {
+                        var item = holder.items().get(18 + choice);
+                        check(item.material() == dyes.get(choice) && item.modelId().isEmpty(), "Sicbo did not default to vanilla dyes");
+                        check(new ArcadeGui.Button("select", choice).equals(item.button()) && item.selected() == (choice == view.selection()), "Sicbo choice mapping/highlight changed");
+                    }
                 }
                 if (type.competitive()) {
                     List<ArcadePayments.Seat> seats = List.of(new ArcadePayments.Seat(host, "Host"), new ArcadePayments.Seat(guest, "Guest"));
@@ -389,31 +402,81 @@ public final class ArcadeAdapterChecks {
                     check(locked.items().values().stream().noneMatch(item -> item.kind() == ArcadeGui.ItemKind.BET), "Locked stake still offers tier selection");
                     check(locked.items().get(13).kind() == ArcadeGui.ItemKind.CURRENCY && locked.button(13).action().equals("bet"), "Locked stake lost currency/explanation route");
                     check(locked.items().get(13).lore().contains(Lang.text("game.arcade.bet-locked")), "Locked stake has no explanation");
-                    check(locked.items().get(40).name().equals(Lang.text("game.arcade.unready")), "Ready member cannot recognize cancel-ready");
-                    check(locked.items().get(41).material() == Material.CLOCK && locked.button(42).action().equals("leave"), "Preparing host state/exit missing");
+                    check(locked.items().get(20).name().equals(Lang.text("game.arcade.unready")), "Ready member cannot recognize cancel-ready");
+                    check(locked.items().get(22).material() == Material.CLOCK && locked.button(24).action().equals("leave"), "Preparing host state/exit missing");
                     var ready = ArcadeGui.compose(view(type, config, currency, seats, Set.of(host, guest), null, false), host, 500);
-                    check(ready.items().get(41).material() == Material.EMERALD_BLOCK, "Ready host start action not primary");
+                    check(ready.items().get(22).material() == Material.EMERALD_BLOCK, "Ready host start action not primary");
                     var guestMenu = ArcadeGui.compose(lockedView, guest, 500);
-                    check(guestMenu.button(41) == null && guestMenu.button(40).action().equals("ready"), "Non-host gained host start action");
+                    check(guestMenu.button(22) == null && guestMenu.button(20).action().equals("ready"), "Non-host gained host start action");
                     for (var item : locked.items().values()) if (item.kind() == ArcadeGui.ItemKind.NORMAL) {
                         check(item.modelId() == null || !item.modelId().contains("common/chip_"), "A seat/join/control secretly uses currency chips");
                     }
                     var outsider = ArcadeGui.compose(lockedView, UUID.randomUUID(), 500);
-                    check(outsider.items().get(40).material() == Material.PLAYER_HEAD && outsider.items().get(40).modelId() == null, "Join is still a currency chip");
-                    check(holder.items().get(33).material() == Material.PLAYER_HEAD && holder.items().get(33).modelId() == null, "Empty lobby join is a chip");
+                    check(outsider.items().get(22).material() == Material.PLAYER_HEAD && outsider.items().get(22).modelId() == null, "Join is still a currency chip");
+                    check(holder.items().get(24).material() == Material.PLAYER_HEAD && holder.items().get(24).modelId() == null, "Empty lobby join is a chip");
                     var single = ArcadeGui.compose(view(type, config, currency, seats.subList(0, 1), Set.of(host), null, false), host, 500);
-                    check(single.items().get(41).material() == Material.CLOCK, "One ready player can appear to start multiplayer");
+                    check(single.items().get(22).material() == Material.CLOCK, "One ready player can appear to start multiplayer");
                     var fullSeats = new ArrayList<>(seats);
                     fullSeats.add(new ArcadePayments.Seat(UUID.randomUUID(), "Third"));
                     fullSeats.add(new ArcadePayments.Seat(UUID.randomUUID(), "Fourth"));
                     var full = ArcadeGui.compose(view(type, config, currency, fullSeats, Set.of(), null, false), UUID.randomUUID(), 500);
-                    check(full.items().get(40).material() == Material.GRAY_DYE && full.items().get(40).name().equals(Lang.text("game.arcade.full")), "Full table does not explain unavailable join");
-                    for (int seatSlot : List.of(0, 1, 6, 7)) check(full.items().get(seatSlot) != null, "Full lobby lost a header seat");
+                    check(full.items().get(22).material() == Material.GRAY_DYE && full.items().get(22).name().equals(Lang.text("game.arcade.full")), "Full table does not explain unavailable join");
+                    for (int index = 0; index < 4; index++) check(full.items().get(10 + index * 2).name().equals(Lang.text("game.arcade.seat", index + 1, fullSeats.get(index).name())), "Full lobby lost a real seat");
                 }
             }
         }
     }
 
+    private static void configuredMenus(ArcadeGame.Type type) {
+        for (boolean models : List.of(false, true)) {
+            var config = new ArcadeConfig(true, 30, 200, 80, Rules.defaults(), new ArcadeVisualSettings(true, models, true, 40));
+            var base = view(type, config, CurrencyIcon.VANILLA, List.of(), Set.of(), null, false);
+            Map<Integer, CurrencyIcon> bets = new LinkedHashMap<>();
+            bets.put(10, new CurrencyIcon(Material.AMETHYST_SHARD, ""));
+            bets.put(100, new CurrencyIcon(Material.DIAMOND, "minevegascasino:arcade/common/chip_gold"));
+            List<CurrencyIcon> choices = new ArrayList<>(List.of(
+                new CurrencyIcon(Material.YELLOW_DYE, "minevegascasino:arcade/sicbo/bet_small"),
+                new CurrencyIcon(Material.LIGHT_BLUE_DYE, "minevegascasino:arcade/sicbo/bet_big"),
+                new CurrencyIcon(Material.LIME_DYE, "minevegascasino:arcade/sicbo/bet_triple")));
+            var configured = new ArcadeService.View(base.ref(), base.tableId(), base.version(), type, 100, 1,
+                List.of(10, 20, 30, 40, 50, 100, 500, 1000), base.seats(), base.ready(), base.host(), config, null,
+                base.currencyIcon(), false, bets, choices);
+            bets.clear();
+            choices.clear();
+            immutable(() -> configured.betIcons().clear());
+            immutable(() -> configured.sicboIcons().clear());
+            var holder = ArcadeGui.compose(configured, UUID.randomUUID(), 5000);
+            check(holder.size() == 27 && holder.items().size() == 27, "Eight tiers enlarged the selection lobby");
+            check(holder.items().values().stream().filter(item -> item.kind() == ArcadeGui.ItemKind.BET).count() == 8, "Small lobby lost a tier");
+            for (var item : holder.items().values()) {
+                if (item.kind() != ArcadeGui.ItemKind.BET) continue;
+                if (item.amount() == 10) check(item.material() == Material.AMETHYST_SHARD && item.modelId().isEmpty(), "Vanilla tier icon overwritten");
+                else if (item.amount() == 100) check(item.material() == Material.DIAMOND && item.modelId().equals("minevegascasino:arcade/common/chip_gold") && item.selected(), "Explicit resource tier/highlight ignored");
+                else check(item.material() == CurrencyIcon.VANILLA.material() && item.modelId().isEmpty(), "Missing tier did not fall back");
+            }
+            if (type == ArcadeGame.Type.SICBO) {
+                List<String> ids = List.of("minevegascasino:arcade/sicbo/bet_small", "minevegascasino:arcade/sicbo/bet_big", "minevegascasino:arcade/sicbo/bet_triple");
+                for (int choice = 0; choice < 3; choice++) {
+                    var item = holder.items().get(18 + choice);
+                    check(item.modelId().equals(ids.get(choice)) && item.kind() == ArcadeGui.ItemKind.CURRENCY, "Sicbo explicit model depends on decorative GUI icon switch");
+                    check(item.selected() == (choice == 1), "Sicbo selected dye/model does not match choice");
+                }
+            }
+            check(holder.items().keySet().stream().allMatch(slot -> slot < 27), "Compact lobby has unreachable controls");
+            if (!models) {
+                System.out.println("Compact GUI recipe (not a client screenshot): " + type + " / " + holder.size() + " slots");
+                for (int row = 0; row < holder.size() / 9; row++) {
+                    List<String> tokens = new ArrayList<>();
+                    for (int column = 0; column < 9; column++) {
+                        int slot = row * 9 + column;
+                        var item = holder.items().get(slot);
+                        tokens.add(slot == 0 ? "HLP" : slot == 4 ? "INF" : slot == 8 ? "CLS" : item.button() != null ? item.button().action() + ":" + item.button().argument() : "---");
+                    }
+                    System.out.println(String.join(" ", tokens));
+                }
+            }
+        }
+    }
     private static String configuredLine(ArcadeGame.Type type, Rules rules) {
         String key = "game.arcade.setting." + type.name().toLowerCase(java.util.Locale.ROOT);
         return switch (type) {
@@ -443,7 +506,7 @@ public final class ArcadeAdapterChecks {
                 int slot = row * 9 + col;
                 int index = cellIndexAt(layout, slot);
                 var item = holder.items().get(slot);
-                tokens.add(index >= 0 ? String.format("C%02d", index) : slot == 4 ? "INF" : slot == 8 ? "CLS"
+                tokens.add(index >= 0 ? String.format("C%02d", index) : slot == 0 ? "HLP" : slot == 4 ? "INF" : slot == 8 ? "CLS"
                     : layout.seats().contains(slot) && item != null ? "SE" + layout.seats().indexOf(slot)
                     : layout.voyage().contains(slot) && item != null ? "VO" + layout.voyage().indexOf(slot)
                     : slot == layout.back() ? "STA" : item != null && item.button() != null ? "ACT" : item == null ? "---" : "DEC");

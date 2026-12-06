@@ -37,7 +37,7 @@ public final class PokerGui {
          0,
          WheelGui.item(
             Material.BOOK,
-            Lang.text("poker.solo.rules.heading"),
+            Lang.text("game.common.how-to"),
             List.of(Lang.text("poker.solo.rules.cards"), Lang.text("poker.solo.rules.decision"), Lang.text("poker.solo.rules.stake"), "", Lang.text("poker.solo.rules.best_hand"), Lang.text("poker.solo.rules.qualify"))
          )
       );
@@ -50,6 +50,7 @@ public final class PokerGui {
                Lang.text("poker.solo.balance", WheelGui.fmt(var0.eco().balance(var1))),
                Lang.text("poker.solo.points", Points.fmt(var0.points() == null ? 0L : var0.points().get(var1.getUniqueId()))),
                Lang.text("poker.solo.ante", var6),
+               Lang.text("game.common.bet-hint"),
                Lang.text("poker.solo.total_after_raise", var6 * 3),
                "",
                Lang.text("poker.solo.machine_totals", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
@@ -65,10 +66,10 @@ public final class PokerGui {
       for (int var9 = 0; var9 < var7.size() && var9 < 9; var9++) {
          int var10 = var7.get(var9);
          boolean var11 = var10 == var6;
-         var5.setItem(var8 + var9, WheelGui.betButton(var3.currencyIcon, var11, var10, null));
+         var5.setItem(var8 + var9, WheelGui.betButton(var3.betIcon(var10), var11, var10, null));
       }
 
-      var5.setItem(22, WheelGui.currencyItem(var3.currencyIcon, Lang.text("poker.solo.deal"), List.of(Lang.text("poker.solo.pay_ante", var6), "", Lang.text("poker.solo.decide_after_deal"))));
+      var5.setItem(22, WheelGui.currencyItem(var3.dealIcon, Lang.text("poker.solo.deal"), List.of(Lang.text("poker.solo.pay_ante", var6), "", Lang.text("poker.solo.decide_after_deal"))));
       var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), payTableLore(var6, var2)));
       com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine);
       var1.openInventory(var5);
@@ -112,6 +113,7 @@ public final class PokerGui {
       Inventory var4 = Bukkit.createInventory(var3, 27, Msg.component(Lang.text("poker.gui.hand_title", var2.machine().name)));
       var3.bind(var4);
       WheelGui.fillDark(var4);
+      var4.setItem(0, WheelGui.item(Material.BOOK, Lang.text("game.common.how-to"), List.of(Lang.text("poker.solo.rules.cards"), Lang.text("poker.solo.rules.decision"), Lang.text("poker.solo.rules.stake"), Lang.text("poker.solo.rules.best_hand"))));
       ArrayList<String> var5 = new ArrayList<>();
       var5.add(Lang.text("poker.gui.hole_cards", hand(var2.playerCards())));
       var5.add(Lang.text("poker.gui.current_hand", PokerTable.categoryName(var2.playerScore())));
@@ -120,7 +122,7 @@ public final class PokerGui {
       var5.add("");
       var5.add(Lang.text("poker.solo.ante_paid", var2.ante()));
       var5.add(Lang.text("poker.solo.raise_cost", var2.callCost()));
-      var4.setItem(4, WheelGui.item(Material.PAPER, Lang.text("poker.gui.hand_heading"), var5));
+      var4.setItem(4, WheelGui.item(Material.SUNFLOWER, Lang.text("poker.solo.heading") + " &7· " + Lang.text("poker.gui.hand_heading"), var5));
       boolean var6 = var2.canCall();
       boolean var7 = var0.eco().has(var1, var2.callCost());
       ArrayList<String> var8 = new ArrayList<>();

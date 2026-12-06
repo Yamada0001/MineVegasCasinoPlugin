@@ -29,6 +29,7 @@ poker:
   label:
     dealing: '&6&lTexas Hold’em &e&l▶ Dealing'
   lobby:
+    bet-hint: '&eHost selects the ante; seat at least two players, then click Deal'
     ante: '&7Ante: &e{0} &7coins &8· &7Free to sit'
     ante_locked: '&8Players are seated. The ante is locked.'
     charge_ante: '&7When dealt, each player posts an ante of &e{0}'

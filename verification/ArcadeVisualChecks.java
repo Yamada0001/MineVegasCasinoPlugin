@@ -33,7 +33,7 @@ public final class ArcadeVisualChecks {
         String json = Files.readString(root.resolve("src/main/resources/arcade-models.json"));
         ArcadeModelCatalog catalog = parse(json);
         budgets(catalog); hiddenInformation(catalog); publicFrames(catalog); variableBoards(catalog);
-        coordinates(); entityVertices(catalog); scaleAndClamp(catalog); motionStart(); gate(); malformed(json); sourceBoundaries(root);
+        coordinates(); entityVertices(catalog); scaleAndClamp(catalog); motionStart(); gate(); lifecycle(catalog); malformed(json); sourceBoundaries(root);
         System.out.println("ArcadeVisualChecks: " + checks + " catalog, public-state, entity-vertex, clamp and stale-callback checks passed");
     }
     private static ArcadeModelCatalog parse(String json) { return ArcadeModelCatalog.read(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8))); }
@@ -286,6 +286,201 @@ public final class ArcadeVisualChecks {
         callback.accept(captured); check(writes[0] == 1, "Valid binding cannot render");
         try { captured.slotIds().add(UUID.randomUUID()); throw new AssertionError("Mutable token"); }
         catch (UnsupportedOperationException expected) { checks++; }
+    }
+    /** Real ArcadeRig and Sched calls; entity lookup is controlled, not a second copy of the lifecycle. */
+    private static void lifecycle(ArcadeModelCatalog catalog) throws Exception {
+        try (VisualFixture f = new VisualFixture(catalog, Machine.Kind.VOYAGE, 40, true)) {
+            f.sync(UUID.randomUUID(), true);
+            f.lookupFailure = true;
+            try { f.finish(false); } catch (java.lang.reflect.InvocationTargetException ex) {
+                check(ex.getCause() instanceof IllegalStateException, "Unexpected terminal-write failure");
+            }
+            f.lookupFailure = false;
+            f.advance(40);
+            check(f.idle(), "A failed terminal entity lookup abandoned the result reset");
+        }
+        for (Machine.Kind kind : Machine.Kind.values()) if (kind.arcade()) {
+            for (int delay : new int[]{0, 40, 200}) for (boolean animations : new boolean[]{false, true}) {
+                try (VisualFixture f = new VisualFixture(catalog, kind, delay, animations)) {
+                    f.sync(UUID.randomUUID(), false); f.sync(f.round, true); f.finish(false);
+                    if (delay > 0) {
+                        f.advance(delay - 1);
+                        check(!f.idle() && f.frame().terminal(), "Result disappeared before configured retention: " + kind);
+                        f.advance(1);
+                    }
+                    check(f.idle(), "Result never returned to exact idle projection: " + kind + "/" + delay);
+                    check(f.selfCancellations == 0, "One-shot visual callback cancelled itself");
+                    check(f.pending() == 0, "Completed visual lifetime leaked a callback");
+                }
+                try (VisualFixture f = new VisualFixture(catalog, kind, delay, animations)) {
+                    f.sync(UUID.randomUUID(), false); f.finish(true);
+                    check(f.idle() && f.pending() == 0, "Cancellation retained non-terminal state");
+                    f.sync(UUID.randomUUID(), true); f.finish(true);
+                    check(f.idle() && f.pending() == 0, "Cancelled terminal state waited for result delay");
+                }
+            }
+        }
+        try (VisualFixture f = new VisualFixture(catalog, Machine.Kind.VOYAGE, 40, true)) {
+            f.deferEntities();
+            f.sync(UUID.randomUUID(), false);
+            var moving = List.copyOf(f.entityCallbacks); f.entityCallbacks.clear();
+            f.sync(f.round, true); f.finish(false);
+            var terminal = List.copyOf(f.entityCallbacks); f.entityCallbacks.clear();
+            f.advance(40);
+            var idle = List.copyOf(f.entityCallbacks); f.entityCallbacks.clear();
+            moving.forEach(Runnable::run); terminal.forEach(Runnable::run);
+            check(f.acceptedEntityCallbacks == 0, "Delayed motion/result entity-owner writes survived idle epoch");
+            idle.forEach(Runnable::run);
+            check(f.idle() && f.acceptedEntityCallbacks == f.machine.extras.size(), "Idle epoch did not reach each entity owner");
+            f.sync(UUID.randomUUID(), false); var old = List.copyOf(f.entityCallbacks); f.entityCallbacks.clear();
+            f.sync(UUID.randomUUID(), false); int before = f.acceptedEntityCallbacks;
+            old.forEach(Runnable::run);
+            check(f.acceptedEntityCallbacks == before, "Old entity callback overwrote a new round");
+            var newest = List.copyOf(f.entityCallbacks); f.machine.renewToken();
+            newest.forEach(Runnable::run);
+            check(f.acceptedEntityCallbacks == before, "Retired entity callback survived reload");
+        }
+        for (boolean animations : new boolean[]{false, true}) {
+            try (VisualFixture f = new VisualFixture(catalog, Machine.Kind.PRESSDICE, 40, animations)) {
+                f.sync(UUID.randomUUID(), true); f.finish(false);
+                f.lookupFailure = true; f.advance(2); f.lookupFailure = false; f.advance(38);
+                check(f.idle(), "Failed settle animation abandoned the independent reset");
+            }
+            try (VisualFixture f = new VisualFixture(catalog, Machine.Kind.VOYAGE, 200, animations)) {
+                f.sync(UUID.randomUUID(), false);
+                f.sync(f.round, snapshot(3, false, List.of(), List.of(3, 2), Map.of("seat0Progress", 2L, "length", 8L)));
+                check(f.pending() == (animations ? 1 : 0), "Motion toggle did not control the real scheduler");
+                f.advance(2);
+                f.sync(f.round, true); f.finish(false);
+                var oldTasks = List.copyOf(f.tasks);
+                UUID nextRound = UUID.randomUUID(); f.sync(nextRound, false);
+                var expected = f.frame();
+                for (var task : oldTasks) task.action.run(); // Deliberately deliver cancelled callbacks.
+                f.advance(250);
+                check(f.frame().equals(expected) && f.round().equals(nextRound), "Old result reset overwrote the next round");
+                f.finish(true); check(f.idle(), "Next-round cancellation did not reset");
+                f.sync(UUID.randomUUID(), true); f.finish(false);
+                oldTasks = List.copyOf(f.tasks); f.machine.renewToken();
+                var retiredFrame = f.frame();
+                for (var task : oldTasks) task.action.run();
+                check(f.frame().equals(retiredFrame) && f.pending() == 0, "Reloaded rig accepted an old callback");
+            }
+        }
+    }
+    private static java.lang.reflect.Field field(Class<?> type, String name) throws Exception {
+        var field = type.getDeclaredField(name); field.setAccessible(true); return field;
+    }
+    private static final class VisualFixture implements AutoCloseable {
+        final Machine machine;
+        final ArcadeRig rig;
+        final ArcadeModelCatalog catalog;
+        final Object previousServer;
+        final List<VisualTask> tasks = new ArrayList<>();
+        final List<Runnable> entityCallbacks = new ArrayList<>();
+        final Map<UUID, org.bukkit.entity.ItemDisplay> entities = new java.util.HashMap<>();
+        int acceptedEntityCallbacks;
+        long now;
+        UUID round;
+        boolean lookupFailure;
+        int selfCancellations;
+        VisualTask running;
+        VisualFixture(ArcadeModelCatalog catalog, Machine.Kind kind, int ticks, boolean animations) throws Exception {
+            this.catalog = catalog;
+            var unsafe = (sun.misc.Unsafe) field(sun.misc.Unsafe.class, "theUnsafe").get(null);
+            var plugin = (com.minevegascasino.plugin.MineVegasCasinoPlugin) unsafe.allocateInstance(com.minevegascasino.plugin.MineVegasCasinoPlugin.class);
+            var manager = (MachineManager) unsafe.allocateInstance(MachineManager.class);
+            machine = new Machine(kind, "visual-lifetime", "absent-fixture-world", 0, 64, 0, 0);
+            for (int i = 0; i < ArcadeModelCatalog.extraCount(kind.key()); i++) machine.extras.add(UUID.randomUUID());
+            field(MachineManager.class, "machines").set(manager, new java.util.concurrent.ConcurrentHashMap<>(Map.of(machine.name, machine)));
+            field(plugin.getClass(), "machines").set(plugin, manager);
+            var service = (com.minevegascasino.plugin.games.arcade.ArcadeService) unsafe.allocateInstance(com.minevegascasino.plugin.games.arcade.ArcadeService.class);
+            field(service.getClass(), "config").set(service, new com.minevegascasino.plugin.games.arcade.ArcadeConfig(true, 30, 200, 80,
+                com.minevegascasino.plugin.games.arcade.core.Rules.defaults(),
+                new com.minevegascasino.plugin.games.arcade.ArcadeVisualSettings(true, true, animations, ticks)));
+            field(plugin.getClass(), "arcade").set(plugin, service);
+            var scheduler = (org.bukkit.scheduler.BukkitScheduler) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.scheduler.BukkitScheduler.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("runTask")) {
+                        entityCallbacks.add((Runnable) args[1]); return null;
+                    }
+                    if (!method.getName().equals("runTaskLater")) throw new AssertionError("Unexpected visual scheduler access: " + method.getName());
+                    VisualTask task = new VisualTask((Runnable) args[1], now + ((Number) args[2]).longValue()); tasks.add(task);
+                    return java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.scheduler.BukkitTask.class},
+                        (taskProxy, taskMethod, taskArgs) -> {
+                            if (!taskMethod.getName().equals("cancel")) throw new AssertionError("Unexpected visual task access");
+                            task.cancelled = true; if (running == task) selfCancellations++; return null;
+                        });
+                });
+            var server = (org.bukkit.Server) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.Server.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getWorld" -> null;
+                    case "getEntity" -> { if (lookupFailure) throw new IllegalStateException("fixture entity lookup unavailable"); yield entities.get(args[0]); }
+                    case "getScheduler" -> scheduler;
+                    case "isPrimaryThread" -> false;
+                    default -> throw new AssertionError("Unexpected visual server access: " + method.getName());
+                });
+            field(org.bukkit.plugin.java.JavaPlugin.class, "server").set(plugin, server);
+            var logger = java.util.logging.Logger.getAnonymousLogger(); logger.setLevel(java.util.logging.Level.OFF);
+            field(org.bukkit.plugin.java.JavaPlugin.class, "logger").set(plugin, logger);
+            previousServer = field(org.bukkit.Bukkit.class, "server").get(null); field(org.bukkit.Bukkit.class, "server").set(null, server);
+            var constructor = ArcadeRig.class.getDeclaredConstructor(plugin.getClass(), MachineManager.class, Machine.class, ArcadeModelCatalog.class);
+            constructor.setAccessible(true); rig = constructor.newInstance(plugin, manager, machine, catalog);
+            field(Machine.class, "arcadeRig").set(machine, rig);
+        }
+        void deferEntities() {
+            for (UUID id : machine.extras) entities.put(id, (org.bukkit.entity.ItemDisplay) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[]{org.bukkit.entity.ItemDisplay.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "isValid" -> true;
+                    case "getUniqueId" -> id;
+                    case "getScoreboardTags" -> Set.of(machine.instanceTag());
+                    case "setInterpolationDelay" -> {
+                        acceptedEntityCallbacks++;
+                        // Observe entry past the production UUID/sequence/epoch guards; do not
+                        // pretend that a serverless proxy supplies the client's item factory.
+                        throw new IllegalStateException("fixture stops before client item creation");
+                    }
+                    default -> throw new AssertionError("Unexpected display access: " + method.getName());
+                }));
+        }
+        void sync(UUID roundId, boolean terminal) throws Exception {
+            String symbol = switch (machine.kind) { case MINES -> "MINE"; case MEMORY -> "PAIR_1"; case SCRATCH -> "PRIZE_100"; default -> "6"; };
+            var state = snapshot(terminal ? 2 : 1, terminal, cells(24, symbol, true), List.of(5, 3),
+                Map.of("seat0Progress", 8L, "seat1Progress", 4L, "length", 8L, "seat0Treasure", 3L));
+            this.sync(roundId, state);
+        }
+        void sync(UUID roundId, ArcadeGame.Snapshot state) throws Exception {
+            round = roundId;
+            var method = ArcadeRig.class.getDeclaredMethod("sync", UUID.class, ArcadeGame.Snapshot.class, boolean.class); method.setAccessible(true);
+            method.invoke(rig, roundId, state, false);
+        }
+        void finish(boolean cancelled) throws Exception {
+            var method = ArcadeRig.class.getDeclaredMethod("finish", UUID.class, boolean.class); method.setAccessible(true); method.invoke(rig, round, cancelled);
+        }
+        ArcadeVisualFrame frame() throws Exception { return (ArcadeVisualFrame) field(ArcadeRig.class, "frame").get(rig); }
+        UUID round() throws Exception { return (UUID) field(ArcadeRig.class, "visualRound").get(rig); }
+        boolean idle() throws Exception { return frame().equals(ArcadeVisuals.project(catalog, machine.kind.key(), null, false)); }
+        int pending() { return (int) tasks.stream().filter(task -> !task.cancelled && !task.ran).count(); }
+        void advance(long ticks) {
+            long end = now + ticks;
+            for (;;) {
+                VisualTask next = tasks.stream().filter(task -> !task.cancelled && !task.ran && task.at <= end)
+                    .min(java.util.Comparator.comparingLong(task -> task.at)).orElse(null);
+                if (next == null) break;
+                now = next.at; next.ran = true; running = next;
+                try { next.action.run(); } finally { running = null; }
+            }
+            now = end;
+        }
+        @Override public void close() throws Exception {
+            var method = ArcadeRig.class.getDeclaredMethod("cancel"); method.setAccessible(true); method.invoke(rig);
+            field(org.bukkit.Bukkit.class, "server").set(null, previousServer);
+        }
+    }
+    private static final class VisualTask {
+        final Runnable action;
+        final long at;
+        boolean cancelled, ran;
+        VisualTask(Runnable action, long at) { this.action = action; this.at = at; }
     }
     private static void malformed(String json) {
         for (String field : List.of("schema", "surface_y")) {

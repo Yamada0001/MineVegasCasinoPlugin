@@ -61,7 +61,7 @@ bet:
   # 新玩家 / 没设过注额时的默认值（必须在上面的 tiers 里）
   default: 50
 
-# 所有玩法共用的金币/赌注按钮。只影响界面，不改变 Vault 货币、扣款或赔率。
+# 所有玩法的 GUI 显示图标；currency-item 是共用回退。只影响界面，不改变 Vault 货币、扣款或赔率。
 gui:
   currency-item:
     # 默认原版金粒；其他原版物品示例：GOLD_INGOT、EMERALD。
@@ -70,6 +70,44 @@ gui:
     # 安装匹配资源包后可改为 'minevegascasino:arcade/common/chip_gold'。
     # 选中状态仍显示文字标记、当前金额与附魔光效。
     item-model: ''
+  # 按金额覆盖下注按钮（金额须为正整数，也支持 tiers 之外的金额）。
+  # 整个金额条目缺失时回退上面的 currency-item；旧配置不添加这些键也能继续使用。
+  # 条目存在时，item-model 缺失或留空都使用该 material 的原版外观，不继承全局模型。
+  bet-items:
+    '10':
+      material: AMETHYST_SHARD
+      item-model: ''
+    '50':
+      material: LAPIS_LAZULI
+      item-model: ''
+    '100':
+      material: IRON_INGOT
+      item-model: ''
+    '500':
+      material: GOLD_INGOT
+      item-model: ''
+    '1000':
+      material: DIAMOND
+      item-model: ''
+  # 真正的开局发牌按钮；整个段缺失时兼容回退 currency-item。
+  deal-item:
+    material: ENDER_EYE
+    item-model: ''
+  # 骰宝选项默认使用原版染料，不受 games.yml 的 gui-icons 影响。
+  # 如需资源包外观，item-model 请分别显式填写完整路径：
+  # small: 'minevegascasino:arcade/sicbo/bet_small'
+  # big: 'minevegascasino:arcade/sicbo/bet_big'
+  # triple: 'minevegascasino:arcade/sicbo/bet_triple'
+  sicbo-items:
+    small:
+      material: YELLOW_DYE
+      item-model: ''
+    big:
+      material: LIGHT_BLUE_DYE
+      item-model: ''
+    triple:
+      material: LIME_DYE
+      item-model: ''
 
 broadcast:
   # 单次赔付倍数达到这个值就全服播报（5 = 五倍及以上都算大奖；设 0 关闭播报）。

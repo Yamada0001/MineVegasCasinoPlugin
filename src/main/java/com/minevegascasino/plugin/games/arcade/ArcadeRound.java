@@ -207,15 +207,38 @@ public final class ArcadeRound implements GameTask, Runnable {
     synchronized ArcadeService.RoundView view(UUID viewer) {
         int seat = -1;
         for (int index = 0; index < this.humans.size(); index++) if (this.humans.get(index).id().equals(viewer)) seat = index;
-        return new ArcadeService.RoundView(this.id, this.game.snapshot(seat), List.copyOf(this.names),
-            List.copyOf(this.paid), this.funding, this.resultDescription());
+        ArcadeGame.Snapshot snapshot = this.game.snapshot(seat);
+        return new ArcadeService.RoundView(this.id, snapshot, List.copyOf(this.names),
+            List.copyOf(this.paid), this.funding, this.resultDescription(seat, snapshot));
     }
 
-    private String resultDescription() {
+    private String resultDescription(int viewerSeat, ArcadeGame.Snapshot snapshot) {
+        if (this.funding) return Lang.text("game.arcade.feedback.funding");
         ArcadeGame.Outcome outcome = this.game.outcome();
-        if (outcome == null) return Lang.text("game.arcade.waiting");
-        if (!this.table.type.competitive()) return Lang.text(outcome.prize().numerator().signum() > 0 ? "game.arcade.win" : "game.arcade.loss", this.names.getFirst());
-        return outcome.winners().stream().map(this.names::get).collect(java.util.stream.Collectors.joining(" / "));
+        if (outcome != null) {
+            if (!this.table.type.competitive()) return Lang.text(outcome.prize().numerator().signum() > 0 ? "game.arcade.win" : "game.arcade.loss", this.names.getFirst());
+            String winners = outcome.winners().stream().map(this.names::get).collect(java.util.stream.Collectors.joining(" / "));
+            // Spectators receive names, never a personal win/loss. A multiplayer split is
+            // not a stake refund, so the neutral draw wording carries no payout promise.
+            if (viewerSeat < 0) return Lang.text("game.arcade.outcome.winners", winners);
+            if (!outcome.winners().contains(viewerSeat)) return Lang.text("game.arcade.outcome.lost", winners);
+            return Lang.text(outcome.winners().size() > 1 ? "game.arcade.outcome.draw" : "game.arcade.outcome.won");
+        }
+        if (this.table.type == ArcadeGame.Type.VOYAGE) {
+            if (snapshot.pendingSeats().contains(viewerSeat)) return Lang.text("game.arcade.feedback.your-turn");
+            boolean onlyComputers = !snapshot.pendingSeats().isEmpty()
+                && snapshot.pendingSeats().stream().allMatch(seat -> seat >= this.humans.size());
+            if (onlyComputers) {
+                boolean submitted = viewerSeat >= 0 && snapshot.numbers().getOrDefault("seat" + viewerSeat + "Active", 0L) > 0;
+                return Lang.text(submitted ? "game.arcade.feedback.waiting-computer" : "game.arcade.feedback.computer-turn");
+            }
+            String pending = snapshot.pendingSeats().stream().sorted().map(this.names::get).collect(java.util.stream.Collectors.joining(" / "));
+            return Lang.text("game.arcade.feedback.choosing", pending);
+        }
+        if (snapshot.currentSeat() >= this.humans.size()) return Lang.text("game.arcade.feedback.computer-turn");
+        if (snapshot.currentSeat() == viewerSeat && viewerSeat >= 0) return Lang.text("game.arcade.feedback.your-turn");
+        return snapshot.currentSeat() >= 0 && snapshot.currentSeat() < this.names.size()
+            ? Lang.text("game.arcade.feedback.player-turn", this.names.get(snapshot.currentSeat())) : Lang.text("game.arcade.waiting");
     }
 
     private List<Long> returns() {

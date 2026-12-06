@@ -10,6 +10,8 @@ game:
     close: '&c关闭'
     current-bet: '&7当前注额：&e{0}'
     how-to: '&e&l怎么玩'
+    bet-hint: '&e先选下方注额，再点击开局按钮'
+    paytable-open: '&e点击查看完整赔付表与概率'
     max-payout: '&7最高可得：&e{0} &7金币'
     observed-rtp: '&7实测回收：&f{0}'
     refund-failed: '&r&c[失败]&r&c 机器维护，这一转已取消，但注额退回失败，请联系管理员。&r'

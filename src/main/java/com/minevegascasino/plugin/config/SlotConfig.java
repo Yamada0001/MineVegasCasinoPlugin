@@ -7,6 +7,8 @@ import com.minevegascasino.plugin.machine.Machine;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.logging.Logger;
 import com.minevegascasino.plugin.i18n.Msg;
 import org.bukkit.Material;
@@ -20,6 +22,17 @@ public final class SlotConfig {
    }
 
    public CurrencyIcon currencyIcon = CurrencyIcon.VANILLA;
+   public Map<Integer, CurrencyIcon> betIcons = Map.of();
+   public CurrencyIcon dealIcon = CurrencyIcon.VANILLA;
+   public List<CurrencyIcon> sicboIcons = List.of(
+      new CurrencyIcon(Material.YELLOW_DYE, ""),
+      new CurrencyIcon(Material.LIGHT_BLUE_DYE, ""),
+      new CurrencyIcon(Material.LIME_DYE, ""));
+
+   public CurrencyIcon betIcon(int amount) {
+      return this.betIcons.getOrDefault(amount, this.currencyIcon);
+   }
+
    public String label;
    public String labelWheel;
    public String labelDerby;
@@ -103,7 +116,7 @@ public final class SlotConfig {
          this.defaultBet = this.tiers.getFirst();
       }
 
-      this.currencyIcon = this.loadCurrencyIcon(var1);
+      this.loadGuiIcons(var1, Material::isItem);
       this.broadcastMin = Math.max(0.0, var1.getDouble("broadcast.min-multiplier", this.broadcastMin));
       this.broadcastMinPay = Math.max(0L, var1.getLong("broadcast.min-payout", this.broadcastMinPay));
       this.rankEnabled = var1.getBoolean("rank.enabled", this.rankEnabled);
@@ -198,15 +211,62 @@ public final class SlotConfig {
 
    // Paper resolves item capabilities through its live registry; keep parsing independently testable.
    private CurrencyIcon loadCurrencyIcon(FileConfiguration config, java.util.function.Predicate<Material> isItem) {
-      String materialName = config.getString("gui.currency-item.material", "GOLD_NUGGET");
-      Material material = Material.matchMaterial(materialName.trim());
-      if (material == null || material.isLegacy() || material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR || !isItem.test(material)) {
-         this.warnings.add(Lang.text("config.warning.currency-material-invalid", materialName));
-         material = Material.GOLD_NUGGET;
+      return this.loadGuiIcon(config, "gui.currency-item", CurrencyIcon.VANILLA, isItem);
+   }
+
+   private void loadGuiIcons(FileConfiguration config, java.util.function.Predicate<Material> isItem) {
+      this.currencyIcon = this.loadCurrencyIcon(config, isItem);
+      Map<Integer, CurrencyIcon> bets = new LinkedHashMap<>();
+      // JavaPlugin attaches bundled defaults on reload: absent user keys must not opt into new examples.
+      ConfigurationSection section = config.contains("gui.bet-items", true) ? config.getConfigurationSection("gui.bet-items") : null;
+      if (section != null) {
+         for (String key : section.getKeys(false)) {
+            if (!config.contains("gui.bet-items." + key, true)) continue;
+            int amount;
+            try {
+               if (!key.matches("[1-9][0-9]*")) throw new NumberFormatException();
+               amount = Integer.parseInt(key);
+            } catch (NumberFormatException invalidAmount) {
+               this.warnings.add(Lang.text("config.warning.bet-icon-amount-invalid", key));
+               continue;
+            }
+            bets.put(amount, this.loadGuiIcon(config, "gui.bet-items." + key, this.currencyIcon, isItem));
+         }
+      } else if (config.contains("gui.bet-items", true)) {
+         this.warnings.add(Lang.text("config.warning.gui-icon-section-invalid", "gui.bet-items"));
       }
-      String modelId = config.getString("gui.currency-item.item-model", "").trim();
+      this.betIcons = Map.copyOf(bets);
+      this.dealIcon = this.loadGuiIcon(config, "gui.deal-item", this.currencyIcon, isItem);
+      this.sicboIcons = List.of(
+         this.loadGuiIcon(config, "gui.sicbo-items.small", new CurrencyIcon(Material.YELLOW_DYE, ""), isItem),
+         this.loadGuiIcon(config, "gui.sicbo-items.big", new CurrencyIcon(Material.LIGHT_BLUE_DYE, ""), isItem),
+         this.loadGuiIcon(config, "gui.sicbo-items.triple", new CurrencyIcon(Material.LIME_DYE, ""), isItem));
+   }
+
+   private CurrencyIcon loadGuiIcon(FileConfiguration config, String path, CurrencyIcon fallback,
+                                    java.util.function.Predicate<Material> isItem) {
+      if (!config.contains(path, true)) return fallback;
+      if (!config.isConfigurationSection(path)) {
+         this.warnings.add(Lang.text("config.warning.gui-icon-section-invalid", path));
+         return fallback;
+      }
+      String materialName = config.contains(path + ".material", true)
+         ? config.getString(path + ".material", fallback.material().name()) : fallback.material().name();
+      Material material = Material.matchMaterial(materialName.trim());
+      if (material == null || material.isLegacy() || material == Material.AIR || material == Material.CAVE_AIR
+            || material == Material.VOID_AIR || !isItem.test(material)) {
+         this.warnings.add(path.equals("gui.currency-item")
+            ? Lang.text("config.warning.currency-material-invalid", materialName)
+            : Lang.text("config.warning.gui-icon-material-invalid", path, materialName, fallback.material().name()));
+         material = fallback.material();
+      }
+      // An explicitly configured icon never inherits the global model, even when material falls back.
+      String modelId = config.contains(path + ".item-model", true)
+         ? config.getString(path + ".item-model", "").trim() : "";
       if (!modelId.isEmpty() && !modelId.matches("[a-z0-9_.-]+:[a-z0-9/._-]+")) {
-         this.warnings.add(Lang.text("config.warning.currency-model-invalid", modelId));
+         this.warnings.add(path.equals("gui.currency-item")
+            ? Lang.text("config.warning.currency-model-invalid", modelId)
+            : Lang.text("config.warning.gui-icon-model-invalid", path, modelId));
          modelId = "";
       }
       return new CurrencyIcon(material, modelId);

@@ -68,6 +68,7 @@ public final class DerbyGui {
             List.of(
                Lang.text("game.common.balance", WheelGui.fmt(var0.eco().balance(var1))),
                Lang.text("game.common.current-bet", var6),
+               Lang.text("game.common.bet-hint"),
                Lang.text("game.derby.selected-lane", laneName(var7)),
                "",
                Lang.text("game.derby.stats", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
@@ -83,7 +84,7 @@ public final class DerbyGui {
       for (int var10 = 0; var10 < var8.size() && var10 < 9; var10++) {
          int var11 = var8.get(var10);
          boolean var12 = var11 == var6;
-         var5.setItem(var9 + var10, WheelGui.betButton(var3.currencyIcon, var12, var11, null));
+         var5.setItem(var9 + var10, WheelGui.betButton(var3.betIcon(var11), var12, var11, null));
       }
 
       for (int var13 = 0; var13 < 4; var13++) {

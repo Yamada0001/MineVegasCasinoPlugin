@@ -53,7 +53,7 @@ public final class WheelGui {
       fillDark(var5);
       double var6 = var0.eco().balance(var1);
       int var8 = var0.betOf(var1);
-      var5.setItem(0, item(Material.BOOK, Lang.text("game.wheel.odds"), List.of(Lang.text("game.wheel.odds-info"), Lang.text("game.wheel.odds-rule"))));
+      var5.setItem(0, item(Material.BOOK, Lang.text("game.common.how-to"), List.of(Lang.text("game.wheel.how-start"), Lang.text("game.wheel.odds-rule"), "", Lang.text("game.common.paytable-open"))));
       var5.setItem(
          4,
          item(
@@ -62,6 +62,7 @@ public final class WheelGui {
             List.of(
                Lang.text("game.common.balance", fmt(var6)),
                Lang.text("game.common.current-bet", var8),
+               Lang.text("game.common.bet-hint"),
                Lang.text("game.common.max-payout", Payouts.preview(WheelTable.payout(var8, jackpotSegment(), var3.wheelDivisor), var2)),
                "",
                Lang.text("game.common.spin-stats", var2.spins, fmt(var2.moneyIn), fmt(var2.moneyOut)),
@@ -77,7 +78,7 @@ public final class WheelGui {
       for (int var11 = 0; var11 < var9.size() && var11 < 9; var11++) {
          int var12 = var9.get(var11);
          boolean var13 = var12 == var8;
-         var5.setItem(var10 + var11, betButton(var3.currencyIcon, var13, var12, null));
+         var5.setItem(var10 + var11, betButton(var3.betIcon(var12), var13, var12, null));
       }
 
       var5.setItem(22, currencyItem(var3.currencyIcon, Lang.text("game.wheel.spin"), List.of(Lang.text("game.wheel.spin-bet", var8), "", Lang.text("game.wheel.spin-info"))));

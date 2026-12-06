@@ -44,6 +44,7 @@ public final class PlinkoGui {
             List.of(
                Lang.text("game.common.balance", WheelGui.fmt(var0.eco().balance(var1))),
                Lang.text("game.common.current-bet", var6),
+               Lang.text("game.common.bet-hint"),
                "",
                Lang.text("game.plinko.stats", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
@@ -58,7 +59,7 @@ public final class PlinkoGui {
       for (int var9 = 0; var9 < var7.size() && var9 < 9; var9++) {
          int var10 = var7.get(var9);
          boolean var11 = var10 == var6;
-         var5.setItem(var8 + var9, WheelGui.betButton(var3.currencyIcon, var11, var10, null));
+         var5.setItem(var8 + var9, WheelGui.betButton(var3.betIcon(var10), var11, var10, null));
       }
 
       ArrayList<String> var13 = new ArrayList<>();

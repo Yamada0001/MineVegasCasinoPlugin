@@ -29,6 +29,7 @@ poker:
   label:
     dealing: '&6&l德州扑克 &e&l▶ 发牌中'
   lobby:
+    bet-hint: '&e房主先选底注，至少两人入座后点「开局发牌」'
     ante: '&7底注 &e{0} &7金币 &8· &7入座免费'
     ante_locked: '&8桌上已经有人，注额锁定'
     charge_ante: '&7开局时一次性扣全桌底注 &e{0}'

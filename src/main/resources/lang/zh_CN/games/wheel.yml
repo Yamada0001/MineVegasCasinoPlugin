@@ -1,5 +1,6 @@
 game:
   wheel:
+    how-start: '&7先选注额，再点「开转」，等待指针停下'
     back: '&a返回'
     blank-info: '&7这一格没有奖励'
     blank-result: '&8&l空　白'

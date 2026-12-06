@@ -209,7 +209,7 @@ public final class PokerLobby {
          0,
          WheelGui.item(
             Material.BOOK,
-            Lang.text("poker.lobby.rules.heading"),
+            Lang.text("game.common.how-to"),
             List.of(
                Lang.text("poker.lobby.rules.seat"),
                Lang.text("poker.lobby.rules.start"),
@@ -226,7 +226,9 @@ public final class PokerLobby {
       Points var12 = var0.points();
       long var13 = var12 == null ? 0L : var12.get(var1.getUniqueId());
       ArrayList<String> var15 = new ArrayList<>();
+      var15.add(Lang.text("game.common.balance", WheelGui.fmt(var0.eco().balance(var1))));
       var15.add(Lang.text("poker.lobby.ante", WheelGui.fmt(var3.ante())));
+      var15.add(Lang.text("poker.lobby.bet-hint"));
       var15.add(var22 < 0
          ? Lang.text("poker.lobby.not_seated", var3.count())
          : Lang.text("poker.lobby.seated", var3.count(), seatName(var22), var22 + 1));
@@ -256,7 +258,7 @@ public final class PokerLobby {
             var19.add(Lang.text("poker.lobby.host_sets_ante"));
          }
 
-         var5.setItem(20 + var17, WheelGui.betButton(var9.currencyIcon, var18 == var3.ante(), var18, var19));
+         var5.setItem(20 + var17, WheelGui.betButton(var9.betIcon(var18), var18 == var3.ante(), var18, var19));
       }
 
       UUID var24 = var3.host();
@@ -272,7 +274,9 @@ public final class PokerLobby {
       }
 
       var20.add(Lang.text("poker.lobby.charge_ante", WheelGui.fmt(var3.ante())));
-      var5.setItem(40, WheelGui.item(var26 ? Material.EMERALD_BLOCK : Material.GRAY_CONCRETE, var26 ? Lang.text("poker.lobby.deal") : Lang.text("poker.lobby.deal_disabled"), var20));
+      var5.setItem(40, var26
+         ? WheelGui.currencyItem(var9.dealIcon, Lang.text("poker.lobby.deal"), var20)
+         : WheelGui.item(Material.GRAY_CONCRETE, Lang.text("poker.lobby.deal_disabled"), var20));
       var5.setItem(29, WheelGui.currencyItem(var9.currencyIcon, Lang.text("poker.lobby.play_solo"), List.of(Lang.text("poker.lobby.solo_no_wait"), Lang.text("poker.lobby.solo_rules"))));
       var5.setItem(33, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), PokerGui.payTableLore(var3.ante(), var2)));
       var1.openInventory(var5);

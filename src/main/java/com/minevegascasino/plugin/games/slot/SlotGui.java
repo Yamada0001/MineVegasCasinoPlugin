@@ -37,7 +37,7 @@ public final class SlotGui {
       WheelGui.fillDark(var5);
       double var6 = var0.eco().balance(var1);
       int var8 = var0.betOf(var1);
-      var5.setItem(0, item(Material.BOOK, Lang.text("game.slot.paytable"), List.of(Lang.text("game.slot.paytable-info"), Lang.text("game.slot.paytable-rule"))));
+      var5.setItem(0, item(Material.BOOK, Lang.text("game.common.how-to"), List.of(Lang.text("game.slot.how-start"), Lang.text("game.slot.paytable-rule"), "", Lang.text("game.common.paytable-open"))));
       var5.setItem(
          4,
          item(
@@ -46,6 +46,7 @@ public final class SlotGui {
             List.of(
                Lang.text("game.common.balance", fmt(var6)),
                Lang.text("game.common.current-bet", var8),
+               Lang.text("game.common.bet-hint"),
                Lang.text("game.common.max-payout", Payouts.preview(Math.round(var8 * peakMultiplier(var3)), var2)),
                "",
                Lang.text("game.common.spin-stats", var2.spins, fmt(var2.moneyIn), fmt(var2.moneyOut)),
@@ -62,7 +63,7 @@ public final class SlotGui {
       for (int var13 = 0; var13 < var9.size() && var13 < 9; var13++) {
          int var14 = var9.get(var13);
          var5.setItem(
-            var10 + var13, WheelGui.betButton(var3.currencyIcon, var14 == var8, var14, List.of(Lang.text("game.slot.bet-max-payout", Payouts.odds(var11, var2), Payouts.preview(Math.round(var14 * var11), var2))))
+            var10 + var13, WheelGui.betButton(var3.betIcon(var14), var14 == var8, var14, List.of(Lang.text("game.slot.bet-max-payout", Payouts.odds(var11, var2), Payouts.preview(Math.round(var14 * var11), var2))))
          );
       }
 

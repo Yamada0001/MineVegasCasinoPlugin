@@ -27,6 +27,8 @@ public final class ArcadeIconChecks {
         actions();
         buttons();
         currencySettings();
+        guiSettings();
+        legacyHeaders(args.length == 0 ? Path.of(".") : Path.of(args[0]));
         // No Bukkit item factory is available here. These are null/no-op entry guards only.
         check(ArcadeIcons.apply(null, PREFIX + "common/roll", false) == null, "Disabled null input changed");
         check(ArcadeIcons.apply(null, PREFIX + "not-shipped", true) == null, "Unknown null input changed");
@@ -202,6 +204,184 @@ public final class ArcadeIconChecks {
         readCurrencySettings(config, yaml);
         check(config.currencyIcon.equals(SlotConfig.CurrencyIcon.VANILLA), "Shipped currency defaults disagree with runtime defaults");
     }
+    private static void guiSettings() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        SlotConfig config = new SlotConfig();
+        readGuiSettings(config, yaml);
+        check(config.betIcons.isEmpty() && config.betIcon(50).equals(config.currencyIcon), "Missing tiers must inherit global currency");
+        check(config.dealIcon.equals(config.currencyIcon), "Missing deal settings must retain old currency appearance");
+        List<Material> dyes = List.of(Material.YELLOW_DYE, Material.LIGHT_BLUE_DYE, Material.LIME_DYE);
+        for (int index = 0; index < 3; index++) {
+            check(config.sicboIcons.get(index).material() == dyes.get(index) && config.sicboIcons.get(index).modelId().isEmpty(),
+                "Sicbo must default to vanilla dyes in small/big/triple order");
+        }
+        yaml.set("gui.currency-item.material", "GOLD_INGOT");
+        yaml.set("gui.currency-item.item-model", "custom:global_coin");
+        readGuiSettings(config, yaml);
+        check(config.betIcon(17).equals(config.currencyIcon) && config.dealIcon.equals(config.currencyIcon), "Old custom currency compatibility lost");
+        check(config.sicboIcons.stream().allMatch(icon -> icon.modelId().isEmpty()), "Global currency model leaked into Sicbo defaults");
+        for (int amount : new int[] {1, 10, 50, 100, 500, 1000, 12345, Integer.MAX_VALUE}) {
+            yaml.set("gui.bet-items." + amount + ".material", "DIAMOND");
+        }
+        yaml.set("gui.bet-items.50.item-model", "custom:chips/fifty");
+        yaml.set("gui.bet-items.100.item-model", "");
+        yaml.set("gui.deal-item.material", "ENDER_EYE");
+        String[] choices = {"small", "big", "triple"};
+        for (String choice : choices) yaml.set("gui.sicbo-items." + choice + ".item-model", PREFIX + "sicbo/bet_" + choice);
+        String before = yaml.saveToString();
+        readGuiSettings(config, yaml);
+        check(before.equals(yaml.saveToString()), "GUI parsing changed the original YAML");
+        for (int amount : new int[] {1, 10, 50, 100, 500, 1000, 12345, Integer.MAX_VALUE}) {
+            check(config.betIcon(amount).material() == Material.DIAMOND, "Positive custom amount not supported: " + amount);
+        }
+        check(config.betIcon(50).modelId().equals("custom:chips/fifty"), "Custom tier model ignored");
+        check(config.betIcon(10).modelId().isEmpty() && config.betIcon(100).modelId().isEmpty(), "Absent or empty model inherited global model");
+        check(config.betIcon(17).equals(config.currencyIcon), "Unconfigured amount did not fall back");
+        check(config.dealIcon.material() == Material.ENDER_EYE && config.dealIcon.modelId().isEmpty(), "Deal material inherited global model");
+        for (int index = 0; index < 3; index++) check(config.sicboIcons.get(index).modelId().equals(PREFIX + "sicbo/bet_" + choices[index]), "Explicit Sicbo model ignored");
+        var betSnapshot = config.betIcons;
+        var sicboSnapshot = config.sicboIcons;
+        var dealSnapshot = config.dealIcon;
+        try {
+            betSnapshot.put(7, config.currencyIcon);
+            throw new AssertionError("Bet icon map is mutable");
+        } catch (UnsupportedOperationException expectedException) { checks++; }
+        try {
+            sicboSnapshot.set(0, config.currencyIcon);
+            throw new AssertionError("Sicbo icon list is mutable");
+        } catch (UnsupportedOperationException expectedException) { checks++; }
+        yaml.set("gui.bet-items.50.item-model", "");
+        yaml.set("gui.sicbo-items.small.item-model", "");
+        yaml.set("gui.deal-item.item-model", "custom:deal");
+        readGuiSettings(config, yaml);
+        check(config.betIcon(50).modelId().isEmpty() && config.sicboIcons.get(0).modelId().isEmpty(), "Reload did not restore vanilla appearance");
+        check(!betSnapshot.get(50).modelId().isEmpty() && !sicboSnapshot.get(0).modelId().isEmpty() && dealSnapshot.modelId().isEmpty(),
+            "Reload mutated issued icon snapshots");
+        check(config.dealIcon.modelId().equals("custom:deal"), "Custom deal model ignored");
+        for (String amount : List.of("0", "-1", "01", "bad", "2147483648")) {
+            yaml.set("gui.bet-items." + amount + ".material", "EMERALD");
+            readGuiSettings(config, yaml);
+            check(config.betIcons.size() == 8 && !config.warnings.isEmpty(), "Invalid bet amount accepted or not explained: " + amount);
+        }
+        for (String material : List.of("AIR", "CAVE_AIR", "VOID_AIR", "LEGACY_GOLD_INGOT", "WATER", "bad", "")) {
+            for (String path : List.of("gui.bet-items.10", "gui.deal-item", "gui.sicbo-items.small")) {
+                yaml.set(path + ".material", material);
+                readGuiSettings(config, yaml);
+                SlotConfig.CurrencyIcon icon = path.contains("bet-items") ? config.betIcon(10) : path.contains("deal-item") ? config.dealIcon : config.sicboIcons.get(0);
+                check(icon.material() == (path.contains("sicbo") ? Material.YELLOW_DYE : Material.GOLD_INGOT), "Invalid icon material did not fall back: " + path);
+                check(config.warnings.stream().anyMatch(warning -> warning.contains(path) && warning.contains(material)), "Material warning lost its config path");
+            }
+        }
+        for (String model : List.of("bad", "custom:Upper", "custom:bad path")) {
+            for (String path : List.of("gui.bet-items.10", "gui.deal-item", "gui.sicbo-items.small")) yaml.set(path + ".item-model", model);
+            readGuiSettings(config, yaml);
+            check(config.betIcon(10).modelId().isEmpty() && config.dealIcon.modelId().isEmpty() && config.sicboIcons.get(0).modelId().isEmpty(), "Invalid custom model accepted");
+        }
+        yaml.set("gui.bet-items.10", "not a section");
+        readGuiSettings(config, yaml);
+        check(config.betIcon(10).equals(config.currencyIcon), "Malformed tier entry did not fall back");
+        yaml.set("gui.bet-items", "not a section");
+        readGuiSettings(config, yaml);
+        check(config.betIcons.isEmpty(), "Malformed bet map retained old entries");
+        yaml.set("gui", null);
+        readGuiSettings(config, yaml);
+        check(config.betIcons.isEmpty() && config.dealIcon.equals(config.currencyIcon), "Reload without settings retained stale GUI icons");
+        try (var input = ArcadeIconChecks.class.getClassLoader().getResourceAsStream("config.yml")) {
+            if (input == null) throw new AssertionError("Missing packaged config.yml");
+            yaml.load(new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        before = yaml.saveToString();
+        readGuiSettings(config, yaml);
+        Material[] expected = {Material.AMETHYST_SHARD, Material.LAPIS_LAZULI, Material.IRON_INGOT, Material.GOLD_INGOT, Material.DIAMOND};
+        int[] tiers = {10, 50, 100, 500, 1000};
+        for (int index = 0; index < tiers.length; index++) check(config.betIcon(tiers[index]).material() == expected[index]
+            && config.betIcon(tiers[index]).modelId().isEmpty(), "Shipped per-tier example disagrees with parser");
+        check(config.dealIcon.material() == Material.ENDER_EYE && config.dealIcon.modelId().isEmpty(), "Shipped deal defaults changed");
+        check(before.equals(yaml.saveToString()), "Loading shipped GUI defaults mutated YAML");
+        YamlConfiguration oldConfig = new YamlConfiguration();
+        oldConfig.set("gui.currency-item.material", "EMERALD");
+        oldConfig.set("gui.currency-item.item-model", "custom:old_coin");
+        oldConfig.setDefaults(yaml);
+        readGuiSettings(config, oldConfig);
+        check(config.betIcons.isEmpty() && config.betIcon(10).equals(config.currencyIcon) && config.dealIcon.equals(config.currencyIcon),
+            "Attached bundled defaults silently opted old config into new icons");
+        oldConfig.set("gui.bet-items.10.material", "DIAMOND");
+        oldConfig.options().copyDefaults(true);
+        readGuiSettings(config, oldConfig);
+        check(config.betIcons.size() == 1 && config.betIcon(10).material() == Material.DIAMOND && config.betIcon(50).equals(config.currencyIcon),
+            "Defaulted bet map inserted unconfigured amount icons");
+        check(config.betIcon(10).modelId().isEmpty(), "Defaulted model overwrote explicit vanilla material");
+        YamlConfiguration modelDefaults = new YamlConfiguration();
+        List<String> iconPaths = List.of("gui.bet-items.10", "gui.deal-item", "gui.sicbo-items.small", "gui.sicbo-items.big", "gui.sicbo-items.triple");
+        for (String path : iconPaths) {
+            modelDefaults.set(path + ".material", "GOLD_INGOT");
+            modelDefaults.set(path + ".item-model", "custom:default_model");
+        }
+        for (boolean copyDefaults : new boolean[] {false, true}) {
+            YamlConfiguration explicitIcons = new YamlConfiguration();
+            explicitIcons.set("gui.currency-item.material", "EMERALD");
+            for (String path : iconPaths) explicitIcons.set(path + ".material", "DIAMOND");
+            explicitIcons.setDefaults(modelDefaults);
+            explicitIcons.options().copyDefaults(copyDefaults);
+            readGuiSettings(config, explicitIcons);
+            List<SlotConfig.CurrencyIcon> icons = List.of(config.betIcon(10), config.dealIcon,
+                config.sicboIcons.get(0), config.sicboIcons.get(1), config.sicboIcons.get(2));
+            for (SlotConfig.CurrencyIcon icon : icons) {
+                check(icon.material() == Material.DIAMOND && icon.modelId().isEmpty(),
+                    "Bundled nonempty model overrode material-only section; copyDefaults=" + copyDefaults);
+            }
+            for (String path : iconPaths) {
+                explicitIcons.set(path + ".material", null);
+                explicitIcons.set(path + ".item-model", "custom:chosen_model");
+            }
+            readGuiSettings(config, explicitIcons);
+            icons = List.of(config.betIcon(10), config.dealIcon,
+                config.sicboIcons.get(0), config.sicboIcons.get(1), config.sicboIcons.get(2));
+            List<Material> fallbacks = List.of(Material.EMERALD, Material.EMERALD, Material.YELLOW_DYE, Material.LIGHT_BLUE_DYE, Material.LIME_DYE);
+            for (int index = 0; index < icons.size(); index++) {
+                check(icons.get(index).material() == fallbacks.get(index) && icons.get(index).modelId().equals("custom:chosen_model"),
+                    "Bundled material overrode model-only section; copyDefaults=" + copyDefaults);
+            }
+        }
+    }
+
+    private static void legacyHeaders(Path root) throws Exception {
+        Path games = root.resolve("src/main/java/com/minevegascasino/plugin/games");
+        for (String file : List.of("slot/SlotGui.java", "wheel/WheelGui.java", "blackjack/BlackjackGui.java", "derby/DerbyGui.java",
+                "plinko/PlinkoGui.java", "roulette/RouletteGui.java", "poker/PokerGui.java", "poker/PokerLobby.java")) {
+            String source = Files.readString(games.resolve(file)).replace("\r\n", "\n");
+            check(source.contains("Material.BOOK") && source.contains("Lang.text(\"game.common.how-to\")"), "Missing consistent how-to header: " + file);
+            check(source.contains("setItem(4,") || source.contains("setItem(\n         4,"), "Missing centered game header: " + file);
+            check(source.contains("setItem(8,") && source.contains("RankGui.addEntry("), "Close/ranking header changed: " + file);
+            check(source.contains(".betIcon(") && !source.contains("betButton(var3.currencyIcon") && !source.contains("betButton(var9.currencyIcon"), "Tier button bypasses config: " + file);
+            check(source.contains("balance\"") && source.contains("bet-hint\""), "Balance/bet hints missing: " + file);
+        }
+        String lobby = Files.readString(games.resolve("poker/PokerLobby.java"));
+        check(lobby.contains("createInventory(var4, 45,") && lobby.contains("new int[]{11, 13, 15}") && lobby.contains("setItem(40, var26"),
+            "Multiplayer seats or deal slot changed");
+        check(lobby.contains("currencyItem(var9.dealIcon") && lobby.contains("Material.GRAY_CONCRETE"), "Deal/disabled icon contract missing");
+        for (String file : List.of("blackjack/BlackjackGui.java", "poker/PokerGui.java", "poker/PokerRound.java")) {
+            String source = Files.readString(games.resolve(file));
+            String turn = source.substring(source.indexOf("public static void openTurn("), source.indexOf("openInventory", source.indexOf("public static void openTurn(")));
+            check(turn.contains("setItem(0, WheelGui.item(Material.BOOK, Lang.text(\"game.common.how-to\")"), "Active hand lost first-slot help: " + file);
+            check(turn.contains("setItem(4, WheelGui.item(Material.SUNFLOWER,"), "Active hand lost centered game/status header: " + file);
+        }
+    }
+
+    private static void readGuiSettings(SlotConfig config, YamlConfiguration yaml) throws Exception {
+        var parser = SlotConfig.class.getDeclaredMethod("loadGuiIcons", FileConfiguration.class, Predicate.class);
+        parser.setAccessible(true);
+        config.warnings.clear();
+        parser.invoke(config, yaml, itemCapability());
+    }
+
+    private static Predicate<Material> itemCapability() {
+        Set<Material> items = Set.of(Material.GOLD_NUGGET, Material.GOLD_INGOT, Material.EMERALD, Material.DIAMOND,
+            Material.IRON_INGOT, Material.LAPIS_LAZULI, Material.AMETHYST_SHARD, Material.ENDER_EYE,
+            Material.YELLOW_DYE, Material.LIGHT_BLUE_DYE, Material.LIME_DYE);
+        return material -> items.contains(material) || material.name().startsWith("LEGACY_");
+    }
+
     private static void readCurrencySettings(SlotConfig config, YamlConfiguration yaml) throws Exception {
         // This test has no Paper registry. Exercise the actual parser with an explicit item-capability fixture,
         // not a fake Minecraft server; the production overload delegates to Material.isItem on the server.
