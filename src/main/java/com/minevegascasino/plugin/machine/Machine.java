@@ -116,7 +116,7 @@ public final class Machine {
    public float hitWidth() {
       if (this.kind.arcade()) return 2.1F;
       return switch (this.kind) {
-         case SLOT -> 1.7F;
+         case SLOT -> 1.9F;
          case DERBY, BLACKJACK, POKER -> 4.3F;
          case ROULETTE -> 2.4F;
          default -> 3.3F;
@@ -124,7 +124,12 @@ public final class Machine {
    }
 
    public float hitHeight() {
-      return this.kind.arcade() ? 2.0F : 2.8F;
+      if (this.kind.arcade()) return 2.0F;
+      // Wheel, plinko and slot bodies span three stacked blocks; derby and the card tables stand two.
+      return switch (this.kind) {
+         case SLOT, WHEEL, PLINKO -> 3.0F;
+         default -> 2.8F;
+      };
    }
 
    public double hitOffsetY() {
@@ -132,9 +137,10 @@ public final class Machine {
    }
 
    public float hitCentreX() {
+      // Model blocks span [anchor, anchor + columns]; base() already carries the +0.5 block centre.
       if (this.kind.arcade()) return 0.5F;
       return switch (this.kind) {
-         case ROULETTE, BLACKJACK, POKER -> 1.0F;
+         case ROULETTE, BLACKJACK, POKER, WHEEL, PLINKO -> 0.5F;
          default -> 0.0F;
       };
    }
@@ -143,7 +149,7 @@ public final class Machine {
       if (this.kind.arcade()) return 0.5F;
       return switch (this.kind) {
          case DERBY -> -1.5F;
-         case ROULETTE, BLACKJACK -> 1.0F;
+         case ROULETTE, BLACKJACK, POKER, WHEEL, PLINKO -> 0.5F;
          default -> 0.0F;
       };
    }

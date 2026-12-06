@@ -1345,16 +1345,16 @@ public final class MachineManager {
       var1.wheelTurn = var12;
       ItemDisplay var9 = this.item(var1, var2, var4, Rig.wheelPennantKey(), pennantTransform(var3, 0.0), 1.6F, 1.6F, this.viewRange(), false);
       var1.extras.add(var9.getUniqueId());
-      ItemDisplay var10 = this.item(var1, var2, var4, Rig.wheelBulbsKey(4), Rig.part(var3, Rig.point(8.0, 8.0, 8.0)), 3.6F, 3.6F, this.viewRange(), true);
+      ItemDisplay var10 = this.item(var1, var2, var4, Rig.wheelBulbsKey(4), Rig.part(var3, Rig.point(8.0, 24.0, 8.0)), 3.6F, 3.6F, this.viewRange(), true);
       var1.extras.add(var10.getUniqueId());
    }
 
    static Transformation plateTransform(int var0, double var1) {
-      return Rig.part(var0, Rig.point(8.0, 11.0, 8.0), new Quaternionf().rotationZ((float)Math.toRadians(-var1 * 22.5)), 1.0F);
+      return Rig.part(var0, Rig.point(8.0, 27.0, 8.0), new Quaternionf().rotationZ((float)Math.toRadians(-var1 * 22.5)), 1.0F);
    }
 
    static Transformation pennantTransform(int var0, double var1) {
-      return Rig.part(var0, Rig.point(8.0, 30.0, 0.0), new Quaternionf().rotationZ((float)Math.toRadians(var1)), 1.0F);
+      return Rig.part(var0, Rig.point(8.0, 46.0, 0.0), new Quaternionf().rotationZ((float)Math.toRadians(var1)), 1.0F);
    }
 
    private void spawnRoulette(Machine var1, World var2) {

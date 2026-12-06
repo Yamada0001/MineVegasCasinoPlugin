@@ -61,6 +61,37 @@ public final class Listeners implements Listener {
    }
 
    @EventHandler
+   public void onJoin(org.bukkit.event.player.PlayerJoinEvent var1) {
+      // Reconnect support: re-open the running game GUI so a dropped player can resume their turn.
+      Player player = var1.getPlayer();
+      Sched.playerLater(this.plugin, player, () -> {
+         if (!player.isOnline() || !player.hasPermission("minevegascasino.use")) return;
+         for (Machine machine : this.plugin.machines().all()) {
+            if (!machine.busy || !this.plugin.machines().tooFarToUse(player, machine)) continue;
+            switch (machine.kind) {
+               case BLACKJACK -> {
+                  BlackjackTask task = this.plugin.blackjackTask(machine);
+                  if (task != null && task.playerId().equals(player.getUniqueId())) BlackjackGui.openTurn(this.plugin, player, task);
+               }
+               case POKER -> {
+                  PokerRound round = this.plugin.roundTask(machine);
+                  if (round != null && round.has(player.getUniqueId())) {
+                     PokerRound.Seat seat = round.seatOf(player.getUniqueId());
+                     if (seat != null) PokerRound.openTurn(this.plugin, player, round, seat);
+                  } else {
+                     PokerTask task = this.plugin.pokerTask(machine);
+                     if (task != null && task.playerId().equals(player.getUniqueId())) PokerGui.openTurn(this.plugin, player, task);
+                  }
+               }
+               case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE ->
+                  this.plugin.arcade().resume(player, machine);
+               default -> { }
+            }
+         }
+      }, 20L);
+   }
+
+   @EventHandler
    public void onChunkLoad(ChunkLoadEvent var1) {
       if (this.plugin.machines().hasMachineAtChunk(var1.getWorld(), var1.getChunk().getX(), var1.getChunk().getZ())) {
          World var2 = var1.getWorld();

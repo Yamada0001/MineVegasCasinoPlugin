@@ -259,7 +259,8 @@ public final class ArcadeRound implements GameTask, Runnable {
         }
         if (anyWin) this.sound("ENTITY_PLAYER_LEVELUP", 0.9F, 1.15F);
         else this.sound("BLOCK_NOTE_BLOCK_BELL", 0.8F, 0.8F);
-        for (ArcadePayments.Seat seat : this.humans) this.playerSound(seat.id(), "UI_TOAST_IN", 0.4F, 1.2F);
+        // Personal cue only for participants, quiet enough not to stack in multiplayer.
+        for (ArcadePayments.Seat seat : this.humans) this.playerSound(seat.id(), "UI_TOAST_IN", 0.25F, 1.2F);
     }
 
     synchronized ArcadeService.RoundView view(UUID viewer) {

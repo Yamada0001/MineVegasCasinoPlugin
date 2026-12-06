@@ -4,6 +4,7 @@ import com.minevegascasino.plugin.MineVegasCasinoPlugin;
 import com.minevegascasino.plugin.config.SlotConfig;
 import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
+import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Msg;
 import com.minevegascasino.plugin.machine.Machine;
 import com.minevegascasino.plugin.machine.MachineRef;
@@ -197,6 +198,11 @@ public final class DerbyTask implements Runnable, GameTask {
       this.plugin.rank().add(this.machine, this.playerId, this.playerName, this.bet);
       this.plugin.requestSave();
       this.plugin.book(this.machine, this.playerId, this.playerName, this.bet, this.pay, null);
+      double multiplier = (double) this.pay / this.bet;
+      if (this.pay > 0L && var1.broadcastMin > 0.0 && multiplier >= var1.broadcastMin && this.pay >= var1.broadcastMinPay) {
+         Sched.broadcast(this.plugin, Msg.c(Lang.text("game.derby.broadcast",
+            this.playerName, this.machine.name, DerbyGui.laneName(this.winner), WheelGui.fmt(multiplier), this.pay)));
+      }
       World var3 = Bukkit.getWorld(this.machine.worldName);
       if (var3 != null) {
          var3.playSound(
@@ -247,7 +253,7 @@ public final class DerbyTask implements Runnable, GameTask {
                   Title.title(
                      LegacyComponentSerializer.legacySection().deserialize(Msg.c(var2)),
                      LegacyComponentSerializer.legacySection().deserialize(Msg.c(var3)),
-                     Times.times(Duration.ofMillis(150L), Duration.ofMillis(1800L), Duration.ofMillis(400L))
+                     Times.times(Duration.ofMillis(150L), Duration.ofMillis(3000L), Duration.ofMillis(400L))
                   )
                );
             } catch (Throwable var4) {

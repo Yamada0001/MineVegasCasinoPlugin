@@ -250,6 +250,9 @@ public final class BlackjackTask implements Runnable, GameTask {
          Player var1 = this.online();
          if (var1 != null) {
             if (this.pn >= 11) {
+               // Tell the player why the button did nothing instead of silently standing.
+               this.plugin.msg().send(var1, Lang.text("game.blackjack.auto-stand", this.pn));
+               this.play(Sound.BLOCK_NOTE_BLOCK_BASS, 0.5F, 0.8F);
                this.stand();
             } else {
                int var2 = this.shoe.draw();

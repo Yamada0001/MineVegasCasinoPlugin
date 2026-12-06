@@ -46,6 +46,8 @@ public final class ArcadeService implements Listener {
         final Map<UUID, String> members = new LinkedHashMap<>();
         final Set<UUID> ready = new LinkedHashSet<>();
         int bet;
+        int selection;
+        boolean picked;
         long version;
         volatile ArcadeRound round;
         Table(Machine machine, int bet) {
@@ -106,11 +108,29 @@ public final class ArcadeService implements Listener {
         }) != Sched.NONE;
     }
 
+    /** Reconnect hook: reopen the live table view for a returning participant. */
+    public void resume(Player player, Machine machine) {
+        Table table = this.tables.get(machine);
+        if (table == null || table.round == null || !table.round.participantIds().contains(player.getUniqueId())) return;
+        MachineRef ref = MachineRef.capture(machine);
+        this.dispatch(ref, () -> {
+            if (table.round != null && table.ref.isCurrent(this.plugin.machines())
+                && table.round.participantIds().contains(player.getUniqueId())) {
+                this.show(table, player.getUniqueId(), 0, false);
+            }
+        });
+    }
+
     public void open(Player player, Machine machine) {
         if (!this.allowed(player, machine)) return;
         MachineRef ref = MachineRef.capture(machine);
         this.dispatch(ref, () -> {
-            Table table = this.tables.computeIfAbsent(machine, key -> new Table(key, this.plugin.betOf(player)));
+            Table table = this.tables.computeIfAbsent(machine, key -> {
+                Table fresh = new Table(key, this.plugin.betOf(player));
+                fresh.picked = this.plugin.hasSicboPick(player);
+                fresh.selection = this.plugin.sicboPickOf(player);
+                return fresh;
+            });
             if (!table.ref.isCurrent(this.plugin.machines())) return;
             this.show(table, player.getUniqueId(), 0, false);
         });
@@ -158,6 +178,11 @@ public final class ArcadeService implements Listener {
             player.closeInventory();
             return;
         }
+        if (this.plugin.machines().tooFarToUse(player, view.ref().machine())) {
+            player.closeInventory();
+            this.message(player, "too-far");
+            return;
+        }
         if (!this.dispatch(view.ref(), () -> this.action(player.getUniqueId(), view, button))) {
             player.closeInventory();
             this.message(player, "deleted");
@@ -179,7 +204,7 @@ public final class ArcadeService implements Listener {
             this.dispatch(table.ref, () -> {
                 if (table.round != null) table.round.offline(id);
                 else if (table.members.remove(id) != null) {
-                    table.ready.clear(); table.version++; this.refresh(table);
+                    table.ready.remove(id); table.version++; this.refresh(table);
                 }
             });
         }
@@ -199,7 +224,10 @@ public final class ArcadeService implements Listener {
         if (view.version() != table.version) { this.message(player, "stale"); this.show(table, actor, view.selection(), true); return; }
         switch (button.action()) {
             case "select" -> { player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.5F, 1.3F);
-                this.show(table, actor, Math.clamp(button.argument(), 0, 2), true); }
+                table.picked = true;
+                table.selection = Math.clamp(button.argument(), 0, 2);
+                this.plugin.setSicboPick(player, table.selection);
+                this.show(table, actor, table.selection, true); }
             case "bet" -> {
                 if (!table.members.isEmpty()) { this.message(player, "bet-locked"); return; }
                 if (!this.plugin.cfg().tiers.contains(button.argument())) return;
@@ -210,11 +238,14 @@ public final class ArcadeService implements Listener {
             }
             case "solo" -> {
                 if (!table.members.isEmpty()) { this.message(player, "busy"); return; }
+                if (table.type == ArcadeGame.Type.SICBO && !table.picked) { this.message(player, "sicbo-pick"); return; }
                 this.start(table, List.of(new ArcadePayments.Seat(actor, player.getName())), false, view.selection());
             }
             case "join" -> {
                 if (!table.type.competitive() || table.members.size() >= 4 || this.plugin.isSpinning(player)) { this.message(player, "busy"); return; }
-                table.members.putIfAbsent(actor, player.getName()); table.ready.clear(); table.version++; this.refresh(table);
+                // A joiner must ready up themselves; existing members keep their confirmed state.
+                if (table.members.putIfAbsent(actor, player.getName()) == null) table.version++;
+                this.refresh(table);
             }
             case "ready" -> {
                 if (!table.members.containsKey(actor)) return;
@@ -224,10 +255,13 @@ public final class ArcadeService implements Listener {
                 table.version++; this.refresh(table);
             }
             case "leave" -> {
-                if (table.members.remove(actor) != null) { table.ready.clear(); table.version++; this.refresh(table); }
+                if (table.members.remove(actor) != null) {
+                    table.ready.remove(actor); table.version++; this.refresh(table);
+                }
             }
             case "multi" -> {
                 if (table.members.isEmpty() || !table.members.keySet().iterator().next().equals(actor)) return;
+                if (table.type == ArcadeGame.Type.SICBO && !table.picked) { this.message(player, "sicbo-pick"); return; }
                 if (table.members.size() < 2 || !table.ready.containsAll(table.members.keySet())) { this.message(player, "all-ready"); return; }
                 List<ArcadePayments.Seat> seats = new ArrayList<>();
                 table.members.forEach((id, name) -> seats.add(new ArcadePayments.Seat(id, name)));

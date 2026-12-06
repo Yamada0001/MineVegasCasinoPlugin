@@ -28,7 +28,7 @@ public final class PokerTask implements Runnable, GameTask {
    private static final int REVEAL_HOLD = 8;
    private static final int RESULT_HOLD = 60;
    public static final int TURN_SECONDS = 30;
-   private static final int TURN_TIMEOUT = 600;
+   private int turnTimeout() { return this.plugin.cfg().pokerTurnSeconds * 20; }
    private static final float CARD_SCALE = 1.0F;
    private static final int PHASE_DEAL = 0;
    private static final int PHASE_TURN = 1;
@@ -313,7 +313,7 @@ public final class PokerTask implements Runnable, GameTask {
 
    private void openTurn() {
       this.phase = 1;
-      this.turnDeadline = this.frame + 600;
+      this.turnDeadline = this.frame + this.turnTimeout();
       this.plugin.machines().setLabel(this.machine, Lang.text("poker.solo.label.your_turn"));
       this.play(Sound.BLOCK_NOTE_BLOCK_PLING, 0.5F, 1.4F);
       Player var1 = this.online();

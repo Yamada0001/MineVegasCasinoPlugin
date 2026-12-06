@@ -1,5 +1,6 @@
 game:
   derby:
+    broadcast: '&6&lDuck Derby &7— &e{0} &7backed &e{2} &7on &f{1} &7to win ×&e{3} &7for &a{4} coins'
     first-line: '{0} &e· First place'
     first-result: '&6&lYour Duck Won!'
     how-first: '&7Four ducks race. The first across the finish line wins.'

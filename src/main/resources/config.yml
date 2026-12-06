@@ -152,6 +152,10 @@ stats:
   public: false
 
 # 消费积分：机器上花掉的金币按比例攒积分，在 /slot 积分 里兑换东西
+poker:
+  # 回合决策时限（秒），15~300
+  turn-seconds: 45
+
 points:
   enabled: true
   # 消费多少金币得 1 积分（10 = 消费金额的十分之一）

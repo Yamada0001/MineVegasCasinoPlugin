@@ -228,7 +228,7 @@ public final class WheelTask implements Runnable, GameTask {
                   Title.title(
                      LegacyComponentSerializer.legacySection().deserialize(Msg.c(var2)),
                      LegacyComponentSerializer.legacySection().deserialize(Msg.c(var3)),
-                     Times.times(Duration.ofMillis(150L), Duration.ofMillis(1600L), Duration.ofMillis(400L))
+                     Times.times(Duration.ofMillis(150L), Duration.ofMillis(3000L), Duration.ofMillis(400L))
                   )
                );
             } catch (Throwable var4) {

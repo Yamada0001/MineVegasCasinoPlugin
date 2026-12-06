@@ -33,6 +33,7 @@ game:
     hit: '&a&l要牌'
     hit-info: '&7再发一张'
     hit-warning: '&7超过 21 点就爆'
+    auto-stand: '&r&b[提示]&r&f 当前点数 {0}，已自动停牌。&r'
     how-bet: '&7先选注额，点发牌，之后可以要牌或停牌'
     how-blackjack: '&7两张 21 点：&6{0}x &7注额'
     how-dealer: '&7庄家 17 点必停，前两张牌才能加倍'

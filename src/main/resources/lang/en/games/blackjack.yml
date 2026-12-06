@@ -33,6 +33,7 @@ game:
     hit: '&a&lHit'
     hit-info: '&7Draw another card.'
     hit-warning: '&7Going over 21 means you bust.'
+    auto-stand: '&r&b[Info]&r&f Your hand is {0}; standing automatically.&r'
     how-bet: '&7Choose a bet and click Deal, then hit or stand.'
     how-blackjack: '&7Blackjack: &6{0}x &7your bet'
     how-dealer: '&7The dealer stands on 17. Double down only on your first two cards.'

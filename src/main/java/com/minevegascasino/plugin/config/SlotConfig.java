@@ -68,6 +68,7 @@ public final class SlotConfig {
    public boolean statsPublic = false;
    public boolean pointsEnabled = true;
    public int pointsPer = 10;
+   public int pokerTurnSeconds = 45;
 
    public void load(FileConfiguration var1, Logger var2) {
       this.odds = null;
@@ -128,6 +129,7 @@ public final class SlotConfig {
       this.renderViewRange = (float)var1.getDouble("render.view-range", this.renderViewRange);
       this.renderKeepLoaded = var1.getBoolean("render.keep-loaded", this.renderKeepLoaded);
       this.pointsEnabled = var1.getBoolean("points.enabled", this.pointsEnabled);
+      this.pokerTurnSeconds = Math.clamp(var1.getInt("poker.turn-seconds", this.pokerTurnSeconds), 15, 300);
       int var17 = var1.getInt("points.per", this.pointsPer);
       if (var17 < 1) {
          this.warnings.add(Lang.text("config.warning.points-rate", var17));

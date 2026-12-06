@@ -1,5 +1,6 @@
 game:
   derby:
+    broadcast: '&6&l鸭子赛跑 &7— &e{0} &7在 &f{1} &7押中 &e{2} &7夺冠，×&e{3} &7赢得 &a{4} 金币'
     first-line: '{0} &e冠军'
     first-result: '&6&l你的鸭子赢了'
     how-first: '&7四只鸭子一起跑，先到终点的是冠军'

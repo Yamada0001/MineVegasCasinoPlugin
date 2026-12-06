@@ -156,7 +156,8 @@ final class Rig {
    }
 
    static Vector3f plinkoPoint(double var0, double var2, double var4) {
-      return point(var0 - 16.0, var2 - 16.0, var4);
+      // The board grid now starts at the anchor block; pin/pocket coordinates stay in board space.
+      return point(var0 - 16.0, var2, var4);
    }
 
    static Vector3f plinkoCell(int cell) {
@@ -168,7 +169,8 @@ final class Rig {
    }
 
    static Vector3f wheelCell(int var0) {
-      int row = var0 / 3 - 1;
+      // Rows run upward from the anchor so the stacked body never sinks below its base block.
+      int row = var0 / 3;
       return new Vector3f(var0 % 3 - 1, (float) row, 0.0F);
    }
 

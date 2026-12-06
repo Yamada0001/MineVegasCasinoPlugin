@@ -57,7 +57,9 @@ public final class QodanaChecks {
             for (int cell = 0; cell < 12; cell++) {
                 Vector3f vector = (Vector3f) method.invoke(null, cell);
                 int width = methodName.equals("blackjackCell") || methodName.equals("pokerCell") ? 4 : 3;
-                int row = cell / width - (methodName.equals("blackjackCell") ? 0 : 1);
+                // Wheel and plinko rows rise from the anchor block; blackjack/poker keep their table rows.
+                int row = methodName.equals("plinkoCell") || methodName.equals("wheelCell")
+                    ? cell / 3 : cell / width - (methodName.equals("blackjackCell") ? 0 : 1);
                 check(vector.x == cell % width - 1, "Grid x changed");
                 check((width == 4 ? vector.z : vector.y) == row, "Integer grid row was converted to fractional coordinates");
             }

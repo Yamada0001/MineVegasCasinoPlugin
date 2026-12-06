@@ -293,7 +293,7 @@ public final class PokerRound implements Runnable, GameTask {
 
    private void openTurnFor(PokerRound.Seat var1) {
       this.current = var1;
-      this.turnDeadline = this.frame + 600;
+      this.turnDeadline = this.frame + this.plugin.cfg().pokerTurnSeconds * 20;
       this.plugin.machines().setLabel(this.machine, Lang.text("poker.round.label.waiting", var1.name));
       this.play(Sound.BLOCK_NOTE_BLOCK_PLING, 0.4F, 1.4F);
       Player var2 = var1.online();

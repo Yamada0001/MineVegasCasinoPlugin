@@ -356,6 +356,25 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
       }
    }
 
+   private final Map<UUID, Integer> sicboPicks = new ConcurrentHashMap<>();
+
+   public boolean hasSicboPick(Player var1) {
+      return this.sicboPicks.containsKey(var1.getUniqueId());
+   }
+
+   public int sicboPickOf(Player var1) {
+      Integer var2 = this.sicboPicks.get(var1.getUniqueId());
+      return var2 == null ? 0 : Math.floorMod(var2, 3);
+   }
+
+   public void setSicboPick(Player var1, int var2) {
+      int var3 = Math.floorMod(var2, 3);
+      Integer var4 = this.sicboPicks.put(var1.getUniqueId(), var3);
+      if (var4 == null || var4 != var3) {
+         this.requestSaveBets();
+      }
+   }
+
    public int colorOf(Player var1) {
       Integer var2 = this.colors.get(var1.getUniqueId());
       return var2 == null ? 0 : Math.floorMod(var2, 3);
@@ -758,6 +777,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
          this.loadPlayerChoices(config.getConfigurationSection("bets"), this.bets);
          this.loadPlayerChoices(config.getConfigurationSection("colors"), this.colors);
          this.loadPlayerChoices(config.getConfigurationSection("lanes"), this.lanes);
+         this.loadPlayerChoices(config.getConfigurationSection("sicbo"), this.sicboPicks);
       }
    }
 
@@ -793,6 +813,10 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
          for (Entry<UUID, Integer> var9 : this.colors.entrySet()) {
             var2.set("colors." + var9.getKey(), var9.getValue());
+         }
+
+         for (Entry<UUID, Integer> var10 : this.sicboPicks.entrySet()) {
+            var2.set("sicbo." + var10.getKey(), var10.getValue());
          }
 
          try {

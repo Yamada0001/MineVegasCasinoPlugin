@@ -36,6 +36,7 @@ game:
     round: '&eRound {0}'
     score: '&eScore: {0}'
     busy: '&e[Busy] This machine is playing or cannot accept a player. Try again later.'
+    sicbo-pick: '&r&c[Failed]&r&c Pick a bet option (small / big / triple) before starting.&r'
     deleted: '&c[Expired] This machine was deleted; its old menu is no longer usable.'
     stale: '&e[Notice] This menu has expired. Please reopen the machine.'
     denied: '&c[No permission] You cannot perform this action.'
