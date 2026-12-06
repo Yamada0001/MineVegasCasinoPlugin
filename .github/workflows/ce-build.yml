@@ -74,7 +74,7 @@ jobs:
           for expected in \
             'MineVegasCasinoPlugin/pack.yml' \
             'MineVegasCasinoPlugin/resourcepack/pack.mcmeta'; do
-            echo "$LISTING" | grep -qx "$expected" ||
+            echo "$LISTING" | grep -Fx "$expected" >/dev/null ||
               { echo "::error::压缩包缺少 ${expected}，打包层级不正确"; exit 1; }
           done
 
