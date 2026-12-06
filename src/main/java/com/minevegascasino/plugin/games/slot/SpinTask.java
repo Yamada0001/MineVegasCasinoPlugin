@@ -55,7 +55,7 @@ public final class SpinTask implements Runnable, GameTask {
       this.plugin = var1;
       this.machine = var2;
       this.machineRef = MachineRef.capture(var2);
-      double payoutFactor = var2.payoutFactor();
+      double payoutFactor = var2.payoutFactor(var3.getUniqueId());
       this.playerId = var3.getUniqueId();
       this.playerName = var3.getName();
       this.bet = var4;

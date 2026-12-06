@@ -160,6 +160,11 @@ public final class Points {
       return this.points.size();
    }
 
+   /** All known players with their last known name, for admin lookups and completion. */
+   public java.util.Map<UUID, String> knownPlayers() {
+      return java.util.Map.copyOf(this.names);
+   }
+
    public UUID findByName(String var1) {
       if (var1 != null && !var1.isEmpty()) {
          for (Map.Entry<UUID, String> var3 : this.names.entrySet()) {

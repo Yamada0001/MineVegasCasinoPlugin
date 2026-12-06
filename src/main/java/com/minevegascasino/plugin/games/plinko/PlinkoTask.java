@@ -49,8 +49,8 @@ public final class PlinkoTask implements Runnable, GameTask {
       this.plugin = var1;
       this.machine = var2;
       this.machineRef = MachineRef.capture(var2);
-      double payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
+      double payoutFactor = var2.payoutFactor(this.playerId);
       this.playerName = var3.getName();
       this.bet = var4;
       this.plan = new PlinkoPlan(var5, var7);

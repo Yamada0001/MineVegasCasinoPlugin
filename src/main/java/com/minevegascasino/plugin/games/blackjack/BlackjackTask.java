@@ -74,8 +74,8 @@ public final class BlackjackTask implements Runnable, GameTask {
       this.plugin = var1;
       this.machine = var2;
       this.machineRef = MachineRef.capture(var2);
-      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
+      this.payoutFactor = var2.payoutFactor(this.playerId);
       this.playerName = var3.getName();
       this.bet = var4;
       this.charge = var4;

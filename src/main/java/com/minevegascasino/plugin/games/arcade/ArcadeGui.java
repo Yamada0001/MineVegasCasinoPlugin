@@ -188,7 +188,7 @@ public final class ArcadeGui {
 
     static Holder compose(ArcadeService.View view, UUID viewer, double balance) {
         Holder holder = new Holder(view, balance);
-        holder.item(0, Material.BOOK, Lang.text("game.common.how-to"), rules(holder), null);
+        holder.item(0, Material.BOOK, Lang.text("game.common.how-to"), rules(holder, viewer), null);
         holder.button(8, Material.BARRIER, text("close"), "close", 0, List.of());
         if (view.round() == null) menu(holder, viewer);
         else round(holder);
@@ -204,7 +204,7 @@ public final class ArcadeGui {
         return List.of(text("bet", holder.view.bet()), text("balance", WheelGui.fmt(holder.balance())));
     }
 
-    private static List<String> rules(Holder holder) {
+    private static List<String> rules(Holder holder, java.util.UUID viewer) {
         ArcadeService.View view = holder.view;
         List<String> lines = new ArrayList<>(stake(holder));
         lines.add(text(view.round() != null || !view.seats().isEmpty() ? "bet-locked" : "stake-open"));
@@ -218,7 +218,7 @@ public final class ArcadeGui {
             case MEMORY -> lines.add(text("setting.memory", rules.memoryPairs(), rules.memoryAttemptLimit()));
             case VOYAGE -> lines.add(text("setting.voyage", rules.voyageLength(), rules.voyageRounds()));
         }
-        lines.add(text("payout-factor", view.ref().machine().payoutFactor()));
+        lines.add(text("payout-factor", view.ref().machine().payoutFactor(viewer)));
         if (view.type().competitive()) {
             lines.add(text("solo-payout", view.config().singleWinPercent()));
             lines.add(text("multi-payout", view.config().multiplayerReturnPercent()));

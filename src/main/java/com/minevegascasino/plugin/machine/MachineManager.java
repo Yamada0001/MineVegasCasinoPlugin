@@ -161,6 +161,16 @@ public final class MachineManager {
                      var7.wheelStop = var5.getInt("wheel-stop", 0);
                      try { var7.payoutFactor(var5.getDouble("payout-factor", 1.0)); }
                      catch (IllegalArgumentException invalidFactor) { this.plugin.getLogger().warning(Lang.text("admin.factor.load-invalid", var4)); }
+                     ConfigurationSection var13 = var5.getConfigurationSection("player-factors");
+                     if (var13 != null) {
+                        for (String playerId : var13.getKeys(false)) {
+                           try {
+                              var7.playerFactor(java.util.UUID.fromString(playerId), var13.getDouble(playerId, 1.0));
+                           } catch (IllegalArgumentException invalidPlayerFactor) {
+                              this.plugin.getLogger().warning(Lang.text("admin.factor.load-invalid", var4 + "/" + playerId));
+                           }
+                        }
+                     }
                      this.machines.put(var4.toLowerCase(Locale.ROOT), var7);
                   } else {
                      this.plugin.getLogger().warning(Lang.text("service.machines.missing-world", var4));
@@ -186,6 +196,9 @@ public final class MachineManager {
          var1.set(var4 + "yaw", var3.yaw);
          var1.set(var4 + "wheel-stop", var3.wheelStop);
          var1.set(var4 + "payout-factor", var3.payoutFactor());
+         for (var entry : var3.playerFactors().entrySet()) {
+            var1.set(var4 + "player-factors." + entry.getKey(), entry.getValue());
+         }
          var1.set(var4 + "spins", var3.spins);
          var1.set(var4 + "money-in", var3.moneyIn);
          var1.set(var4 + "money-out", var3.moneyOut);

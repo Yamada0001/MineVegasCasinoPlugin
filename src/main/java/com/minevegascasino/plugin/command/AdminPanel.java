@@ -98,6 +98,8 @@ public final class AdminPanel implements Listener {
         // New settings hub: pick a machine, then edit its name, factor and per-game odds knobs.
         button(view, 22, Material.ANVIL, "settings", () -> machines(plugin, player, "settings", 0, machine ->
             MachineSettings.open(plugin, player, machine)));
+        // Per-player payout factors for one machine, with search and sync-to-all.
+        button(view, 24, Material.GOLDEN_APPLE, "factors", () -> PlayerFactors.openMachines(plugin, player, 0));
         view.inventory.setItem(4, WheelGui.item(Material.COMMAND_BLOCK, Lang.text("admin.panel.title"),
             List.of(Lang.text("admin.panel.overview"), Lang.text("admin.panel.safety"))));
         view.actions.remove(49);

@@ -97,7 +97,7 @@ public final class SlotGui {
             Material.SUNFLOWER,
             Lang.text("game.slot.paytable-name"),
             List.of(
-               Lang.text("game.slot.paytable-rtp", String.format("%.2f%%", var4.rtp() * var2.payoutFactor() * 100.0)),
+               Lang.text("game.slot.paytable-rtp", String.format("%.2f%%", var4.rtp() * var2.payoutFactor(var1.getUniqueId()) * 100.0)),
                Lang.text("game.slot.paytable-hit", String.format("%.2f%%", var4.hitRate() * 100.0), String.format("%.2f%%", var4.tripleRate() * 100.0)),
                Lang.text("game.slot.paytable-bet", var18),
                Lang.text("game.slot.paytable-summary")

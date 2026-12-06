@@ -73,8 +73,8 @@ public final class PokerTask implements Runnable, GameTask {
       this.plugin = var1;
       this.machine = var2;
       this.machineRef = MachineRef.capture(var2);
-      this.payoutFactor = var2.payoutFactor();
       this.playerId = var3.getUniqueId();
+      this.payoutFactor = var2.payoutFactor(this.playerId);
       this.playerName = var3.getName();
       this.ante = Math.max(1, var4);
       this.charge = this.ante;

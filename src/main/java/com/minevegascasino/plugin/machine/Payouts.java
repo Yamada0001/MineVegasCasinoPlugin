@@ -42,8 +42,18 @@ public final class Payouts {
         catch (ArithmeticException ex) { return Lang.text("admin.factor.preview-overflow"); }
     }
 
+    /** Player-aware preview so GUIs show the visitor's own effective factor. */
+    public static String preview(long baseAmount, Machine machine, java.util.UUID player) {
+        try { return Long.toString(scale(baseAmount, machine.payoutFactor(player))); }
+        catch (ArithmeticException ex) { return Lang.text("admin.factor.preview-overflow"); }
+    }
+
     public static String odds(double base, Machine machine) {
         return BigDecimal.valueOf(base).multiply(BigDecimal.valueOf(machine.payoutFactor())).stripTrailingZeros().toPlainString();
+    }
+
+    public static String odds(double base, Machine machine, java.util.UUID player) {
+        return BigDecimal.valueOf(base).multiply(BigDecimal.valueOf(machine.payoutFactor(player))).stripTrailingZeros().toPlainString();
     }
 
     public static void decorate(Inventory inventory, Machine machine) {

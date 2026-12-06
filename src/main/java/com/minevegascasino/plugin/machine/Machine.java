@@ -87,10 +87,40 @@ public final class Machine {
    }
 
    private volatile double payoutFactor = 1.0;
+   private final java.util.Map<UUID, Double> playerFactors = new java.util.concurrent.ConcurrentHashMap<>();
 
    public double payoutFactor() { return this.payoutFactor; }
 
    public void payoutFactor(double factor) { this.payoutFactor = Payouts.validate(factor); }
+
+   /** Per-player override; falls back to the machine-wide factor when unset. */
+   public double payoutFactor(UUID player) {
+      if (player == null) return this.payoutFactor;
+      Double personal = this.playerFactors.get(player);
+      return personal == null ? this.payoutFactor : personal;
+   }
+
+   public Double playerFactor(UUID player) {
+      return player == null ? null : this.playerFactors.get(player);
+   }
+
+   public boolean playerFactor(UUID player, double factor) {
+      if (player == null) return false;
+      this.playerFactors.put(player, Payouts.validate(factor));
+      return true;
+   }
+
+   public void clearPlayerFactor(UUID player) {
+      if (player != null) this.playerFactors.remove(player);
+   }
+
+   /** Snapshot for persistence and GUI listing; never mutable outside this class. */
+   public java.util.Map<UUID, Double> playerFactors() { return java.util.Map.copyOf(this.playerFactors); }
+
+   /** Apply this machine's per-player factors to every other machine (sync-to-all). */
+   public void copyPlayerFactorsTo(Machine target) {
+      for (var entry : this.playerFactors.entrySet()) target.playerFactors.put(entry.getKey(), entry.getValue());
+   }
 
    public Location center(World var1) {
       return new Location(var1, this.bx + 0.5, this.by + 0.5, this.bz + 0.5, this.yaw, 0.0F);

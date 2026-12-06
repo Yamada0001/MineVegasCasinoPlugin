@@ -53,7 +53,7 @@ public final class ArcadeRound implements GameTask, Runnable {
                 boolean multiplayer, int selection, ArcadeConfig settings, long seed) {
         this.service = service; this.table = table; this.plugin = service.plugin();
         this.humans = List.copyOf(humans); this.settings = settings; this.multiplayer = multiplayer;
-        this.factor = table.ref.machine().payoutFactor();
+        this.factor = table.ref.machine().payoutFactor(this.humans.isEmpty() ? null : this.humans.getFirst().id());
         this.participants = Set.copyOf(humans.stream().map(ArcadePayments.Seat::id).toList());
         this.names = new ArrayList<>(humans.stream().map(ArcadePayments.Seat::name).toList());
         if (!multiplayer && table.type.competitive()) this.names.add(Lang.text("game.arcade.computer"));
