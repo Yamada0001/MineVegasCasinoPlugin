@@ -557,10 +557,8 @@ public final class Listeners implements Listener {
          var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
       if (machine != null) {
          var1.setCancelled(true);
-         if (var1.getPlayer() != null) {
-            var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
-               .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
-         }
+         var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
+            .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
       }
    }
 
@@ -571,10 +569,8 @@ public final class Listeners implements Listener {
          var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
       if (machine != null) {
          var1.setCancelled(true);
-         if (var1.getPlayer() != null) {
-            var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
-               .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
-         }
+         var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
+            .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
       }
    }
 
