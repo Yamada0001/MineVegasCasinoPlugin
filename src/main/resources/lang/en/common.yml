@@ -54,6 +54,7 @@ hardening:
     result_pending: '&r&b[Info]&r&f Cards are being dealt or revealed. Wait for the result.&r'
     round_occupied: '&r&e[Warning]&r&e A multiplayer round is in progress. Wait until it ends.&r'
     round_over: '&r&b[Info]&r&f This round has settled. Wait for the table to reset.&r'
+    block-protected: '&r&c[Failed]&r&c Machine &e{0} &coccupies this block.&r'
   points:
     bad_records: Skipped {0} unreadable records in points.yml.
     file_format: 'Format: `points|name|lifetime coins spent|lifetime points redeemed`'

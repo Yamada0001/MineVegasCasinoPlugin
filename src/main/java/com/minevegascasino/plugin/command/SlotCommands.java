@@ -50,6 +50,7 @@ public final class SlotCommands {
       ADMIN_HELP(Permission.ADMIN, false, "帮助", "help", "?"),
       PANEL(Permission.ADMIN, true, "面板", "panel", "gui"),
       FACTOR(Permission.ADMIN, false, "倍率", "factor", "multiplier"),
+      RENAME(Permission.ADMIN, false, "重命名", "rename", "改名"),
       CREATE(Permission.ADMIN, true, "创建", "create"),
       REMOVE(Permission.ADMIN, false, "删除", "remove"),
       LIST(Permission.ADMIN, false, "列表", "list"),
@@ -137,7 +138,7 @@ public final class SlotCommands {
 
    private static final List<Action> ROOTS = List.of(Action.BET, Action.RATE, Action.STATS, Action.POINTS, Action.ADMIN, Action.HELP);
    private static final List<Action> ADMIN_ACTIONS = List.of(
-      Action.CREATE, Action.REMOVE, Action.LIST, Action.ODDS, Action.ENTITIES, Action.DOCTOR, Action.DEBUG, Action.SHOP, Action.RELOAD, Action.FACTOR, Action.PANEL, Action.ADMIN_HELP
+      Action.CREATE, Action.REMOVE, Action.LIST, Action.ODDS, Action.ENTITIES, Action.DOCTOR, Action.DEBUG, Action.SHOP, Action.RELOAD, Action.FACTOR, Action.RENAME, Action.PANEL, Action.ADMIN_HELP
    );
    private static final List<Action> STATS_ACTIONS = List.of(Action.STATS_TODAY, Action.STATS_ME);
    private static final List<Action> POINTS_ACTIONS = List.of(
@@ -265,7 +266,7 @@ public final class SlotCommands {
                   results.add(name);
                }
             }
-            case REMOVE, FACTOR -> addNames(results, machineNames.get(), prefix);
+            case REMOVE, FACTOR, RENAME -> addNames(results, machineNames.get(), prefix);
             case ENTITIES -> add(results, Option.CLEAN, prefix);
             case DEBUG -> {
                for (DebugAction mode : DebugAction.values()) {

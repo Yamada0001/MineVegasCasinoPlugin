@@ -19,6 +19,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -160,6 +162,8 @@ public final class ArcadeService implements Listener {
         if (!this.dispatch(view.ref(), () -> this.action(player.getUniqueId(), view, button))) {
             player.closeInventory();
             this.message(player, "deleted");
+        } else {
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.5F, 1.6F);
         }
     }
 
@@ -195,7 +199,8 @@ public final class ArcadeService implements Listener {
         if (button.action().equals("back")) { this.show(table, actor, view.selection(), true); return; }
         if (view.version() != table.version) { this.message(player, "stale"); this.show(table, actor, view.selection(), true); return; }
         switch (button.action()) {
-            case "select" -> this.show(table, actor, Math.clamp(button.argument(), 0, 2), true);
+            case "select" -> { player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.5F, 1.3F);
+                this.show(table, actor, Math.clamp(button.argument(), 0, 2), true); }
             case "bet" -> {
                 if (!table.members.isEmpty()) { this.message(player, "bet-locked"); return; }
                 if (!this.plugin.cfg().tiers.contains(button.argument())) return;
@@ -215,6 +220,8 @@ public final class ArcadeService implements Listener {
             case "ready" -> {
                 if (!table.members.containsKey(actor)) return;
                 if (!table.ready.add(actor)) table.ready.remove(actor);
+                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 0.6F,
+                    table.ready.contains(actor) ? 1.4F : 0.9F);
                 table.version++; this.refresh(table);
             }
             case "leave" -> {
@@ -246,6 +253,7 @@ public final class ArcadeService implements Listener {
         if (!this.plugin.reservePlayers(table.ref.machine(), ids)) { seats.forEach(seat -> this.message(seat.id(), "busy")); return; }
         table.ref.machine().busy = true;
         table.round = round; table.version++;
+        this.announceStart(table);
         try {
             this.plugin.track(round);
             round.begin();
@@ -258,6 +266,17 @@ public final class ArcadeService implements Listener {
 
     void refresh(Table table) {
         for (Player player : Bukkit.getOnlinePlayers()) this.show(table, player.getUniqueId(), 0, true);
+    }
+
+    /** Round-start fanfare played on the table's region; failures are cosmetic only. */
+    private void announceStart(Table table) {
+        java.util.UUID host = table.members.isEmpty() ? null : table.members.keySet().iterator().next();
+        Player player = host == null ? null : Bukkit.getPlayer(host);
+        org.bukkit.Location at = table.ref.machine().at();
+        if (at == null) return;
+        World world = at.getWorld();
+        if (world != null) world.playSound(at, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7F, 1.2F);
+        if (player != null) player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5F, 1.6F);
     }
 
     void show(Table table, UUID viewer, int selection, boolean onlyIfViewing) {

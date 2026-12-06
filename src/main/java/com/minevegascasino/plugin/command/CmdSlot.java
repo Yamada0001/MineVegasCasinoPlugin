@@ -101,7 +101,7 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
          case RATE -> this.rate(sender);
          case STATS, STATS_TODAY, STATS_ME, STATS_OTHER -> this.stats(sender, action, args);
          case POINTS, POINTS_ME, POINTS_EDIT, POINTS_LOOK, POINTS_GIVE, POINTS_TAKE, POINTS_SET, POINTS_USAGE -> this.pointsCmd(sender, action, args);
-         case ADMIN, ADMIN_HELP, PANEL, FACTOR, CREATE, REMOVE, LIST, ODDS, ENTITIES, DOCTOR, DEBUG, SHOP, RELOAD -> this.admin(sender, access, action, args);
+         case ADMIN, ADMIN_HELP, PANEL, FACTOR, RENAME, CREATE, REMOVE, LIST, ODDS, ENTITIES, DOCTOR, DEBUG, SHOP, RELOAD -> this.admin(sender, access, action, args);
          case HELP -> this.help(sender, access);
       }
       return true;
@@ -225,6 +225,7 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
       }
       switch (action) {
          case FACTOR -> this.factor(sender, args);
+         case RENAME -> this.rename(sender, args);
          case CREATE -> {
             if (args.length < 3) {
                HelpLinks.usage(sender, Action.CREATE);
@@ -289,6 +290,36 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
          this.plugin.requestSave();
          this.plugin.msg().send(sender, Lang.text("admin.factor.updated", machine.name, com.minevegascasino.plugin.machine.Payouts.format(factor)));
       };
+   }
+
+   private void rename(CommandSender sender, String[] args) {
+      if (args.length < 4) {
+         this.plugin.msg().send(sender, Lang.text("command.admin.rename-usage"));
+         return;
+      }
+      Machine machine = this.plugin.machines().get(args[2]);
+      if (machine == null) { this.plugin.msg().send(sender, Lang.text("command.errors.machine-not-found", args[2])); return; }
+      String target = args[3];
+      if (!target.matches("[A-Za-z0-9_\\-\\u4e00-\\u9fa5]{1,24}")) {
+         this.plugin.msg().send(sender, Lang.text("command.admin.invalid-name"));
+         return;
+      }
+      if (this.plugin.machines().get(target) != null && this.plugin.machines().get(target) != machine) {
+         this.plugin.msg().send(sender, Lang.text("command.admin.machine-duplicate", target));
+         return;
+      }
+      Runnable update = () -> {
+         if (!sender.hasPermission(SlotCommands.ADMIN_PERMISSION)) return;
+         if (machine.busy) { this.plugin.msg().send(sender, Lang.text("admin.rename.busy")); return; }
+         if (this.plugin.machines().rename(machine.name, target)) {
+            this.plugin.msg().send(sender, Lang.text("admin.rename.updated", args[2], target));
+         } else {
+            this.plugin.msg().send(sender, Lang.text("admin.rename.failed", args[2], target));
+         }
+      };
+      var location = machine.at();
+      if (location == null || !Sched.folia()) update.run();
+      else Sched.runAt(this.plugin, location, update);
    }
 
    private void create(CommandSender var1, Player var2, String var3, Machine.Kind var4) {

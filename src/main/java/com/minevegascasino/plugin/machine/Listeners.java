@@ -549,4 +549,56 @@ public final class Listeners implements Listener {
          var1.setCancelled(true);
       }
    }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent var1) {
+      // UI models visually cover these blocks; keep players from smashing what the model hides.
+      Machine machine = this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
+         var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
+      if (machine != null) {
+         var1.setCancelled(true);
+         if (var1.getPlayer() != null && var1.getPlayer().hasPermission("minevegascasino.admin")) {
+            var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
+               .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
+         }
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockBurn(org.bukkit.event.block.BlockBurnEvent var1) {
+      if (this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
+         var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ()) != null) {
+         var1.setCancelled(true);
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockExplode(org.bukkit.event.block.BlockExplodeEvent var1) {
+      var1.blockList().removeIf(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
+         block.getX(), block.getY(), block.getZ()) != null);
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onEntityExplode(org.bukkit.event.entity.EntityExplodeEvent var1) {
+      var1.blockList().removeIf(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
+         block.getX(), block.getY(), block.getZ()) != null);
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onPistonExtend(org.bukkit.event.block.BlockPistonExtendEvent var1) {
+      if (var1.getBlocks().stream().anyMatch(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
+         block.getX(), block.getY(), block.getZ()) != null)
+         || this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
+            var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ()) != null) {
+         var1.setCancelled(true);
+      }
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onPistonRetract(org.bukkit.event.block.BlockPistonRetractEvent var1) {
+      if (var1.getBlocks().stream().anyMatch(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
+         block.getX(), block.getY(), block.getZ()) != null)) {
+         var1.setCancelled(true);
+      }
+   }
 }

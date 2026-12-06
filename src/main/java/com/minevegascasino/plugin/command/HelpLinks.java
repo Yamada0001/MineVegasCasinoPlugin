@@ -35,6 +35,7 @@ public final class HelpLinks {
             new Entry(SlotCommands.Action.PANEL, "admin.panel.help", "/slot 管理 面板"),
             new Entry(SlotCommands.Action.CREATE, "command.help.admin-create", "/slot 管理 创建 "),
             new Entry(SlotCommands.Action.REMOVE, "command.help.admin-delete", "/slot 管理 删除 "),
+            new Entry(SlotCommands.Action.RENAME, "admin.rename.help", "/slot 管理 重命名 "),
             new Entry(SlotCommands.Action.LIST, "command.help.admin-list", "/slot 管理 列表"),
             new Entry(SlotCommands.Action.ENTITIES, "command.help.admin-entities", "/slot 管理 实体 "),
             new Entry(SlotCommands.Action.DOCTOR, "command.help.admin-doctor", "/slot 管理 体检"),
@@ -140,6 +141,7 @@ public final class HelpLinks {
         String key = switch (action) {
             case CREATE -> "command.admin.create-usage";
             case REMOVE -> "command.admin.remove-usage";
+            case RENAME -> "command.admin.rename-usage";
             case FACTOR -> "admin.factor.help";
             case DEBUG -> "command.debug.usage";
             case ENTITIES -> "command.help.admin-entities";
@@ -152,6 +154,7 @@ public final class HelpLinks {
         String command = switch (action) {
             case CREATE -> "/slot 管理 创建 ";
             case REMOVE -> "/slot 管理 删除 ";
+            case RENAME -> "/slot 管理 重命名 ";
             case FACTOR -> "/slot 管理 倍率 ";
             case DEBUG -> "/slot 管理 调试 ";
             case ENTITIES -> "/slot 管理 实体 ";

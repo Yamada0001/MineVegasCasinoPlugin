@@ -202,6 +202,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
             this.getServer().getPluginManager().registerEvents(this.arcade, this);
             this.getServer().getPluginManager().registerEvents(new Listeners(this), this);
             this.getServer().getPluginManager().registerEvents(new com.minevegascasino.plugin.command.AdminPanel(this), this);
+            this.getServer().getPluginManager().registerEvents(new com.minevegascasino.plugin.command.MachineSettings(this), this);
             this.getServer().getPluginManager().registerEvents(this.chat, this);
             this.rankTicker = Sched.timerGlobal(this, () -> {
                if (this.rank != null) {
@@ -225,6 +226,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    public void onDisable() {
       this.acceptingGames = false;
       com.minevegascasino.plugin.command.AdminPanel.invalidate();
+      com.minevegascasino.plugin.command.MachineSettings.invalidate();
       com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
       if (this.machines != null) {
          for (Machine machine : this.machines.all()) { machine.renewToken(); this.invalidateMachineViews(machine); }
@@ -831,6 +833,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
        if (!this.acceptingGames) return;
        this.acceptingGames = false;
        com.minevegascasino.plugin.command.AdminPanel.invalidate();
+       com.minevegascasino.plugin.command.MachineSettings.invalidate();
        com.minevegascasino.plugin.shop.ShopEdit.invalidateAll();
        List<Machine> snapshot = this.machines == null ? List.of() : List.copyOf(this.machines.all());
        for (Machine machine : snapshot) { machine.renewToken(); this.invalidateMachineViews(machine); }

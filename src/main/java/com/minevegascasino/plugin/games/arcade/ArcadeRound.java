@@ -18,6 +18,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 /** One region-owned round. Fixed outcomes, payments and refunds have separate lifetimes. */
@@ -105,6 +107,7 @@ public final class ArcadeRound implements GameTask, Runnable {
         }
         this.funding = false;
         this.resetDeadline();
+        this.sound("BLOCK_IRON_TRAPDOOR_OPEN", 0.6F, 1.3F);
         this.afterMove();
     }
 
@@ -182,6 +185,33 @@ public final class ArcadeRound implements GameTask, Runnable {
         this.deadline = this.ticks + this.settings.turnSeconds() * 20L;
     }
 
+    /** Region-safe world sound shared by all arcade games; missing worlds fail silently. */
+    private void sound(String sound, float volume, float pitch) {
+        try {
+            World world = Bukkit.getWorld(this.machine().worldName);
+            if (world == null) return;
+            Location at = this.machine().center(world);
+            world.playSound(at, cue(sound), volume, pitch);
+        } catch (RuntimeException | LinkageError registryUnavailable) {
+            // Headless verification environments lack the sound registry; a missing cue stays cosmetic.
+        }
+    }
+
+    private static org.bukkit.Sound cue(String sound) {
+        return org.bukkit.Registry.SOUNDS.getOrThrow(
+            org.bukkit.NamespacedKey.minecraft(sound.toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    private void playerSound(UUID id, String sound, float volume, float pitch) {
+        try {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null) return;
+            player.playSound(player.getLocation(), cue(sound), volume, pitch);
+        } catch (RuntimeException | LinkageError | AssertionError unknownSoundOrPlayer) {
+            // Headless checks use proxied players without locations; a missing cue stays cosmetic.
+        }
+    }
+
     private void syncVisual() {
         try {
             this.plugin.machines().syncArcade(this.table.ref, this.id, this.game.snapshot(-1), this.funding);
@@ -199,9 +229,37 @@ public final class ArcadeRound implements GameTask, Runnable {
 
     private void afterMove() {
         this.syncVisual();
+        this.playMoveSound();
         if (this.game.outcome() != null) { this.end(false); return; }
         if (this.game.snapshot(-1).turn() != this.turn) this.resetDeadline();
         this.service.refresh(this.table);
+    }
+
+    /** Discreet per-move feedback: reveal clicks, dice rolls, and reveal of a round end. */
+    private void playMoveSound() {
+        switch (this.table.type) {
+            case SICBO -> this.sound("BLOCK_NOTE_BLOCK_HAT", 0.4F, 1.2F);
+            case MINES -> this.sound("UI_BUTTON_CLICK", 0.4F, 1.4F);
+            case SCRATCH -> this.sound("BLOCK_HONEY_BLOCK_PLACE", 0.5F, 1.5F);
+            case PRESSDICE -> this.sound("BLOCK_NOTE_BLOCK_XYLOPHONE", 0.6F, 1.1F);
+            case MEMORY -> this.sound("UI_BUTTON_CLICK", 0.35F, 1.8F);
+            case VOYAGE -> this.sound("ENTITY_BOAT_PADDLE_WATER", 0.5F, 1.2F);
+        }
+    }
+
+    private void playOutcomeSound() {
+        boolean anyWin = false;
+        ArcadeGame.Outcome outcome = this.game.outcome();
+        if (outcome != null) {
+            if (this.table.type.competitive()) {
+                anyWin = outcome.winners().contains(0) && (this.multiplayer || outcome.winners().size() == 1);
+            } else {
+                anyWin = outcome.prize().numerator().signum() > 0;
+            }
+        }
+        if (anyWin) this.sound("ENTITY_PLAYER_LEVELUP", 0.9F, 1.15F);
+        else this.sound("BLOCK_NOTE_BLOCK_BELL", 0.8F, 0.8F);
+        for (ArcadePayments.Seat seat : this.humans) this.playerSound(seat.id(), "UI_TOAST_IN", 0.4F, 1.2F);
     }
 
     synchronized ArcadeService.RoundView view(UUID viewer) {
@@ -272,7 +330,10 @@ public final class ArcadeRound implements GameTask, Runnable {
         }
         this.closed = true;
         Sched.cancel(this.timer);
-        if (!cancelled && !this.funding && this.game.outcome() != null) this.syncVisual();
+        if (!cancelled && !this.funding && this.game.outcome() != null) {
+            this.syncVisual();
+            this.playOutcomeSound();
+        }
         this.finishVisual(cancelled);
         try {
             if (!this.funding && this.game.outcome() != null) {

@@ -81,5 +81,6 @@
   "ScratchGame": "games.arcade.core",
   "PressDiceGame": "games.arcade.core",
   "MemoryGame": "games.arcade.core",
-  "VoyageGame": "games.arcade.core"
+  "VoyageGame": "games.arcade.core",
+  "MachineSettings": "command"
 }

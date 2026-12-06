@@ -95,6 +95,9 @@ public final class AdminPanel implements Listener {
         button(view, 34, Material.COMPARATOR, "points-set", () -> points(plugin, player, "设置"));
         button(view, 40, Material.BOOK, "help", () -> { player.closeInventory(); run(plugin, player, "管理", "帮助"); });
         button(view, 41, Material.WRITABLE_BOOK, "stats", () -> { player.closeInventory(); run(plugin, player, "总账"); });
+        // New settings hub: pick a machine, then edit its name, factor and per-game odds knobs.
+        button(view, 22, Material.ANVIL, "settings", () -> machines(plugin, player, "settings", 0, machine ->
+            MachineSettings.open(plugin, player, machine)));
         view.inventory.setItem(4, WheelGui.item(Material.COMMAND_BLOCK, Lang.text("admin.panel.title"),
             List.of(Lang.text("admin.panel.overview"), Lang.text("admin.panel.safety"))));
         view.actions.remove(49);

@@ -14,7 +14,7 @@ import org.bukkit.World;
 
 public final class Machine {
    public final Machine.Kind kind;
-   public final String name;
+   public String name;
    public final String worldName;
    public final int bx;
    public final int by;
@@ -134,7 +134,7 @@ public final class Machine {
    public float hitCentreX() {
       if (this.kind.arcade()) return 0.5F;
       return switch (this.kind) {
-         case ROULETTE, BLACKJACK, POKER -> 0.5F;
+         case ROULETTE, BLACKJACK, POKER -> 1.0F;
          default -> 0.0F;
       };
    }
@@ -143,7 +143,7 @@ public final class Machine {
       if (this.kind.arcade()) return 0.5F;
       return switch (this.kind) {
          case DERBY -> -1.5F;
-         case ROULETTE, BLACKJACK -> 0.5F;
+         case ROULETTE, BLACKJACK -> 1.0F;
          default -> 0.0F;
       };
    }

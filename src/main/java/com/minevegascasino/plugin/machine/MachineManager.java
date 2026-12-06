@@ -43,6 +43,9 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.entity.Display.Billboard;
 import org.bukkit.entity.Display.Brightness;
 import org.bukkit.entity.ItemDisplay.ItemDisplayTransform;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -308,6 +311,37 @@ public final class MachineManager {
       }
 
       if (!this.retire(var2)) return false;
+      this.save();
+      return true;
+   }
+
+   /** Rename re-publishes the machine under a new key, refreshing its tag and label entities. */
+   public boolean rename(String oldName, String newName) {
+      Machine machine = this.get(oldName);
+      if (machine == null || this.get(newName) != null) return false;
+      String key = newName.toLowerCase(Locale.ROOT);
+      if (key.isBlank() || this.machines.containsKey(key)) return false;
+      if (!machine.withLifecycleLock(() -> this.isCurrent(machine) && this.machines.remove(oldName.toLowerCase(Locale.ROOT), machine))) {
+         return false;
+      }
+      synchronized (machine) {
+         this.machines.put(key, machine);
+      }
+      // The stored name drives entity tags, the yml section key and GUI titles.
+      machine.name = newName;
+      machine.renewToken();
+      this.plugin.invalidateMachineViews(machine);
+      World world = Bukkit.getWorld(machine.worldName);
+      if (world != null) {
+         Runnable refresh = () -> {
+            this.despawn(machine);
+            this.spawn(machine, world);
+            this.setLabel(machine, this.plugin.cfg().labelFor(machine.kind));
+         };
+         Location at = machine.at();
+         if (Sched.folia() && at != null && !Bukkit.isOwnedByCurrentRegion(at)) Sched.runAt(this.plugin, at, refresh);
+         else refresh.run();
+      }
       this.save();
       return true;
    }
@@ -1146,6 +1180,7 @@ public final class MachineManager {
          }
 
          this.spawnSign(var1, var2);
+         this.placeFootprint(var1, var2);
       } catch (Throwable var6) {
          this.plugin.getLogger().log(Level.SEVERE, Lang.text("service.machines.spawn-rolled-back", var1.name), var6);
          this.despawn(var1);
@@ -1717,7 +1752,61 @@ public final class MachineManager {
          var1.reelIds[var8] = null;
       }
 
+      this.clearFootprint(var1);
       var1.busy = false;
+   }
+
+   /** Anchor blocks under the UI model keep players and projectiles from clipping through the visual. */
+   private void placeFootprint(Machine machine, World world) {
+      BlockData barrier = Material.BARRIER.createBlockData();
+      for (int[] cell : footprint(machine)) {
+         Block block = world.getBlockAt(machine.bx + cell[0], machine.by, machine.bz + cell[1]);
+         if (block.getType() == Material.AIR || block.getType() == Material.CAVE_AIR
+            || block.getType() == Material.VOID_AIR || block.isLiquid()) {
+            block.setBlockData(barrier, false);
+         }
+      }
+   }
+
+   private void clearFootprint(Machine machine) {
+      World world = Bukkit.getWorld(machine.worldName);
+      if (world == null) return;
+      for (int[] cell : footprint(machine)) {
+         Block block = world.getBlockAt(machine.bx + cell[0], machine.by, machine.bz + cell[1]);
+         if (block.getType() == Material.BARRIER) block.setType(Material.AIR, false);
+      }
+   }
+
+   /** Blocks occupied by the visual model's base layer, in machine-relative grid cells. */
+   public static List<int[]> footprint(Machine machine) {
+      int columns = machine.kind.columns();
+      int rows = machine.kind.rows();
+      int baseX = machine.kind.anchorColumn();
+      int baseZ = machine.kind.anchorRow();
+      List<int[]> cells = new ArrayList<>(columns * rows);
+      for (int x = 0; x < columns; x++) {
+         for (int z = 0; z < rows; z++) {
+            cells.add(new int[]{baseX + x, baseZ + z});
+         }
+      }
+      return cells;
+   }
+
+   /** True when the block position belongs to a live machine's footprint (protects against griefing). */
+   public Machine machineOwningBlock(World world, int x, int y, int z) {
+      if (world == null) return null;
+      for (Machine machine : this.machines.values()) {
+         if (machine.worldName.equals(world.getName()) && machine.by == y) {
+            int baseX = machine.kind.anchorColumn();
+            int baseZ = machine.kind.anchorRow();
+            int localX = x - machine.bx - baseX;
+            int localZ = z - machine.bz - baseZ;
+            if (localX >= 0 && localX < machine.kind.columns() && localZ >= 0 && localZ < machine.kind.rows()) {
+               return machine;
+            }
+         }
+      }
+      return null;
    }
 
    public void despawnAll() {
