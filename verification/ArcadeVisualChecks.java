@@ -75,6 +75,13 @@ public final class ArcadeVisualChecks {
         }
     }
     private static void publicFrames(ArcadeModelCatalog catalog) {
+        var idle = ArcadeVisuals.project(catalog, "mines", null, false);
+        for (var slot : catalog.game("mines").slots()) {
+            var p = slot.position();
+            check(p.equals(idle.slots().get(slot.index()).position()), "Mines pack and runtime placement disagree");
+            check(p.x() == 6 + slot.index() % 5 * 5 && p.z() == 7.5 + slot.index() / 5 * 5,
+                "Mines grid overlaps vault or table edge");
+        }
         for (var state : Map.of("?", 7.525, "SAFE", 7.525, "CASHED", 7.525, "MINE", 6.0, "GEM", 6.575).entrySet()) {
             var board = snapshot(1, true, cells(25, state.getKey(), !state.getKey().equals("?")), List.of(0), Map.of());
             var frame = ArcadeVisuals.project(catalog, "mines", board, false);
