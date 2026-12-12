@@ -237,7 +237,7 @@ public final class PokerLobby {
       var15.add(Lang.text("poker.lobby.payout_example", WheelGui.fmt((long)(var10 * 0.8))));
       var15.add("");
       var15.add(Lang.text("poker.lobby.points", Points.fmt(var13), var9.pointsPer));
-      var15.add(Lang.text("poker.lobby.machine_totals", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)));
+      var15.add(Lang.text("poker.lobby.machine_totals", var2.totals().spins(), WheelGui.fmt(var2.totals().moneyIn()), WheelGui.fmt(var2.totals().moneyOut())));
       var5.setItem(4, WheelGui.item(Material.SUNFLOWER, Lang.text("poker.lobby.heading"), var15));
       RankGui.addEntry(var0, var5, var2);
       var5.setItem(8, WheelGui.item(Material.BARRIER, Lang.text("poker.gui.close"), List.of()));

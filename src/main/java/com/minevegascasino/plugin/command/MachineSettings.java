@@ -100,7 +100,7 @@ public final class MachineSettings implements Listener {
 
         holder.inventory.setItem(4, WheelGui.item(Material.COMMAND_BLOCK, "&e" + machine.kind.displayName(),
             List.of(Lang.text("admin.settings.overview-position", machine.worldName, machine.bx, machine.by, machine.bz),
-                Lang.text("admin.settings.overview-spins", machine.spins),
+                Lang.text("admin.settings.overview-spins", machine.totals().spins()),
                 Lang.text("admin.settings.overview-rtp", String.format("%.1f", machine.actualRtp() * 100.0)))));
 
         holder.actions.put(49, () -> AdminPanel.open(plugin, player));

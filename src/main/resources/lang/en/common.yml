@@ -17,6 +17,12 @@ game:
     refund-failed: '&r&c[Failed]&r&c Maintenance canceled this spin, but the refund failed. Please contact an administrator.&r'
     refund-ok: '&r&e[Warning]&r&e Maintenance canceled this spin. Your bet of &f{0} &ecoins was refunded.&r'
     refund-skipped: '[Interrupted] {0} @ {1}: Already settled; skipping refund'
+    net-win: '&a&lNet win +{0} coins'
+    net-loss: '&c&lNet loss -{0} coins'
+    net-even: '&e&lBreak even ±0 coins'
+    net-pending: '&c&lPayout pending'
+    net-detail: '&7Bet &f{0} &8· &7Paid &f{1}'
+    net-review: '&7Bet &f{0} &8· &eReview {1}'
     result-payout: '&f+{0} &fcoins'
     spin-stats: '&7Spins: &f{0} &7/ Wagered: &f{1} &7/ Paid out: &f{2}'
   rank:

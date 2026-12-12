@@ -53,7 +53,7 @@ public final class PokerGui {
                Lang.text("game.common.bet-hint"),
                Lang.text("poker.solo.total_after_raise", var6 * 3L),
                "",
-               Lang.text("poker.solo.machine_totals", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
+               Lang.text("poker.solo.machine_totals", var2.totals().spins(), WheelGui.fmt(var2.totals().moneyIn()), WheelGui.fmt(var2.totals().moneyOut())),
                Lang.text("poker.solo.actual_rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
             )
          )

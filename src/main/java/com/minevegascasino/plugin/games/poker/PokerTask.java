@@ -339,7 +339,9 @@ public final class PokerTask implements Runnable, GameTask {
             this.showdownAt = this.frame + 2 + 5 + 4 + 8;
             Player var2 = this.online();
             if (var2 != null) {
-               Sched.player(this.plugin, var2, var2::closeInventory);
+               Sched.player(this.plugin, var2, () -> {
+                  if (var2.getOpenInventory().getTopInventory().getHolder() instanceof PokerGui.Holder holder && holder.task == this) var2.closeInventory();
+               });
             }
          }
       }
@@ -355,7 +357,7 @@ public final class PokerTask implements Runnable, GameTask {
          this.resultUntil = this.frame + 60;
          this.plugin.machines().setLabel(this.machine, Lang.text("poker.solo.label.folded"));
          this.settleMoney(0L);
-         this.announce();
+         this.announce(0, false);
       }
    }
 
@@ -391,25 +393,21 @@ public final class PokerTask implements Runnable, GameTask {
             this.result == 2 || this.result == 3 ? this.charge : 0, this.payoutFactor);
          this.phase = 4;
          this.resultUntil = this.frame + 60;
-         if (var6 > 0L) {
-            this.plugin.eco().give(Bukkit.getOfflinePlayer(this.playerId), var6);
-            this.machine.moneyOut += var6;
-         }
+         boolean failed = var6 > 0 && !this.plugin.eco().give(Bukkit.getOfflinePlayer(this.playerId), var6);
 
          World var5 = Bukkit.getWorld(this.machine.worldName);
          if (var5 != null) {
-            var5.playSound(this.machine.center(var5), var6 > 0L ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BELL, 0.9F, var6 > 0L ? 1.1F : 0.8F);
+            var5.playSound(this.machine.center(var5), !failed && var6 > 0L ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BELL, 0.9F, !failed && var6 > 0L ? 1.1F : 0.8F);
          }
 
          this.plugin.machines().setLabel(this.machine, Lang.text("poker.solo.label.result", PokerTable.resultTag(this.result), PokerTable.resultName(this.result)));
-         this.settleMoney(var6);
-         this.announce();
+         this.settleMoney(failed ? 0 : var6);
+         this.announce(var6, failed);
       }
    }
 
    private void settleMoney(long var1) {
-      this.machine.spins++;
-      this.machine.moneyIn = this.machine.moneyIn + this.charge;
+      this.machine.recordRound(this.charge, var1);
       this.plugin.rank().add(this.machine, this.playerId, this.playerName, this.charge);
       this.plugin.requestSave();
       this.pointGain = this.plugin.book(this.machine, this.playerId, this.playerName, this.charge, var1, this.note());
@@ -428,55 +426,32 @@ public final class PokerTask implements Runnable, GameTask {
       return bonus > 0 ? Lang.text("poker.solo.note.bonus", playerHand, dealerHand, outcome, bonus) : Lang.text("poker.solo.note.outcome", playerHand, dealerHand, outcome);
    }
 
-   private void announce() {
-      Player var1 = this.online();
-      long var2 = this.settledPay();
-      String var4 = PokerTable.categoryName(this.playerScore < 0 ? this.playerScore() : this.playerScore);
-      Sched.player(
-         this.plugin,
-         var1,
-         () -> {
-            if (this.result == 5) {
-               this.plugin.msg().send(var1, Msg.c(Lang.text("poker.solo.message.folded", this.charge)));
-               this.showResult(var1, Lang.text("poker.solo.title.fold"), Msg.c(Lang.text("poker.solo.title.fold_ante", this.ante, this.pointSuffix())));
-            } else {
-               String var5x = Msg.c(Lang.text("poker.solo.message.hand_comparison", var4, PokerTable.categoryName(this.dealerScore)));
-               if (var2 > 0L) {
-                  this.plugin.msg().send(var1, Msg.fill(this.plugin.cfg().msgWin, "line", var5x, "pay", String.valueOf(var2)));
-                  this.showResult(
-                     var1,
-                     PokerTable.resultTag(this.result) + "&l" + PokerTable.resultName(this.result),
-                     Msg.c(Lang.text("poker.solo.title.payout", var2, var4, this.pointSuffix()))
-                  );
-               } else {
-                  this.plugin.msg().send(var1, Msg.c(Lang.text("poker.solo.message.no_payout", var5x, PokerTable.resultTag(this.result), PokerTable.resultName(this.result))));
-                  this.showResult(var1, "&8&l" + PokerTable.resultName(this.result), Msg.c(var5x + this.pointSuffix()));
-               }
-            }
-
-            if (var1.getOpenInventory().getTopInventory().getHolder() instanceof PokerGui.Holder var7 && var7.task == this) {
-               var1.closeInventory();
-            }
+   private void announce(long due, boolean failed) {
+      int score = this.playerScore < 0 ? this.playerScore() : this.playerScore;
+      String hand = PokerTable.categoryName(score);
+      if (failed) this.plugin.getLogger().severe(Lang.text("poker.betting.payout-failed", this.playerName, this.machine.name, due));
+      this.plugin.gameResults().publish(this.plugin, this.playerId, player -> {
+         if (player.getOpenInventory().getTopInventory().getHolder() instanceof PokerGui.Holder holder && holder.task == this) {
+            player.closeInventory();
          }
-      );
-      int var5 = this.playerScore < 0 ? this.playerScore() : this.playerScore;
-      if (this.result == 1 && PokerTable.category(var5) >= 6) {
-         Sched.broadcast(
-            this.plugin,
-            Msg.c(
-               Lang.text("poker.solo.broadcast", this.playerName, this.machine.name, PokerTable.categoryName(var5), var2)
-            )
-         );
+         GameResults.showSettlement(this.plugin, player, this.charge, due, failed);
+         String message;
+         if (failed) message = Lang.text("game.arcade.payment-failed", due);
+         else if (this.result == PokerTable.FOLD) message = Lang.text("poker.solo.message.folded", this.charge);
+         else {
+            String comparison = Msg.c(Lang.text("poker.solo.message.hand_comparison", hand, PokerTable.categoryName(this.dealerScore)));
+            message = due > 0 ? Msg.fill(this.plugin.cfg().msgWin, "line", comparison, "pay", String.valueOf(due))
+               : Lang.text("poker.solo.message.no_payout", comparison, PokerTable.resultTag(this.result), PokerTable.resultName(this.result));
+         }
+         this.plugin.msg().send(player, message + this.pointSuffix());
+      });
+      if (!failed && this.result == 1 && PokerTable.category(score) >= 6) {
+         Sched.broadcast(this.plugin, Msg.c(Lang.text("poker.solo.broadcast", this.playerName, this.machine.name, hand, due)));
       }
    }
 
    private String pointSuffix() {
       return this.pointGain > 0L ? Lang.text("poker.points_suffix", this.pointGain) : "";
-   }
-
-   private long settledPay() {
-      return this.playerScore < 0 ? 0L : Payouts.withReturnedStake(PokerTable.payout(this.ante, this.result, this.playerScore),
-         this.result == 2 || this.result == 3 ? this.charge : 0, this.payoutFactor);
    }
 
    private void finish() {
@@ -492,10 +467,6 @@ public final class PokerTask implements Runnable, GameTask {
 
    private Player online() {
       return Bukkit.getPlayer(this.playerId);
-   }
-
-   private void showResult(Player player, String title, String subtitle) {
-      Sched.player(this.plugin, player, () -> GameResults.showTitle(this.plugin, player, title, subtitle));
    }
 
    private void play(Sound var1, float var2, float var3) {

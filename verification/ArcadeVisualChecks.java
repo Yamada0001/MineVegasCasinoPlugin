@@ -75,6 +75,14 @@ public final class ArcadeVisualChecks {
         }
     }
     private static void publicFrames(ArcadeModelCatalog catalog) {
+        for (var state : Map.of("?", 7.525, "SAFE", 7.525, "CASHED", 7.525, "MINE", 6.0, "GEM", 6.575).entrySet()) {
+            var board = snapshot(1, true, cells(25, state.getKey(), !state.getKey().equals("?")), List.of(0), Map.of());
+            var frame = ArcadeVisuals.project(catalog, "mines", board, false);
+            for (var pose : frame.slots()) {
+                double bottom = pose.position().y() + (state.getValue() - 8) * pose.scale();
+                check(Math.abs(bottom - 12) < 1e-6, "Floating or sunken mines piece: " + state.getKey());
+            }
+        }
         for (int die = 1; die <= 6; die++) {
             var s = snapshot(die, true, cells(3, Integer.toString(die), true), List.of(die*3), Map.of());
             var frame = ArcadeVisuals.project(catalog, "sicbo", s, false);

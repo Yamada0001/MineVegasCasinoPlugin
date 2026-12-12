@@ -234,7 +234,7 @@ public final class ManagementChecks {
             }
             check(f.round.completed() && !f.plugin.taskActive(f.round) && !f.round.machine().busy && f.timerCancelled,
                 "Actual normal/timeout/NPC completion failed to close and release: " + kind + "/" + timeout);
-            check(f.charges == 1 && f.refunds <= 1 && f.round.machine().spins == 1, "Completion changed payment/accounting count");
+            check(f.charges == 1 && f.refunds <= 1 && f.round.machine().totals().spins() == 1, "Completion changed payment/accounting count");
             int callbacks = f.callbacks.size(); f.round.run(); f.round.abort();
             check(f.callbacks.size() == callbacks && f.charges == 1, "Late timer/cancel repeated terminal feedback/payment");
         }
@@ -267,6 +267,8 @@ public final class ManagementChecks {
             var ranking = (com.minevegascasino.plugin.data.Ranking) unsafe.allocateInstance(com.minevegascasino.plugin.data.Ranking.class);
             field(ranking.getClass(), "board").set(ranking, new java.util.concurrent.ConcurrentHashMap<>());
             field(ranking.getClass(), "names").set(ranking, new java.util.concurrent.ConcurrentHashMap<>());
+            field(ranking.getClass(), "leaders").set(ranking, new java.util.concurrent.ConcurrentHashMap<>());
+            field(plugin.getClass(), "gameResults").set(plugin, new com.minevegascasino.plugin.games.shared.GameResults());
             field(plugin.getClass(), "rank").set(plugin, ranking);
             var economy = (net.milkbowl.vault.economy.Economy) Proxy.newProxyInstance(ManagementChecks.class.getClassLoader(),
                 new Class<?>[]{net.milkbowl.vault.economy.Economy.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -311,6 +313,7 @@ public final class ManagementChecks {
                 com.minevegascasino.plugin.games.arcade.core.Rules.defaults());
             var service = (com.minevegascasino.plugin.games.arcade.ArcadeService) unsafe.allocateInstance(com.minevegascasino.plugin.games.arcade.ArcadeService.class);
             field(service.getClass(), "plugin").set(service, plugin); field(service.getClass(), "config").set(service, config);
+            field(service.getClass(), "views").set(service, new com.minevegascasino.plugin.games.arcade.ViewTickets());
             field(service.getClass(), "tables").set(service, new java.util.concurrent.ConcurrentHashMap<>());
             Class<?> tableType = Class.forName("com.minevegascasino.plugin.games.arcade.ArcadeService$Table");
             var tableConstructor = tableType.getDeclaredConstructor(Machine.class, int.class); tableConstructor.setAccessible(true);

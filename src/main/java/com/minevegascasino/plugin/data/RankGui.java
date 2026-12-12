@@ -76,7 +76,8 @@ public final class RankGui {
       Inventory var5 = Bukkit.createInventory(var4, 54, Msg.component(Lang.text("game.rank.title", var2.name)));
       var4.bind(var5);
       WheelGui.fillDark(var5);
-      long var6 = Math.round(var2.moneyIn);
+      Machine.Totals totals = var2.totals();
+      long var6 = Math.round(totals.moneyIn());
       List<Ranking.Row> var8 = rows(var0, var2);
       var5.setItem(
          4,
@@ -85,8 +86,8 @@ public final class RankGui {
             Lang.text("game.rank.name", var2.name),
             List.of(
                Lang.text("game.rank.total-wagered", MachineManager.fmt(var6)),
-               Lang.text("game.rank.total-paid", MachineManager.fmt(Math.round(var2.moneyOut))),
-               Lang.text("game.rank.rounds", var2.spins),
+               Lang.text("game.rank.total-paid", MachineManager.fmt(Math.round(totals.moneyOut()))),
+               Lang.text("game.rank.rounds", totals.spins()),
                Lang.text("game.rank.rule")
             )
          )

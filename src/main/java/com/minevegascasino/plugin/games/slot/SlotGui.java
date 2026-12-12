@@ -49,7 +49,7 @@ public final class SlotGui {
                Lang.text("game.common.bet-hint"),
                Lang.text("game.common.max-payout", Payouts.preview(Math.round(var8 * peakMultiplier(var3)), var2, var1.getUniqueId())),
                "",
-               Lang.text("game.common.spin-stats", var2.spins, fmt(var2.moneyIn), fmt(var2.moneyOut)),
+               Lang.text("game.common.spin-stats", var2.totals().spins(), fmt(var2.totals().moneyIn()), fmt(var2.totals().moneyOut())),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
             )
          )

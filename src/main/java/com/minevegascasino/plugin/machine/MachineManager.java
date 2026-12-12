@@ -156,9 +156,7 @@ public final class MachineManager {
                         var5.getInt("z"),
                         (float)var5.getDouble("yaw", 0.0)
                      );
-                     var7.spins = var5.getLong("spins", 0L);
-                     var7.moneyIn = var5.getDouble("money-in", 0.0);
-                     var7.moneyOut = var5.getDouble("money-out", 0.0);
+            var7.restoreTotals(var5.getLong("spins", 0L), var5.getDouble("money-in", 0.0), var5.getDouble("money-out", 0.0));
                      var7.wheelStop = var5.getInt("wheel-stop", 0);
                      try { var7.payoutFactor(var5.getDouble("payout-factor", 1.0)); }
                      catch (IllegalArgumentException invalidFactor) { this.plugin.getLogger().warning(Lang.text("admin.factor.load-invalid", var4)); }
@@ -204,9 +202,10 @@ public final class MachineManager {
          for (var entry : var3.playerFactors().entrySet()) {
             var1.set(var4 + "player-factors." + entry.getKey(), entry.getValue());
          }
-         var1.set(var4 + "spins", var3.spins);
-         var1.set(var4 + "money-in", var3.moneyIn);
-         var1.set(var4 + "money-out", var3.moneyOut);
+         Machine.Totals totals = var3.totals();
+         var1.set(var4 + "spins", totals.spins());
+         var1.set(var4 + "money-in", totals.moneyIn());
+         var1.set(var4 + "money-out", totals.moneyOut());
       }
 
       try {
@@ -1036,7 +1035,8 @@ public final class MachineManager {
 
       boolean completeArcade = !var1.kind.arcade() || (var1.parts.size() == 4
          && var1.extras.size() == ArcadeModelCatalog.extraCount(var1.kind.key()));
-      if (completeArcade && this.allAlive(var1.parts) && this.allAlive(var1.extras) && this.alive(var1.labelId) && this.alive(var1.hitId)) {
+      if (completeArcade && this.allAlive(var1.parts) && this.allAlive(var1.extras) && this.alive(var1.labelId)) {
+         if (!this.alive(var1.hitId)) this.ensureHitbox(MachineRef.capture(var1), var2);
          if (var1.kind != Machine.Kind.SLOT) {
             return true;
          }
@@ -1610,11 +1610,41 @@ public final class MachineManager {
       };
       if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(labelAt)) Sched.runAt(this.plugin, labelAt, label);
       else label.run();
+      this.ensureHitbox(ref, world);
+   }
+
+   /** A lost Interaction must not reset animation entities or release the current stake. */
+   public void checkHitboxes() {
+      for (Machine machine : this.machines.values()) {
+         if (machine.retired()) continue;
+         World world = Bukkit.getWorld(machine.worldName);
+         if (world == null || !world.isChunkLoaded(machine.bx >> 4, machine.bz >> 4)) continue;
+         try {
+            this.ensureHitbox(MachineRef.capture(machine), world);
+         } catch (RuntimeException failure) {
+            this.plugin.getLogger().log(Level.WARNING, Lang.text("service.machines.repair-failed", machine.name), failure);
+         }
+      }
+   }
+
+   private void ensureHitbox(MachineRef ref, World world) {
+      Machine machine = ref.machine();
       // Interaction positions are the bottom of the box, not the centre used by gapToHitbox.
       Location hitAt = this.centreAt(machine, world, 0);
+      int cx = hitAt.getBlockX() >> 4, cz = hitAt.getBlockZ() >> 4;
+      if (!world.isChunkLoaded(cx, cz)) return;
       Runnable hit = () -> {
          synchronized (machine) {
-            if (!ref.isCurrent(this) || this.alive(machine.hitId)) return;
+            if (!ref.isCurrent(this) || machine.parts.isEmpty() || !world.isChunkLoaded(cx, cz)) return;
+            UUID previous = machine.hitId;
+            if (previous != null && Bukkit.getEntity(previous) instanceof Interaction existing && existing.isValid()) {
+               this.byEntity.putIfAbsent(previous, machine);
+               if (!existing.isResponsive()) existing.setResponsive(true);
+               if (existing.getInteractionWidth() != machine.hitWidth()) existing.setInteractionWidth(machine.hitWidth());
+               if (existing.getInteractionHeight() != machine.hitHeight()) existing.setInteractionHeight(machine.hitHeight());
+               return;
+            }
+            if (previous != null) this.byEntity.remove(previous, machine);
             Interaction interaction = world.spawn(hitAt, Interaction.class, part -> {
                part.setInteractionWidth(machine.hitWidth());
                part.setInteractionHeight(machine.hitHeight());

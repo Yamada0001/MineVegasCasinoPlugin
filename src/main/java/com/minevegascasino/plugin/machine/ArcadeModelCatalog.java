@@ -33,8 +33,16 @@ public final class ArcadeModelCatalog {
         public String model(String state) { return models.get(state); }
     }
     private final Map<String, Game> games;
-    private ArcadeModelCatalog(Map<String, Game> games) { this.games = Map.copyOf(games); }
-    public static ArcadeModelCatalog empty() { return new ArcadeModelCatalog(Map.of()); }
+    private final Map<String, Double> bottomOffsets;
+    private ArcadeModelCatalog(Map<String, Game> games, Map<String, Double> bottomOffsets) {
+        this.games = Map.copyOf(games);
+        this.bottomOffsets = Map.copyOf(bottomOffsets);
+    }
+    public static ArcadeModelCatalog empty() { return new ArcadeModelCatalog(Map.of(), Map.of()); }
+    Point onSurface(Point position, String model, double scale) {
+        // Model coordinates are in sixteenths. The pivot, not the mesh bottom, is at position.y.
+        return new Point(position.x(), 12 + bottomOffsets.get(model) * scale, position.z());
+    }
     public Game game(String key) { return games.get(key); }
     public static int extraCount(String key) {
         return switch (key) { case "sicbo" -> 4; case "mines" -> 25; case "scratch" -> 9;
@@ -51,6 +59,7 @@ public final class ArcadeModelCatalog {
             String id = value.getAsString();
             require(id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+") && ids.add(id), "Duplicate/invalid item ID");
         }
+        Map<String, Double> bottomOffsets = new HashMap<>();
         JsonObject info = root.getAsJsonObject("model_info");
         for (String id : ids) {
             JsonObject entry = info.getAsJsonObject(id);
@@ -58,6 +67,7 @@ public final class ArcadeModelCatalog {
             JsonObject bounds = entry.getAsJsonObject("bounds");
             Point min = point(bounds.getAsJsonArray("min")), max = point(bounds.getAsJsonArray("max"));
             require(min.x <= max.x && min.y <= max.y && min.z <= max.z, "Invalid model bounds");
+            bottomOffsets.put(id, 8 - min.y());
             String kind = entry.get("kind").getAsString();
             require(kind.equals("body") || kind.equals("dynamic"), "Invalid model kind");
             if (kind.equals("body")) require(min.x >= 0 && min.z >= 0 && min.y >= 0
@@ -127,7 +137,7 @@ public final class ArcadeModelCatalog {
             }
             games.put(key, new Game(body, slots, models, layouts, path, lanes));
         }
-        return new ArcadeModelCatalog(games);
+        return new ArcadeModelCatalog(games, bottomOffsets);
     }
     private static void requireStates(String key, Map<String, String> models) {
         List<String> states = new ArrayList<>(switch (key) {

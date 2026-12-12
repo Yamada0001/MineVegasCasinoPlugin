@@ -251,6 +251,10 @@ public final class ArcadeAdapterChecks {
             check(holder.balance() == 1250.5, "Holder lost player-scheduler balance snapshot");
             try { holder.getInventory(); throw new AssertionError("Unbound inventory returned null"); }
             catch (NullPointerException expected) { check("Inventory not bound".equals(expected.getMessage()), "Unbound holder error is not explicit"); }
+            var current = holder.view();
+            check(ArcadeService.belongsToFinishedRound(current, current.tableId(), round.id(), 2), "Round not closed");
+            check(!ArcadeService.belongsToFinishedRound(current, current.tableId(), UUID.randomUUID(), 2), "Unrelated round would close");
+            check(!ArcadeService.belongsToFinishedRound(current, UUID.randomUUID(), round.id(), 2), "Different table would close");
             boardContract(holder, snapshot, funding);
             var reversed = new ArrayList<>(snapshot.cells());
             java.util.Collections.reverse(reversed);
@@ -368,6 +372,8 @@ public final class ArcadeAdapterChecks {
             var config = new ArcadeConfig(true, 30, 200, 80, Rules.defaults(), new ArcadeVisualSettings(true, icons, true, 40));
             for (CurrencyIcon currency : List.of(CurrencyIcon.VANILLA, new CurrencyIcon(Material.PAPER, "minevegascasino:arcade/common/chip_gold"))) {
                 var view = view(type, config, currency, List.of(), Set.of(), null, false);
+                check(ArcadeService.belongsToFinishedRound(view, view.tableId(), UUID.randomUUID(), view.version() + 1), "Instant round left lobby open");
+                check(!ArcadeService.belongsToFinishedRound(view, view.tableId(), UUID.randomUUID(), view.version()), "Reopened lobby would close");
                 var preview = List.of("1. PlayerOne: 125");
                 var holder = ArcadeGui.compose(view, host, 25, preview);
                 check(new ArcadeGui.Button("rank", 0).equals(holder.button(7)) && holder.items().get(7).material() == Material.GOLD_BLOCK

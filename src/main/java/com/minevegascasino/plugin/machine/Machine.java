@@ -21,16 +21,33 @@ public final class Machine {
    public final int by;
    public final int bz;
    public final float yaw;
-   public volatile long spins;
-   public volatile double moneyIn;
-   public volatile double moneyOut;
+   public record Totals(long spins, double moneyIn, double moneyOut) {
+      public double rtp() { return moneyIn <= 0 ? 0 : moneyOut / moneyIn; }
+   }
+
+   private final Object totalsLock = new Object();
+   private volatile Totals totals = new Totals(0, 0, 0);
+
+   public Totals totals() { return totals; }
+
+   void restoreTotals(long spins, double in, double out) {
+      totals = new Totals(spins, in, out);
+   }
+
+   /** Publish a complete round to other regions without locking the machine lifecycle. */
+   public void recordRound(long wagered, long paid) {
+      synchronized (totalsLock) {
+         Totals old = totals;
+         totals = new Totals(old.spins() + 1, old.moneyIn() + wagered, old.moneyOut() + paid);
+      }
+   }
    public final List<UUID> parts = new ArrayList<>();
    public final List<UUID> extras = new ArrayList<>();
    public final UUID[] reelIds = new UUID[3];
    public UUID leverId;
    public UUID lightsId;
    public UUID labelId;
-   public UUID hitId;
+   public volatile UUID hitId;
    public final double[] reelTurn = new double[3];
    public final int[] reelFace = new int[]{-1, -1, -1};
    public final int[] reelLevel = new int[]{-1, -1, -1};
@@ -138,7 +155,7 @@ public final class Machine {
    }
 
    public double actualRtp() {
-      return this.moneyIn <= 0.0 ? 0.0 : this.moneyOut / this.moneyIn;
+      return totals.rtp();
    }
 
    public String tag() {

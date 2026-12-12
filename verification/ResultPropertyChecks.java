@@ -97,6 +97,13 @@ public final class ResultPropertyChecks {
     }
 
     private static void checkPayments() {
+        Machine concurrent = new Machine(Machine.Kind.SICBO, "totals", "world", 0, 64, 0, 0);
+        java.util.stream.IntStream.range(0, 40_000).parallel().forEach(index -> {
+            concurrent.recordRound(7, 11);
+            var snapshot = concurrent.totals();
+            require(snapshot.moneyIn() == 7 * snapshot.spins() && snapshot.moneyOut() == 11 * snapshot.spins(), "Torn totals", index);
+        });
+        require(concurrent.totals().spins() == 40_000, "Lost concurrent rounds", 0);
         Random random = new Random(0xD3F0517);
         Machine machine = new Machine(Machine.Kind.SLOT, "test", "world", 0, 64, 0, 0);
         long in = 0, out = 0;
@@ -115,7 +122,7 @@ public final class ResultPropertyChecks {
             out += paid;
             require(calls[0] == (due > 0 ? 1 : 0), "unexpected deposit count", i);
             require(payment.paid() == paid && payment.failed() == (due > 0 && !accepted), "ledger amount/status", i);
-            require(machine.moneyIn == in && machine.moneyOut == out && machine.spins == i + 1, "machine totals", i);
+            require(machine.totals().moneyIn() == in && machine.totals().moneyOut() == out && machine.totals().spins() == i + 1, "machine totals", i);
             int quarters = random.nextInt(41);
             long minimum = random.nextInt(1001);
             boolean expected = paid > 0 && quarters > 0 && 4 * paid >= bet * quarters && paid >= minimum;

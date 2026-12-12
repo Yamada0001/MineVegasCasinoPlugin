@@ -370,9 +370,30 @@ public final class ArcadeService implements Listener {
 
     void finished(Table table, ArcadeRound round) {
         if (table.round != round) return;
+        // Cancel queued board opens before delivering results, including instant rounds that never drew a board.
+        this.views.forgetTable(table.id);
         table.round = null; table.members.clear(); table.ready.clear(); table.version++;
-        for (UUID viewer : table.viewers) this.render(table, viewer, true, round.completed() ? round : null);
+        long version = table.version;
+        boolean completed = round.completed();
+        Set<UUID> viewers = Set.copyOf(table.viewers);
+        table.viewers.clear();
+        if (completed) round.notifyParticipants();
+        for (UUID viewer : viewers) {
+            if (completed && round.participantIds().contains(viewer)) continue;
+            Player player = Bukkit.getPlayer(viewer);
+            if (player != null) Sched.player(this.plugin, player, () -> closeFinished(player, table.id, round.id(), version));
+        }
         if (!table.ref.isCurrent(this.plugin.machines())) this.tables.remove(table.ref.machine(), table);
+    }
+
+    static boolean belongsToFinishedRound(View view, UUID tableId, UUID roundId, long version) {
+        return view.tableId().equals(tableId) && (view.round() != null
+            ? view.round().id().equals(roundId) : view.version() < version);
+    }
+
+    static void closeFinished(Player player, UUID tableId, UUID roundId, long version) {
+        if (player.getOpenInventory().getTopInventory().getHolder() instanceof ArcadeGui.Holder holder
+            && belongsToFinishedRound(holder.view(), tableId, roundId, version)) player.closeInventory();
     }
 
     public void abort(Machine machine) {

@@ -496,15 +496,14 @@ public final class PokerRound implements Runnable, GameTask {
                var24.pay = var19[var21];
                var20 += var24.pay;
             } else {
+               var24.unpaid = var19[var21];
                this.plugin.getLogger().severe(Lang.text("poker.betting.payout-failed", var24.name, this.machine.name, var19[var21]));
             }
          }
 
          this.phase = 4;
          this.resultUntil = this.frame + 80;
-         this.machine.spins++;
-         this.machine.moneyIn += var15;
-         this.machine.moneyOut += var20;
+         this.machine.recordRound(var15, var20);
 
          for (PokerRound.Seat var25 : this.seats) {
             this.plugin.rank().add(this.machine, var25.id, var25.name, var25.paid);
@@ -532,37 +531,23 @@ public final class PokerRound implements Runnable, GameTask {
    }
 
    private void announce(List<PokerRound.Seat> var1, long var2, long var4) {
-      for (PokerRound.Seat var8 : this.seats) {
-         Player var9 = var8.online();
-         if (var9 != null) {
-            Sched.player(
-               this.plugin,
-               var9,
-               () -> {
-                  boolean var8x = var1.contains(var8);
-                  String var9x = var8.folded ? Lang.text("poker.result.fold") : PokerTable.categoryName(var8.score);
-                  if (var8.folded) {
-                     this.plugin.msg().send(var9, Lang.text("poker.round.summary.fold", var8.paid, var2, var4));
-                  } else if (var8x) {
-                     this.plugin.msg().send(var9, Lang.text("poker.round.summary.win", var9x, var8.pay, var2, var4));
-                  } else {
-                     this.plugin.msg().send(var9, Lang.text("poker.round.summary.loss", var9x, var2, var4));
-                  }
-
-                  this.showResult(
-                     var9,
-                     var8x ? Lang.text("poker.round.title.won", var8.pay) : "&8&l" + var9x,
-                     Msg.c(Lang.text("poker.round.title.pot", var2, var4, var1.size() > 1 ? Lang.text("poker.round.title.split_suffix", var1.size()) : "", var8.gain > 0L ? Lang.text("poker.points_suffix", var8.gain) : ""))
-                  );
-                  this.closeGuiFor(var9);
-               }
-            );
-         }
+      for (Seat seat : this.seats) {
+         boolean winner = var1.contains(seat);
+         this.plugin.gameResults().publish(this.plugin, seat.id, player -> {
+            this.closeGuiFor(player);
+            GameResults.showSettlement(this.plugin, player, seat.paid, seat.unpaid > 0 ? seat.unpaid : seat.pay, seat.unpaid > 0);
+            String summary;
+            if (seat.unpaid > 0) summary = Lang.text("game.arcade.payment-failed", seat.unpaid);
+            else if (seat.folded) summary = Lang.text("poker.round.summary.fold", seat.paid, var2, var4);
+            else if (winner) summary = Lang.text("poker.round.summary.win", PokerTable.categoryName(seat.score), seat.pay, var2, var4);
+            else summary = Lang.text("poker.round.summary.loss", PokerTable.categoryName(seat.score), var2, var4);
+            this.plugin.msg().send(player, summary + (seat.gain > 0 ? Lang.text("poker.points_suffix", seat.gain) : ""));
+         });
       }
 
       if (!var1.isEmpty()) {
          PokerRound.Seat var11 = var1.getFirst();
-         if (!var11.folded && PokerTable.category(var11.score) >= 6) {
+         if (!var11.folded && var11.unpaid == 0 && PokerTable.category(var11.score) >= 6) {
             Sched.broadcast(
                this.plugin,
                Msg.c(
@@ -593,7 +578,6 @@ public final class PokerRound implements Runnable, GameTask {
             if (viewer != null) Sched.player(this.plugin, viewer, () -> {
                if (viewer.getOpenInventory().getTopInventory().getHolder() instanceof Holder holder && holder.round == this) {
                   viewer.closeInventory();
-                  if (this.machineRef.isCurrent(this.plugin.machines())) PokerLobby.open(this.plugin, viewer, this.machine);
                }
             });
          }
@@ -810,10 +794,6 @@ public final class PokerRound implements Runnable, GameTask {
       Sched.player(this.plugin, var1, () -> this.closeGuiFor(var1));
    }
 
-   private void showResult(Player player, String title, String subtitle) {
-      Sched.player(this.plugin, player, () -> GameResults.showTitle(this.plugin, player, title, subtitle));
-   }
-
    private void play(Sound var1, float var2, float var3) {
       World var4 = Bukkit.getWorld(this.machine.worldName);
       if (var4 != null) {
@@ -906,6 +886,7 @@ public final class PokerRound implements Runnable, GameTask {
       boolean acted;
       int score = -1;
       long pay;
+      long unpaid;
       long gain;
 
       Seat(int var1, Player var2) {

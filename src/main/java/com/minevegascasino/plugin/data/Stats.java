@@ -35,11 +35,12 @@ public final class Stats {
 
       for (Machine var3 : var0) {
          if (var3 != null) {
-            long var4 = Math.round(var3.moneyIn);
-            long var6 = Math.round(var3.moneyOut);
+            Machine.Totals totals = var3.totals();
+            long var4 = Math.round(totals.moneyIn());
+            long var6 = Math.round(totals.moneyOut());
             var1.bet += var4;
             var1.pay += var6;
-            var1.rounds = var1.rounds + var3.spins;
+            var1.rounds = var1.rounds + totals.spins();
          }
       }
 
@@ -54,9 +55,10 @@ public final class Stats {
 
       for (Machine var4 : var0) {
          if (var4 != null && var4.kind == var1) {
-            var2.bet = var2.bet + Math.round(var4.moneyIn);
-            var2.pay = var2.pay + Math.round(var4.moneyOut);
-            var2.rounds = var2.rounds + var4.spins;
+            Machine.Totals totals = var4.totals();
+            var2.bet = var2.bet + Math.round(totals.moneyIn());
+            var2.pay = var2.pay + Math.round(totals.moneyOut());
+            var2.rounds = var2.rounds + totals.spins();
          }
       }
 

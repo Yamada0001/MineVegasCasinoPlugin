@@ -42,15 +42,12 @@ public final class CommandChecks {
       var machines = new java.util.ArrayList<Machine>();
       for (var kind : Machine.Kind.values()) {
          Machine machine = new Machine(kind, "unit-" + kind.key() + "!", "world", 0, 0, 0, 0);
-         machine.moneyIn = 100;
-         machine.moneyOut = 50;
-         machine.spins = 1;
+         machine.recordRound(100, 50);
          machines.add(machine);
       }
       var extra = new Machine(Machine.Kind.MEMORY, "unit-extra!", "world", 1, 0, 0, 0);
-      extra.moneyIn = 100;
-      extra.moneyOut = 150;
-      extra.spins = 2;
+      extra.recordRound(50, 100);
+      extra.recordRound(50, 50);
       machines.add(extra);
       machines.add(new Machine(Machine.Kind.VOYAGE, "unit-idle!", "world", 2, 0, 0, 0));
       var summary = (List<String>) method.invoke(null, machines, false, 1);

@@ -71,7 +71,7 @@ public final class DerbyGui {
                Lang.text("game.common.bet-hint"),
                Lang.text("game.derby.selected-lane", laneName(var7)),
                "",
-               Lang.text("game.derby.stats", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
+               Lang.text("game.derby.stats", var2.totals().spins(), WheelGui.fmt(var2.totals().moneyIn()), WheelGui.fmt(var2.totals().moneyOut())),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
             )
          )

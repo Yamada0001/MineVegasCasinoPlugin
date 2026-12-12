@@ -215,6 +215,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
                   this.points.tick();
                }
 
+               this.machines.checkHitboxes();
                if (++this.auditTick % 150 == 0) {
                   this.logEntityAudit();
                }

@@ -46,7 +46,7 @@ public final class PlinkoGui {
                Lang.text("game.common.current-bet", var6),
                Lang.text("game.common.bet-hint"),
                "",
-               Lang.text("game.plinko.stats", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
+               Lang.text("game.plinko.stats", var2.totals().spins(), WheelGui.fmt(var2.totals().moneyIn()), WheelGui.fmt(var2.totals().moneyOut())),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
             )
          )

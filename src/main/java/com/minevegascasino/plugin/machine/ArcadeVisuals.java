@@ -116,6 +116,7 @@ public final class ArcadeVisuals {
             }
             String model = state == null ? slot.initialModel() : game.model(state);
             if (model == null) model = slot.initialModel();
+            if (kind.equals("mines")) position = catalog.onSurface(position, model, scale);
             poses.add(new ArcadeVisualFrame.Pose(slot.index(), model, position, scale, yaw));
         }
         return new ArcadeVisualFrame(publicState == null ? -1 : publicState.version(), terminal, poses);

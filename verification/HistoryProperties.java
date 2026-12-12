@@ -61,6 +61,7 @@ public final class HistoryProperties {
             poker(dir);
             languageAndActions(dir);
             presentation(dir);
+            hitboxRecovery(dir);
             sicbo(dir);
             System.out.println("HistoryProperties: " + checks + " checks passed");
         } finally {
@@ -153,6 +154,7 @@ public final class HistoryProperties {
             set(manager, "plugin", plugin);
             set(plugin, "machines", manager);
             set(plugin, "running", ConcurrentHashMap.newKeySet());
+            set(plugin, "gameResults", new com.minevegascasino.plugin.games.shared.GameResults());
             set(plugin, "acceptingGames", true);
             set(plugin, "config", new SlotConfig());
             plugin.cfg().rankNoData = "No bets";
@@ -308,10 +310,10 @@ public final class HistoryProperties {
             for (int i = 0; i < expected * 20 - 1; i++) solo.run();
             check(solo.canCall(), "premature solo timeout: " + seconds);
             solo.run(); solo.run();
-            check(!solo.canCall() && !solo.canFold() && solo.result() == PokerTable.FOLD && machine.moneyIn == 10,
+            check(!solo.canCall() && !solo.canFold() && solo.result() == PokerTable.FOLD && machine.totals().moneyIn() == 10,
                 "solo timeout must fold at ante only: " + seconds);
             solo.call(); solo.fold();
-            check(machine.spins == 1 && !solo.called(), "action replay after timeout");
+            check(machine.totals().spins() == 1 && !solo.called(), "action replay after timeout");
 
             var constructor = PokerRound.class.getDeclaredConstructor(MineVegasCasinoPlugin.class, Machine.class,
                 int.class, List.class, long.class);
@@ -410,6 +412,79 @@ public final class HistoryProperties {
             com.minevegascasino.plugin.games.shared.GameResults.showTitle(f.plugin, player, kind.key(), "test");
             check(titles.size() == kind.ordinal() + 1 && titles.getLast().times().stay().equals(java.time.Duration.ofSeconds(3)),
                 "result title timing " + kind);
+        }
+        for (long due : new long[]{0, 50, 100, 150}) {
+            com.minevegascasino.plugin.games.shared.GameResults.showSettlement(f.plugin, player, 100, due, false);
+            var shown = titles.getLast();
+            String title = Msg.plain(Msg.legacy(shown.title()));
+            check(title.contains(due < 100 ? "-" + (100 - due) : due > 100 ? "+50" : "±0"), "Net amount: " + title);
+            check(Msg.plain(Msg.legacy(shown.subtitle())).contains(Long.toString(due)), "Returned amount");
+        }
+        com.minevegascasino.plugin.games.shared.GameResults.showSettlement(f.plugin, player, 100, 500, true);
+        check(Msg.plain(Msg.legacy(titles.getLast().title())).equals(Msg.plain(Lang.text("game.common.net-pending"))), "Failed deposit announced as a win");
+    }
+
+    private static void hitboxRecovery(Path dir) throws Exception {
+        Fixture fixture = new Fixture(dir);
+        MachineManager manager = fixture.plugin.machines();
+        set(manager, "byEntity", new ConcurrentHashMap<>());
+        var spawns = new java.util.concurrent.atomic.AtomicLong();
+        set(manager, "spawnedTotal", spawns);
+        var hits = new HashMap<UUID, org.bukkit.entity.Interaction>();
+        var loaded = new java.util.concurrent.atomic.AtomicBoolean(true);
+        World world = proxy(World.class, (p, method, args) -> switch (method.getName()) {
+            case "getName" -> "history";
+            case "isChunkLoaded" -> loaded.get();
+            case "spawn" -> {
+                check(args[1] == org.bukkit.entity.Interaction.class, "Repair replaced visual entities");
+                UUID id = UUID.randomUUID();
+                float[] dimensions = new float[2];
+                var hit = proxy(org.bukkit.entity.Interaction.class, (entity, call, values) -> switch (call.getName()) {
+                    case "getUniqueId" -> id;
+                    case "isValid", "isResponsive", "addScoreboardTag" -> true;
+                    case "getInteractionWidth" -> dimensions[0];
+                    case "getInteractionHeight" -> dimensions[1];
+                    case "setInteractionWidth" -> { dimensions[0] = (float) values[0]; yield null; }
+                    case "setInteractionHeight" -> { dimensions[1] = (float) values[0]; yield null; }
+                    case "setResponsive", "setPersistent", "setInvulnerable", "setGravity" -> null;
+                    default -> throw new AssertionError(call);
+                });
+                @SuppressWarnings("unchecked") var init = (java.util.function.Consumer<org.bukkit.entity.Interaction>) args[2];
+                init.accept(hit);
+                hits.put(id, hit);
+                yield hit;
+            }
+            default -> throw new AssertionError(method);
+        });
+        Server server = proxy(Server.class, (p, method, args) -> switch (method.getName()) {
+            case "getWorld" -> world;
+            case "getEntity" -> hits.get(args[0]);
+            default -> throw new AssertionError(method);
+        });
+        field(Bukkit.class, "server").set(null, server);
+        for (Machine.Kind kind : Machine.Kind.values()) {
+            Machine machine = fixture.machine(kind);
+            machine.busy = true;
+            UUID part = UUID.randomUUID();
+            machine.parts.add(part);
+            long before = spawns.get();
+            manager.checkHitboxes();
+            var first = hits.remove(machine.hitId);
+            check(first != null && manager.machineOf(first) == machine, "Hitbox not indexed: " + kind);
+            loaded.set(false);
+            manager.checkHitboxes();
+            check(spawns.get() == before + 1, "Repair forced unloaded chunk");
+            loaded.set(true);
+            manager.checkHitboxes();
+            manager.checkHitboxes();
+            var current = hits.get(machine.hitId);
+            check(current != null && manager.machineOf(first) == null && manager.machineOf(current) == machine, "Stale entity mapping: " + kind);
+            check(current.getInteractionWidth() == machine.hitWidth() && current.getInteractionHeight() == machine.hitHeight(), "Hitbox size: " + kind);
+            check(spawns.get() == before + 2 && machine.busy && machine.parts.equals(List.of(part)), "Duplicate hit or state reset: " + kind);
+            machine.retire();
+            hits.remove(machine.hitId);
+            manager.checkHitboxes();
+            check(spawns.get() == before + 2, "Retired machine respawned");
         }
     }
 

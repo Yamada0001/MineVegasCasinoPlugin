@@ -59,7 +59,7 @@ public final class BlackjackGui {
                Lang.text("game.common.current-bet", var6),
                Lang.text("game.common.bet-hint"),
                "",
-               Lang.text("game.blackjack.stats", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
+               Lang.text("game.blackjack.stats", var2.totals().spins(), WheelGui.fmt(var2.totals().moneyIn()), WheelGui.fmt(var2.totals().moneyOut())),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
             )
          )

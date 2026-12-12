@@ -17,6 +17,12 @@ game:
     refund-failed: '&r&c[失败]&r&c 机器维护，这一转已取消，但注额退回失败，请联系管理员。&r'
     refund-ok: '&r&e[警告]&r&e 机器维护，这一转已取消，注额 &f{0} &e金币已退回。&r'
     refund-skipped: '[中断] {0} @ {1} 已结算，跳过退款'
+    net-win: '&a&l净赢 +{0} 金币'
+    net-loss: '&c&l净亏 -{0} 金币'
+    net-even: '&e&l回本 ±0 金币'
+    net-pending: '&c&l派彩待核对'
+    net-detail: '&7下注 &f{0} &8· &7返还 &f{1}'
+    net-review: '&7下注 &f{0} &8· &e待核对 {1}'
     result-payout: '&f+{0} &f金币'
     spin-stats: '&7本机累计：&f{0} &7次 / 投入 &f{1} &7/ 派出 &f{2}'
   rank:

@@ -617,7 +617,7 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
                .msg()
                .raw(
                   var1,
-                  Lang.text("command.report.list.row", var3.name, var3.worldName, var3.bx, var3.by, var3.bz, var3.spins, fmt(var3.moneyIn), fmt(var3.moneyOut), String.format("%.1f", var3.actualRtp() * 100.0))
+                  Lang.text("command.report.list.row", var3.name, var3.worldName, var3.bx, var3.by, var3.bz, var3.totals().spins(), fmt(var3.totals().moneyIn()), fmt(var3.totals().moneyOut()), String.format("%.1f", var3.actualRtp() * 100.0))
                );
          }
 
@@ -690,9 +690,10 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
       }
 
       void add(Machine machine) {
-         in += Math.round(machine.moneyIn);
-         out += Math.round(machine.moneyOut);
-         rounds += machine.spins;
+         Machine.Totals totals = machine.totals();
+         in += Math.round(totals.moneyIn());
+         out += Math.round(totals.moneyOut());
+         rounds += totals.spins();
       }
 
       double ratio() { return in > 0 ? (double) out / in : -1.0; }

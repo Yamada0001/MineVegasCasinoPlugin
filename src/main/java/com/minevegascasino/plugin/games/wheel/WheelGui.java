@@ -65,7 +65,7 @@ public final class WheelGui {
                Lang.text("game.common.bet-hint"),
                Lang.text("game.common.max-payout", Payouts.preview(WheelTable.payout(var8, jackpotSegment(), var3.wheelDivisor), var2, var1.getUniqueId())),
                "",
-               Lang.text("game.common.spin-stats", var2.spins, fmt(var2.moneyIn), fmt(var2.moneyOut)),
+               Lang.text("game.common.spin-stats", var2.totals().spins(), fmt(var2.totals().moneyIn()), fmt(var2.totals().moneyOut())),
                Lang.text("game.common.observed-rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
             )
          )

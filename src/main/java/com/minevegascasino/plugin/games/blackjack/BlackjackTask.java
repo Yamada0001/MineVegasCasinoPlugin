@@ -363,40 +363,33 @@ public final class BlackjackTask implements Runnable, GameTask {
          int var1 = BlackjackTable.result(this.player, this.pn, this.dealer, this.dn);
          long basePay = BlackjackTable.payout(this.bet, var1);
          long var2 = var1 == 1 ? basePay : Payouts.scale(basePay, this.payoutFactor);
-         if (var2 > 0L) {
-            this.plugin.eco().give(Bukkit.getOfflinePlayer(this.playerId), var2);
-            this.machine.moneyOut += var2;
-         }
-
-         this.machine.spins++;
-         this.machine.moneyIn = this.machine.moneyIn + this.charge;
+         boolean failed = var2 > 0 && !this.plugin.eco().give(Bukkit.getOfflinePlayer(this.playerId), var2);
+         long paid = failed ? 0 : var2;
+         this.machine.recordRound(this.charge, paid);
          this.plugin.rank().add(this.machine, this.playerId, this.playerName, this.charge);
          this.plugin.requestSave();
-         this.plugin.book(this.machine, this.playerId, this.playerName, this.charge, var2, null);
+         this.plugin.book(this.machine, this.playerId, this.playerName, this.charge, paid,
+            failed ? Lang.text("game.arcade.payment-failed", var2) : null);
          int var4 = BlackjackTable.total(this.player, this.pn);
          int var5 = BlackjackTable.total(this.dealer, this.dn);
          World var6 = Bukkit.getWorld(this.machine.worldName);
          if (var6 != null) {
-            var6.playSound(this.machine.center(var6), var2 > 0L ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BELL, 0.9F, var1 == 3 ? 0.7F : 1.1F);
+            var6.playSound(this.machine.center(var6), paid > 0L ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BELL, 0.9F, var1 == 3 ? 0.7F : 1.1F);
          }
 
          this.plugin.machines().setLabel(this.machine, Lang.text("game.blackjack.label-result", BlackjackTable.resultTag(var1), BlackjackTable.resultName(var1)));
-         Player var7 = this.online();
-         Sched.player(this.plugin, var7, () -> {
-            String var7x = Msg.c(Lang.text("game.blackjack.score", var4, var5));
-            if (var2 > 0L) {
-               this.plugin.msg().send(var7, Msg.fill(this.plugin.cfg().msgWin, "line", var7x, "pay", String.valueOf(var2)));
-               this.showResult(var7, BlackjackTable.resultTag(var1) + "&l" + BlackjackTable.resultName(var1), Msg.c(Lang.text("game.common.result-payout", var2)));
-            } else {
-               this.plugin.msg().send(var7, Msg.c(Lang.text("game.blackjack.loss", var4, var5, BlackjackTable.resultTag(var1), BlackjackTable.resultName(var1))));
-               this.showResult(var7, "&8&l" + BlackjackTable.resultName(var1), var7x);
+         this.plugin.gameResults().publish(this.plugin, this.playerId, player -> {
+            if (player.getOpenInventory().getTopInventory().getHolder() instanceof BlackjackGui.Holder holder && holder.task == this) {
+               player.closeInventory();
             }
-
-            if (var7.getOpenInventory().getTopInventory().getHolder() instanceof BlackjackGui.Holder var8 && var8.task == this) {
-               var7.closeInventory();
-            }
+            GameResults.showSettlement(this.plugin, player, this.charge, var2, failed);
+            String score = Msg.c(Lang.text("game.blackjack.score", var4, var5));
+            if (failed) this.plugin.msg().send(player, Lang.text("game.arcade.payment-failed", var2));
+            else if (paid > 0) this.plugin.msg().send(player, Msg.fill(this.plugin.cfg().msgWin, "line", score, "pay", String.valueOf(paid)));
+            else this.plugin.msg().send(player, Lang.text("game.blackjack.loss", var4, var5, BlackjackTable.resultTag(var1), BlackjackTable.resultName(var1)));
          });
-         if (var1 == 3) {
+         if (failed) this.plugin.getLogger().severe(Lang.text("poker.betting.payout-failed", this.playerName, this.machine.name, var2));
+         if (var1 == 3 && !failed) {
             Sched.broadcast(
                this.plugin, Msg.c(Lang.text("game.blackjack.broadcast", this.playerName, this.machine.name, var2))
             );
@@ -424,10 +417,6 @@ public final class BlackjackTask implements Runnable, GameTask {
 
    private Player online() {
       return Bukkit.getPlayer(this.playerId);
-   }
-
-   private void showResult(Player player, String title, String subtitle) {
-      Sched.player(this.plugin, player, () -> GameResults.showTitle(this.plugin, player, title, subtitle));
    }
 
    private void play(Sound var1, float var2, float var3) {

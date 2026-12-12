@@ -94,6 +94,14 @@ public final class GameResults {
       }
    }
 
+   public static void showSettlement(MineVegasCasinoPlugin plugin, Player player, long stake, long due, boolean failed) {
+      long net = due - stake;
+      String outcome = failed ? "pending" : net > 0 ? "win" : net < 0 ? "loss" : "even";
+      String title = Lang.text("game.common.net-" + outcome, Math.abs(net));
+      String subtitle = Lang.text(failed ? "game.common.net-review" : "game.common.net-detail", stake, due);
+      showTitle(plugin, player, title, subtitle);
+   }
+
    public synchronized void clear() { pending.clear(); }
 
    record Payment(long paid, boolean failed) {
@@ -105,9 +113,7 @@ public final class GameResults {
    static Payment account(Machine machine, int bet, long due, LongPredicate deposit) {
       boolean failed = due > 0 && !deposit.test(due);
       long paid = failed ? 0 : due;
-      machine.spins++;
-      machine.moneyIn += bet;
-      machine.moneyOut += paid;
+      machine.recordRound(bet, paid);
       return new Payment(paid, failed);
    }
 
@@ -191,7 +197,11 @@ public final class GameResults {
          if (payment.failed()) {
             plugin.getLogger().warning(Lang.text("game.slot.payout-failed-log", playerName, pay(), machine.name, bet, multiplier()));
             String message = Lang.text("game.arcade.payment-failed", pay());
-            plugin.gameResults().publish(plugin, playerId, player -> plugin.msg().send(player, message));
+            long due = pay();
+            plugin.gameResults().publish(plugin, playerId, player -> {
+               showSettlement(plugin, player, bet, due, true);
+               plugin.msg().send(player, message);
+            });
             return;
          }
          result(payment.shouldBroadcast(multiplier(), cfg.broadcastMin, cfg.broadcastMinPay));
@@ -211,9 +221,11 @@ public final class GameResults {
 
       protected final void announce(String message, String title, String subtitle, Consumer<Player> sound) {
          var plugin = plugin();
+         long paid = pay();
          plugin.gameResults().publish(plugin, playerId, player -> {
+            showSettlement(plugin, player, bet, paid, false);
             plugin.msg().send(player, message);
-            showTitle(plugin, player, title, subtitle);
+            if (paid == 0) plugin.msg().raw(player, title + " &r" + subtitle);
             if (sound != null) sound.accept(player);
          });
       }

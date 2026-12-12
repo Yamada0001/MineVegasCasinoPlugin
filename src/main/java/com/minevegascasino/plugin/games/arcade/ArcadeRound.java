@@ -3,6 +3,7 @@ package com.minevegascasino.plugin.games.arcade;
 import com.minevegascasino.plugin.MineVegasCasinoPlugin;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGames;
+import com.minevegascasino.plugin.games.shared.GameResults;
 import com.minevegascasino.plugin.games.shared.GameTask;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.machine.Machine;
@@ -359,11 +360,9 @@ public final class ArcadeRound implements GameTask, Runnable {
             for (int seat = 0; seat < this.humans.size(); seat++) if (this.humans.get(seat).id().equals(receipt.id())) amounts.set(seat, receipt.amount());
         }
         this.paid = List.copyOf(amounts);
-        this.machine().spins++;
+        this.machine().recordRound((long) this.table.bet * this.humans.size(), amounts.stream().mapToLong(Long::longValue).sum());
         for (int seat = 0; seat < this.humans.size(); seat++) {
             ArcadePayments.Seat human = this.humans.get(seat);
-            this.machine().moneyIn += this.table.bet;
-            this.machine().moneyOut += this.paid.get(seat);
             this.plugin.rank().add(this.machine(), human.id(), human.name(), this.table.bet);
             this.plugin.book(this.machine(), human.id(), human.name(), this.table.bet, this.paid.get(seat),
                 this.table.type.name().toLowerCase(Locale.ROOT) + ":" + this.id);
@@ -387,6 +386,25 @@ public final class ArcadeRound implements GameTask, Runnable {
     static boolean shouldBroadcast(long payout, long bet, double minimumMultiplier, long minimumPayout) {
         return bet > 0 && payout > bet && minimumMultiplier > 0.0
             && (double) payout / bet >= minimumMultiplier && payout >= minimumPayout;
+    }
+
+    void notifyParticipants() {
+        UUID tableId = this.table.id;
+        UUID roundId = this.id;
+        long version = this.table.version;
+        long bet = this.table.bet;
+        var plugin = this.plugin;
+        List<ArcadePayments.Receipt> receipts = this.payments.receipts();
+        for (int seat = 0; seat < this.humans.size(); seat++) {
+            UUID playerId = this.humans.get(seat).id();
+            long paidOut = this.paid.get(seat);
+            long unpaid = receipts.stream().filter(receipt -> receipt.operation() == ArcadePayments.Operation.PAYOUT
+                && !receipt.success() && receipt.id().equals(playerId)).mapToLong(ArcadePayments.Receipt::amount).sum();
+            plugin.gameResults().publish(plugin, playerId, player -> {
+                ArcadeService.closeFinished(player, tableId, roundId, version);
+                GameResults.showSettlement(plugin, player, bet, unpaid > 0 ? unpaid : paidOut, unpaid > 0);
+            });
+        }
     }
 
     private void reportReceipts() {
