@@ -227,6 +227,9 @@ public final class SlotCommands {
       Action root = lookup(ROOTS, args[0], Action.HELP);
       if (args.length == 2) {
          switch (root) {
+            case RATE -> {
+               if (allowed(root, access)) addNames(results, List.of("明细", "machines"), prefix);
+            }
             case BET -> {
                if (allowed(root, access)) {
                   addNames(results, betAmounts.get(), prefix);

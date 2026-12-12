@@ -151,6 +151,11 @@ command:
       summary: ' &7Theoretical RTP &e{0}% &8| &7Hit rate &e{1}% &8| &7Three of a kind &e{2}%'
       title: '&8&m────────────&r &6&lSlot machine odds &8&m────────────'
     rate:
+      details: '&6&lMachine returns &7Page {0}/{1} · {2} machines'
+      machine: '{0} &7({1})'
+      hint: ' &e/slot rate machines {0} &7View returns by machine'
+      usage: '&eUsage: /slot rate or /slot rate machines [page]'
+      invalid-page: '&cInvalid page. Enter a number from 1 to {0}.'
       row: ' &e#{0} &f{1} &8· &7Wagered &f{2} &8· &7Paid out &f{3} &8· {4}{5} &8({6} rounds)'
       server: ' &8Server-wide &7Wagered &f{0} &8· &7Paid out &f{1} &8· {2}{3}'
       title: '&8&m───────&r &6&lMachine RTP rankings &8Payouts ÷ wagers &8&m───────'

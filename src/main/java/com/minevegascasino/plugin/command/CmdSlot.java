@@ -98,7 +98,7 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
       }
       switch (action) {
          case BET -> this.bet(sender, (Player)sender, args);
-         case RATE -> this.rate(sender);
+         case RATE -> this.rate(sender, args);
          case STATS, STATS_TODAY, STATS_ME, STATS_OTHER -> this.stats(sender, action, args);
          case POINTS, POINTS_ME, POINTS_EDIT, POINTS_LOOK, POINTS_GIVE, POINTS_TAKE, POINTS_SET, POINTS_USAGE -> this.pointsCmd(sender, action, args);
          case ADMIN, ADMIN_HELP, PANEL, FACTOR, RENAME, CREATE, REMOVE, LIST, ODDS, ENTITIES, DOCTOR, DEBUG, SHOP, RELOAD -> this.admin(sender, access, action, args);
@@ -675,66 +675,89 @@ public final class CmdSlot implements CommandExecutor, TabCompleter {
       }
    }
 
-   private void rate(CommandSender var1) {
-      Machine.Kind[] var2 = new Machine.Kind[]{
-         Machine.Kind.SLOT, Machine.Kind.WHEEL, Machine.Kind.DERBY, Machine.Kind.PLINKO, Machine.Kind.ROULETTE, Machine.Kind.BLACKJACK, Machine.Kind.POKER
-      };
-      long[] var3 = new long[var2.length];
-      long[] var4 = new long[var2.length];
-      long[] var5 = new long[var2.length];
+   private static final int RATES_PER_PAGE = 10;
 
-      for (Machine var7 : this.plugin.machines().all()) {
-         for (int var8 = 0; var8 < var2.length; var8++) {
-            if (var7.kind == var2[var8]) {
-               var3[var8] += Math.round(var7.moneyIn);
-               var4[var8] += Math.round(var7.moneyOut);
-               var5[var8] += var7.spins;
-            }
-         }
+   private static final class Rate {
+      final Machine.Kind kind;
+      final String name;
+      long in;
+      long out;
+      long rounds;
+
+      Rate(Machine.Kind kind, String name) {
+         this.kind = kind;
+         this.name = name;
       }
 
-      ArrayList<Integer> var17 = new ArrayList<>(var2.length);
-
-      for (int var18 = 0; var18 < var2.length; var18++) {
-         var17.add(var18);
+      void add(Machine machine) {
+         in += Math.round(machine.moneyIn);
+         out += Math.round(machine.moneyOut);
+         rounds += machine.spins;
       }
 
-      var17.sort((var2x, var3x) -> {
-         double var4x = var3[var2x] <= 0L ? -1.0 : (double)var4[var2x] / var3[var2x];
-         double var6 = var3[var3x] <= 0L ? -1.0 : (double)var4[var3x] / var3[var3x];
-         return var4x != var6 ? Double.compare(var6, var4x) : Long.compare(var3[var3x], var3[var2x]);
-      });
-      this.plugin.msg().raw(var1, Lang.text("command.report.rate.title"));
-      int var19 = 0;
-      long var20 = 0L;
-      long var10 = 0L;
+      double ratio() { return in > 0 ? (double) out / in : -1.0; }
+   }
 
-      for (int var13 : var17) {
-         var20 += var3[var13];
-         var10 += var4[var13];
-         String var14 = MachineManager.kindName(var2[var13]);
-         if (var3[var13] <= 0L) {
-            this.plugin.msg().raw(var1, Lang.text("command.report.rate.unplayed", var14));
+   private void rate(CommandSender sender, String[] args) {
+      boolean details = args.length > 1 && (args[1].equals("明细") || args[1].equalsIgnoreCase("machines"));
+      int page = 1;
+      if (details && args.length > 2) {
+         try { page = Integer.parseInt(args[2]); }
+         catch (NumberFormatException invalid) { page = 0; }
+      }
+      if (page < 1 || args.length > (details ? 3 : 1)) {
+         this.plugin.msg().raw(sender, Lang.text("command.report.rate.usage"));
+         return;
+      }
+      for (String line : rateLines(this.plugin.machines().all(), details, page)) {
+         this.plugin.msg().raw(sender, line);
+      }
+   }
+
+   static List<String> rateLines(Iterable<Machine> machines, boolean details, int page) {
+      List<Rate> rows = new ArrayList<>();
+      if (!details) {
+         for (Machine.Kind kind : Machine.Kind.values()) rows.add(new Rate(kind, null));
+      }
+      for (Machine machine : machines) {
+         if (machine.retired()) continue;
+         if (details) {
+            Rate row = new Rate(machine.kind, machine.name);
+            row.add(machine);
+            rows.add(row);
          } else {
-            var19++;
-            double var15 = (double)var4[var13] / var3[var13];
-            this.plugin
-               .msg()
-               .raw(
-                  var1,
-                  Lang.text("command.report.rate.row", var19, var14, MachineManager.fmt(var3[var13]), MachineManager.fmt(var4[var13]), rateColor(var15), pct(var15), var5[var13])
-               );
+            rows.get(machine.kind.ordinal()).add(machine);
          }
       }
-
-      if (var20 > 0L) {
-         this.plugin
-            .msg()
-            .raw(
-               var1,
-               Lang.text("command.report.rate.server", MachineManager.fmt(var20), MachineManager.fmt(var10), rateColor((double)var10 / var20), String.format(Locale.ROOT, "%.1f%%", var10 * 100.0 / var20))
-            );
+      rows.sort((a, b) -> {
+         int order = Double.compare(b.ratio(), a.ratio());
+         if (order == 0) order = Long.compare(b.in, a.in);
+         return order == 0 && details ? a.name.compareTo(b.name) : order;
+      });
+      int pages = details ? Math.max(1, Math.ceilDiv(rows.size(), RATES_PER_PAGE)) : 1;
+      if (page < 1 || page > pages) return List.of(Lang.text("command.report.rate.invalid-page", pages));
+      List<String> lines = new ArrayList<>();
+      lines.add(details ? Lang.text("command.report.rate.details", page, pages, rows.size())
+         : Lang.text("command.report.rate.title"));
+      int start = (page - 1) * RATES_PER_PAGE;
+      int end = details ? Math.min(rows.size(), start + RATES_PER_PAGE) : rows.size();
+      long totalIn = 0, totalOut = 0;
+      for (int i = start; i < end; i++) {
+         Rate row = rows.get(i);
+         totalIn += row.in;
+         totalOut += row.out;
+         String label = row.kind.displayName();
+         if (details) label = Lang.text("command.report.rate.machine", row.name, label);
+         lines.add(row.in <= 0 ? Lang.text("command.report.rate.unplayed", label)
+            : Lang.text("command.report.rate.row", i + 1, label, MachineManager.fmt(row.in), MachineManager.fmt(row.out),
+               rateColor(row.ratio()), pct(row.ratio()), row.rounds));
       }
+      if (!details && totalIn > 0) {
+         double ratio = (double) totalOut / totalIn;
+         lines.add(Lang.text("command.report.rate.server", MachineManager.fmt(totalIn), MachineManager.fmt(totalOut), rateColor(ratio), pct(ratio)));
+      }
+      if (!details || page < pages) lines.add(Lang.text("command.report.rate.hint", details ? page + 1 : 1));
+      return lines;
    }
 
    private static String rateColor(double var0) {

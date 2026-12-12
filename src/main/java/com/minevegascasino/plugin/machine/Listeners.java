@@ -543,9 +543,9 @@ public final class Listeners implements Listener {
       var3.setCancelled(true);
       if (var3.getClickedInventory() == var4) {
          int var6 = var3.getRawSlot();
-         if (var6 == 40) {
+         if (var6 == RankGui.BACK_SLOT) {
             this.nextTick(var2, () -> RankGui.backTo(var1, var2, var5.machine));
-         } else if (var6 == 44) {
+         } else if (var6 == RankGui.CLOSE_SLOT) {
             var2.closeInventory();
          }
       }

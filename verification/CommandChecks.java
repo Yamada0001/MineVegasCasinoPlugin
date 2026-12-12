@@ -1,4 +1,5 @@
 import com.minevegascasino.plugin.command.HelpLinks;
+import com.minevegascasino.plugin.machine.Machine;
 import com.minevegascasino.plugin.command.SlotCommands;
 import com.minevegascasino.plugin.command.SlotCommands.Access;
 import com.minevegascasino.plugin.command.SlotCommands.Action;
@@ -19,11 +20,12 @@ public final class CommandChecks {
    private static final Access UNPRIVILEGED_CONSOLE = new Access(false, true, false, false);
    private static int checks;
 
-   public static void main(String[] args) {
+   public static void main(String[] args) throws ReflectiveOperationException {
       Locale previous = Locale.getDefault();
       try {
          Locale.setDefault(Locale.forLanguageTag("tr-TR"));
          aliases();
+         rateReports();
          permissions();
          completions();
          helpEntries();
@@ -31,6 +33,38 @@ public final class CommandChecks {
          Locale.setDefault(previous);
       }
       System.out.println("CommandChecks: " + checks + " checks passed");
+   }
+
+   @SuppressWarnings("unchecked")
+   private static void rateReports() throws ReflectiveOperationException {
+      var method = com.minevegascasino.plugin.command.CmdSlot.class.getDeclaredMethod("rateLines", Iterable.class, boolean.class, int.class);
+      method.setAccessible(true);
+      var machines = new java.util.ArrayList<Machine>();
+      for (var kind : Machine.Kind.values()) {
+         Machine machine = new Machine(kind, "unit-" + kind.key() + "!", "world", 0, 0, 0, 0);
+         machine.moneyIn = 100;
+         machine.moneyOut = 50;
+         machine.spins = 1;
+         machines.add(machine);
+      }
+      var extra = new Machine(Machine.Kind.MEMORY, "unit-extra!", "world", 1, 0, 0, 0);
+      extra.moneyIn = 100;
+      extra.moneyOut = 150;
+      extra.spins = 2;
+      machines.add(extra);
+      machines.add(new Machine(Machine.Kind.VOYAGE, "unit-idle!", "world", 2, 0, 0, 0));
+      var summary = (List<String>) method.invoke(null, machines, false, 1);
+      check(Machine.Kind.values().length + 3, summary.size(), "all kinds + title, server, hint");
+      for (var kind : Machine.Kind.values()) {
+         check(true, summary.stream().anyMatch(line -> line.contains(kind.displayName())), "Missing " + kind);
+      }
+      check(true, summary.get(1).contains(extra.kind.displayName()) && summary.get(1).contains("100.0%"), "Weighted returns by type");
+      check(true, summary.get(summary.size() - 2).contains("57.1%"), "Server total includes arcade wagers");
+      var details = new java.util.ArrayList<>((List<String>) method.invoke(null, machines, true, 1));
+      details.addAll((List<String>) method.invoke(null, machines, true, 2));
+      for (var machine : machines) check(1L, details.stream().filter(line -> line.contains(machine.name)).count(), "Duplicate or missing " + machine.name);
+      check(1, ((List<String>) method.invoke(null, machines, true, Integer.MAX_VALUE)).size(), "Invalid page");
+      check(Machine.Kind.values().length + 2, ((List<String>) method.invoke(null, List.of(), false, 1)).size(), "Unplayed kinds");
    }
 
    private static void aliases() {
@@ -119,6 +153,8 @@ public final class CommandChecks {
    private static void completions() {
       suggestions(PLAYER, List.of("下注", "回报率", "总账", "积分", "帮助"), "");
       suggestions(PLAYER, List.of("rate"), "RA");
+      suggestions(PLAYER, List.of("machines"), "rtp", "m");
+      suggestions(PLAYER, List.of("明细"), "回报率", "明");
       suggestions(PLAYER, List.of("100"), "BET", "1");
       suggestions(PLAYER, List.of("我的"), "profit", "");
       suggestions(PLAYER, List.of("me"), "盈亏", "M");

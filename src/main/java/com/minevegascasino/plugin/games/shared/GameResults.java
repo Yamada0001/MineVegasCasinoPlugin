@@ -31,7 +31,7 @@ public final class GameResults {
       long ticket = enqueue(id, result);
       try {
          Player player = Bukkit.getPlayer(id);
-         Sched.player(plugin, player, () -> deliver(plugin, player));
+         if (player != null) Sched.player(plugin, player, () -> deliver(plugin, player));
       } catch (RuntimeException ex) {
          plugin.getLogger().log(Level.WARNING, "Could not schedule game result delivery", ex);
       }

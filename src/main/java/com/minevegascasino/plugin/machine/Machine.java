@@ -21,9 +21,9 @@ public final class Machine {
    public final int by;
    public final int bz;
    public final float yaw;
-   public long spins;
-   public double moneyIn;
-   public double moneyOut;
+   public volatile long spins;
+   public volatile double moneyIn;
+   public volatile double moneyOut;
    public final List<UUID> parts = new ArrayList<>();
    public final List<UUID> extras = new ArrayList<>();
    public final UUID[] reelIds = new UUID[3];
@@ -121,7 +121,7 @@ public final class Machine {
 
    /** Apply this machine's per-player factors to every other machine (sync-to-all). */
    public void copyPlayerFactorsTo(Machine target) {
-      for (var entry : this.playerFactors.entrySet()) target.playerFactors.put(entry.getKey(), entry.getValue());
+      target.playerFactors.putAll(this.playerFactors);
    }
 
    public Location center(World var1) {

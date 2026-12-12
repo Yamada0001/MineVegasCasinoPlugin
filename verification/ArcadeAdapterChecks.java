@@ -368,7 +368,11 @@ public final class ArcadeAdapterChecks {
             var config = new ArcadeConfig(true, 30, 200, 80, Rules.defaults(), new ArcadeVisualSettings(true, icons, true, 40));
             for (CurrencyIcon currency : List.of(CurrencyIcon.VANILLA, new CurrencyIcon(Material.PAPER, "minevegascasino:arcade/common/chip_gold"))) {
                 var view = view(type, config, currency, List.of(), Set.of(), null, false);
-                var holder = ArcadeGui.compose(view, host, 25);
+                var preview = List.of("1. PlayerOne: 125");
+                var holder = ArcadeGui.compose(view, host, 25, preview);
+                check(new ArcadeGui.Button("rank", 0).equals(holder.button(7)) && holder.items().get(7).material() == Material.GOLD_BLOCK
+                    && holder.items().get(7).lore().equals(preview), "Ranking entry lost its preview or action: " + type);
+                check(ArcadeGui.compose(view, host, 25).button(7) == null, "Disabled ranking still clickable");
                 check(holder.size() == 27 && holder.items().size() == 27, "Selection lobby is not a compact native 27-slot GUI");
                 check(holder.items().get(0).material() == Material.BOOK && holder.items().get(0).name().equals(Lang.text("game.common.how-to")), "Lobby first slot is not the shared help book");
                 check(holder.items().get(4).material() == Material.SUNFLOWER && holder.items().get(4).name().contains(Machine.Kind.valueOf(type.name()).displayName()), "Lobby title is not centered in the existing style");
@@ -398,7 +402,8 @@ public final class ArcadeAdapterChecks {
                 if (type.competitive()) {
                     List<ArcadePayments.Seat> seats = List.of(new ArcadePayments.Seat(host, "Host"), new ArcadePayments.Seat(guest, "Guest"));
                     var lockedView = view(type, config, currency, seats, Set.of(host), null, false);
-                    var locked = ArcadeGui.compose(lockedView, host, 500);
+                    var locked = ArcadeGui.compose(lockedView, host, 500, preview);
+                    check(new ArcadeGui.Button("rank", 0).equals(locked.button(7)), "Waiting lobby lost its ranking");
                     check(locked.items().values().stream().noneMatch(item -> item.kind() == ArcadeGui.ItemKind.BET), "Locked stake still offers tier selection");
                     check(locked.items().get(13).kind() == ArcadeGui.ItemKind.CURRENCY && locked.button(13).action().equals("bet"), "Locked stake lost currency/explanation route");
                     check(locked.items().get(13).lore().contains(Lang.text("game.arcade.bet-locked")), "Locked stake has no explanation");

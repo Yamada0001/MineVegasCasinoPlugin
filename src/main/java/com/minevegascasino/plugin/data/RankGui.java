@@ -28,19 +28,27 @@ import org.bukkit.inventory.ItemStack;
 
 public final class RankGui {
    public static final int ENTRY_SLOT = 7;
-   private static final int ROW_A = 20;
-   private static final int ROW_B = 29;
+   public static final int BACK_SLOT = 49;
+   public static final int CLOSE_SLOT = 53;
+
+   static int rowSlot(int index) {
+      return 11 + index / 5 * 9 + index % 5;
+   }
 
    private RankGui() {
    }
 
    public static void addEntry(MineVegasCasinoPlugin var0, Inventory var1, Machine var2) {
       if (var0.cfg().rankEnabled) {
-         var1.setItem(7, entry(var0, var2));
+         var1.setItem(ENTRY_SLOT, entry(var0, var2));
       }
    }
 
    public static ItemStack entry(MineVegasCasinoPlugin var0, Machine var1) {
+      return WheelGui.item(Material.GOLD_BLOCK, Lang.text("game.rank.entry-name"), entryLore(var0, var1));
+   }
+
+   public static List<String> entryLore(MineVegasCasinoPlugin var0, Machine var1) {
       SlotConfig var2 = var0.cfg();
       Ranking var3 = var0.rank();
       List<Ranking.Row> var4 = rows(var0, var1);
@@ -57,12 +65,13 @@ public final class RankGui {
 
       var5.add("");
       var5.add(Lang.text("game.rank.entry-open"));
-      return WheelGui.item(Material.GOLD_BLOCK, Lang.text("game.rank.entry-name"), var5);
+      return var5;
    }
 
    public static void open(MineVegasCasinoPlugin var0, Player var1, Machine var2) {
       if (!var0.machines().isCurrent(var2)) { var1.closeInventory(); return; }
       SlotConfig var3 = var0.cfg();
+      if (!var3.rankEnabled) return;
       RankGui.Holder var4 = new RankGui.Holder(var2);
       Inventory var5 = Bukkit.createInventory(var4, 54, Msg.component(Lang.text("game.rank.title", var2.name)));
       var4.bind(var5);
@@ -86,7 +95,7 @@ public final class RankGui {
       for (int var9 = 0; var9 < var8.size() && var9 < var3.rankSize; var9++) {
          Ranking.Row var10 = var8.get(var9);
          double var11 = var6 > 0L ? var10.in * 100.0 / var6 : 0.0;
-         int var13 = var9 < 5 ? 20 + var9 : 29 + (var9 - 5);
+         int var13 = rowSlot(var9);
          var5.setItem(
             var13,
             WheelGui.item(
@@ -101,8 +110,8 @@ public final class RankGui {
          );
       }
 
-      var5.setItem(40, WheelGui.item(Material.ARROW, Lang.text("game.common.back"), List.of(Lang.text("game.rank.back-panel"))));
-      var5.setItem(44, WheelGui.item(Material.BARRIER, Lang.text("game.common.close"), List.of()));
+      var5.setItem(BACK_SLOT, WheelGui.item(Material.ARROW, Lang.text("game.common.back"), List.of(Lang.text("game.rank.back-panel"))));
+      var5.setItem(CLOSE_SLOT, WheelGui.item(Material.BARRIER, Lang.text("game.common.close"), List.of()));
       var1.openInventory(var5);
    }
 

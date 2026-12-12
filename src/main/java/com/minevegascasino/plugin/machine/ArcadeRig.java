@@ -130,7 +130,7 @@ public final class ArcadeRig {
     }
     private static int resultSteps(ArcadeVisualSettings options) {
         // Leave room for the final entity-owner update and its interpolation before reset.
-        return Math.min(MOTION_STEPS, Math.max(0, (options.resultDisplayTicks() - STEP_TICKS - 1) / STEP_TICKS));
+        return Math.clamp((options.resultDisplayTicks() - STEP_TICKS - 1) / STEP_TICKS, 0, MOTION_STEPS);
     }
     private void resetLater(ArcadeVisualFrame.Token token, int ticks) {
         if (ticks <= 0) { this.idle(); return; }

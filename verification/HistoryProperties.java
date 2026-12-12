@@ -56,6 +56,7 @@ public final class HistoryProperties {
         try {
             installSounds();
             Files.writeString(dir.resolve("games.yml"), "visuals.models: false\n");
+            rankings(dir);
             lobby(dir);
             poker(dir);
             languageAndActions(dir);
@@ -154,15 +155,13 @@ public final class HistoryProperties {
             set(plugin, "running", ConcurrentHashMap.newKeySet());
             set(plugin, "acceptingGames", true);
             set(plugin, "config", new SlotConfig());
+            plugin.cfg().rankNoData = "No bets";
             set(plugin, "msg", new Msg(""));
             set(plugin, "betsFile", dir.resolve("players.yml").toFile());
             for (String name : List.of("bets", "colors", "lanes", "sicboPicks", "playerClaims")) {
                 set(plugin, name, new ConcurrentHashMap<>());
             }
-            Ranking rank = allocate(Ranking.class);
-            set(rank, "board", new ConcurrentHashMap<>());
-            set(rank, "names", new ConcurrentHashMap<>());
-            set(plugin, "rank", rank);
+            set(plugin, "rank", new Ranking(plugin));
             Eco eco = allocate(Eco.class);
             set(eco, "econ", proxy(Economy.class, (p, method, args) -> {
                 if (method.getName().equals("getBalance")) return 1000.0;
@@ -214,6 +213,53 @@ public final class HistoryProperties {
                 }
             }
             throw new AssertionError("Missing button: " + action);
+        }
+    }
+
+    private static void rankings(Path dir) throws Exception {
+        var f = new Fixture(dir);
+        var ranking = f.plugin.rank();
+        var machine = f.machine(Machine.Kind.MEMORY);
+        var other = f.machine(Machine.Kind.WHEEL);
+        var actor = f.player(1);
+        check(new ArcadeGui.Button("rank", 0).equals(f.open(machine, actor).button(7)), "Empty lobby ranking missing");
+        f.plugin.cfg().rankEnabled = false;
+        check(f.open(machine, actor).button(7) == null, "Disabled ranking exposed");
+        f.plugin.cfg().rankEnabled = true;
+        var scores = new HashMap<UUID, Long>();
+        var names = new HashMap<UUID, String>();
+        var random = new Random(20261212);
+        for (int turn = 0; turn < 2000; turn++) {
+            int index = random.nextInt(100);
+            UUID id = new UUID(0, index);
+            String name = "P" + (index % 7);
+            long bet = random.nextInt(5) + 1;
+            names.put(id, name);
+            scores.merge(id, bet, Long::sum);
+            ranking.add(machine, id, name, bet);
+            int count = random.nextInt(24);
+            var expected = scores.keySet().stream().sorted(java.util.Comparator
+                .<UUID>comparingLong(scores::get).reversed().thenComparing(names::get, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(UUID::toString)).limit(Math.min(count, 20)).toList();
+            var actual = ranking.top(machine, count);
+            check(actual.size() == expected.size(), "Ranking length");
+            for (int i = 0; i < actual.size(); i++) {
+                var row = actual.get(i);
+                check(row.id.equals(expected.get(i)) && row.in == scores.get(row.id) && row.rank == i + 1, "Stale ranking at turn " + turn);
+            }
+        }
+        var previous = ranking.top(machine, 20);
+        var first = previous.getFirst();
+        ranking.add(other, first.id, "Renamed", 1);
+        check(ranking.top(machine, 20).stream().anyMatch(row -> row.id.equals(first.id) && row.name.equals("Renamed")), "Rename on another machine");
+        check(!previous.getFirst().name.equals("Renamed"), "Changed published snapshot");
+        var slot = com.minevegascasino.plugin.data.RankGui.class.getDeclaredMethod("rowSlot", int.class);
+        slot.setAccessible(true);
+        var occupied = new java.util.HashSet<>(List.of(4, com.minevegascasino.plugin.data.RankGui.BACK_SLOT,
+            com.minevegascasino.plugin.data.RankGui.CLOSE_SLOT));
+        for (int i = 0; i < 20; i++) {
+            int pos = (int) slot.invoke(null, i);
+            check(pos >= 0 && pos < 54 && occupied.add(pos), "Overlapping rank slot " + pos);
         }
     }
 

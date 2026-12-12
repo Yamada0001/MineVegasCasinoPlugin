@@ -29,6 +29,8 @@ public final class Ranking {
    private final File file;
    private final Map<String, Map<UUID, Long>> board = new ConcurrentHashMap<>();
    private final Map<UUID, String> names = new ConcurrentHashMap<>();
+   // One immutable Top 20 per viewed machine. Writers serialize only on that machine's scores.
+   private volatile Map<String, List<Row>> leaders = new ConcurrentHashMap<>();
    private volatile boolean fileDirty;
    private long lastSave;
 
@@ -37,28 +39,49 @@ public final class Ranking {
       this.file = new File(var1.getDataFolder(), "ranking.yml");
    }
 
-   public long add(Machine var1, UUID var2, String var3, long var4) {
-      if (var1 != null && var2 != null && var4 > 0L) {
-         Map<UUID, Long> var6 = this.board.computeIfAbsent(var1.name, var0 -> new ConcurrentHashMap<>());
-         long var7 = var6.merge(var2, var4, Long::sum);
-         if (var3 != null && !var3.isEmpty()) {
-            this.names.put(var2, var3);
+   public long add(Machine machine, UUID id, String name, long amount) {
+      if (machine == null || id == null || amount <= 0) return 0L;
+      String key = machine.name;
+      Map<UUID, Long> scores = board.computeIfAbsent(key, ignored -> new ConcurrentHashMap<>());
+      synchronized (scores) {
+         long total = scores.merge(id, amount, Long::sum);
+         if (name == null || name.isEmpty()) {
+            names.putIfAbsent(id, "");
+         } else {
+            String previous = names.put(id, name);
+            // Names break ties on every machine. Discard even in-flight snapshots on rename.
+            if (previous != null && !previous.equals(name)) leaders = new ConcurrentHashMap<>();
          }
-
-         this.fileDirty = true;
-         return var7;
-      } else {
-         return 0L;
+         Map<String, List<Row>> cache = leaders;
+         List<Row> current = cache.get(key);
+         if (current != null) {
+            if (total <= 0) cache.remove(key); // Overflow can promote a player outside the cached set.
+            else if (current.size() < MAX_SIZE || total >= current.getLast().in) {
+               String label = names.get(id);
+               Row candidate = new Row(id, label.isEmpty() ? shortId(id) : label, total, 0);
+               ArrayList<Row> next = new ArrayList<>(current);
+               next.removeIf(row -> row.id.equals(id));
+               insert(next, candidate, MAX_SIZE);
+               cache.put(key, ranked(next));
+            }
+         }
+         fileDirty = true;
+         return total;
       }
    }
 
-   public List<Ranking.Row> top(Machine var1, int var2) {
-      if (var1 == null) {
-         return Collections.emptyList();
+   public List<Row> top(Machine machine, int limit) {
+      if (machine == null || limit <= 0) return List.of();
+      String key = machine.name;
+      List<Row> rows = leaders.get(key);
+      if (rows == null) {
+         Map<UUID, Long> scores = board.get(key);
+         if (scores == null) return List.of();
+         synchronized (scores) {
+            rows = leaders.computeIfAbsent(key, ignored -> topOf(scores, names, MAX_SIZE));
+         }
       }
-
-      Map<UUID, Long> var3 = this.board.get(var1.name);
-      return var3 != null && !var3.isEmpty() ? topOf(var3, this.names, var2) : Collections.emptyList();
+      return limit >= rows.size() ? rows : rows.subList(0, limit);
    }
 
    public int size(Machine var1) {
@@ -70,43 +93,34 @@ public final class Ranking {
       return this.board.size();
    }
 
-   static List<Ranking.Row> topOf(Map<UUID, Long> var0, Map<UUID, String> var1, int var2) {
-      int var3 = Math.clamp(var2, 0, MAX_SIZE);
-      ArrayList<Ranking.Row> var4 = new ArrayList<>(Math.min(var3, 16));
-      if (var3 != 0 && var0 != null && !var0.isEmpty()) {
-         for (Entry<UUID, Long> var6 : var0.entrySet()) {
-            long var7 = var6.getValue() == null ? 0L : var6.getValue();
-            if (var7 > 0L && (var4.size() < var3 || var7 >= var4.get(var3 - 1).in)) {
-               String var9 = var1 == null ? null : var1.get(var6.getKey());
-               if (var9 == null || var9.isEmpty()) {
-                  var9 = shortId(var6.getKey());
-               }
-
-               Ranking.Row var10 = new Ranking.Row(var6.getKey(), var9, var7);
-               if (var4.size() < var3) {
-                  var4.add(var10);
-                  bubbleUp(var4, var4.size() - 1);
-               } else if (better(var10, var4.get(var3 - 1))) {
-                  var4.set(var3 - 1, var10);
-                  bubbleUp(var4, var3 - 1);
-               }
-            }
-         }
-
-         for (int var11 = 0; var11 < var4.size(); var11++) {
-            var4.get(var11).rank = var11 + 1;
-         }
+   static List<Row> topOf(Map<UUID, Long> scores, Map<UUID, String> names, int limit) {
+      if (scores == null || scores.isEmpty() || limit <= 0) return List.of();
+      int count = Math.min(limit, MAX_SIZE);
+      ArrayList<Row> rows = new ArrayList<>(count);
+      for (Entry<UUID, Long> entry : scores.entrySet()) {
+         Long value = entry.getValue();
+         if (value == null || value <= 0 || (rows.size() == count && value < rows.getLast().in)) continue;
+         UUID id = entry.getKey();
+         String label = names == null ? null : names.get(id);
+         insert(rows, new Row(id, label == null || label.isEmpty() ? shortId(id) : label, value, 0), count);
       }
-      return var4;
+      return ranked(rows);
    }
 
-   private static void bubbleUp(List<Ranking.Row> var0, int var1) {
-      while (var1 > 0 && better(var0.get(var1), var0.get(var1 - 1))) {
-         Ranking.Row var2 = var0.get(var1);
-         var0.set(var1, var0.get(var1 - 1));
-         var0.set(var1 - 1, var2);
-         var1--;
+   private static void insert(List<Row> rows, Row candidate, int limit) {
+      int pos = rows.size();
+      while (pos > 0 && better(candidate, rows.get(pos - 1))) pos--;
+      if (pos == limit) return;
+      if (rows.size() == limit) rows.removeLast();
+      rows.add(pos, candidate);
+   }
+
+   private static List<Row> ranked(List<Row> rows) {
+      for (int i = 0; i < rows.size(); i++) {
+         Row row = rows.get(i);
+         if (row.rank != i + 1) rows.set(i, new Row(row.id, row.name, row.in, i + 1));
       }
+      return List.copyOf(rows);
    }
 
    private static boolean better(Ranking.Row var0, Ranking.Row var1) {
@@ -124,6 +138,7 @@ public final class Ranking {
    }
 
    public void load() {
+      this.leaders = new ConcurrentHashMap<>();
       this.board.clear();
       this.names.clear();
       if (this.file.isFile()) {
@@ -134,6 +149,7 @@ public final class Ranking {
 
             for (Map<UUID, Long> var4 : this.board.values()) {
                var2 += var4.size();
+               for (UUID id : var4.keySet()) this.names.putIfAbsent(id, "");
             }
 
             if (var2 > 0) {
@@ -417,12 +433,13 @@ public final class Ranking {
       public final UUID id;
       public final String name;
       public final long in;
-      public int rank;
+      public final int rank;
 
-      Row(UUID var1, String var2, long var3) {
-         this.id = var1;
-         this.name = var2;
-         this.in = var3;
+      Row(UUID id, String name, long in, int rank) {
+         this.id = id;
+         this.name = name;
+         this.in = in;
+         this.rank = rank;
       }
    }
 }

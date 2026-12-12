@@ -245,8 +245,10 @@ public final class ArcadeVisuals {
                         case "sicbo" -> slot.role().equals("cup") ? cup(slot, b, t) : dice(b, t, slot.ordinal(), true);
                         case "pressdice" -> slot.role().equals("die") ? (roll ? dice(b, t, 0, false) : b)
                             : !a.equals(b) ? rise(tween(a, b, eased), t, slot.role().equals("crown") ? 1.2 : .6, .12, 0) : b;
-                        case "mines" -> !Objects.equals(a.model(), b.model()) ? rise(b, t, 2.0, 0, 10) : b;
-                        case "scratch" -> !Objects.equals(a.model(), b.model()) ? scratch(b, t) : b;
+                        case "mines", "scratch" -> {
+                            if (Objects.equals(a.model(), b.model())) yield b;
+                            yield kind.equals("mines") ? rise(b, t, 2.0, 0, 10) : scratch(b, t);
+                        }
                         case "memory" -> memory(a, b, t, eased);
                         case "voyage" -> voyage(slot, a, b, t, eased);
                         default -> b;

@@ -1,6 +1,7 @@
 package com.minevegascasino.plugin.games.arcade;
 
 import com.minevegascasino.plugin.config.SlotConfig.CurrencyIcon;
+import com.minevegascasino.plugin.data.RankGui;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame;
 import com.minevegascasino.plugin.games.wheel.WheelGui;
 import com.minevegascasino.plugin.i18n.Lang;
@@ -27,6 +28,9 @@ import org.bukkit.inventory.ItemStack;
 /** Inventory rendering only; immutable views never own or advance a game. */
 public final class ArcadeGui {
     private ArcadeGui() {}
+
+    private static final ItemView FILLER = new ItemView(Material.BLACK_STAINED_GLASS_PANE, " ", List.of(),
+        null, null, ItemKind.NORMAL, 0, false);
 
     public record Button(String action, int argument) {}
 
@@ -158,12 +162,17 @@ public final class ArcadeGui {
             && holder.view().tableId().equals(tableId);
     }
 
-    public static void open(Player player, ArcadeService.View view, boolean onlyIfViewing, double balance) {
+    public static void open(Player player, ArcadeService.View view, boolean onlyIfViewing, double balance, List<String> rankLore) {
         if (onlyIfViewing && !viewing(player, view.tableId())) return;
-        Holder holder = compose(view, player.getUniqueId(), balance);
+        Holder holder = compose(view, player.getUniqueId(), balance, rankLore);
         holder.inventory = Bukkit.createInventory(holder, holder.size(), Msg.component(text("title", view.ref().machine().name)));
-        for (var entry : holder.items().entrySet()) {
+        ItemStack filler = WheelGui.item(FILLER.material(), FILLER.name(), FILLER.lore());
+        for (var entry : holder.items.entrySet()) {
             ItemView item = entry.getValue();
+            if (item == FILLER) {
+                holder.inventory.setItem(entry.getKey(), filler);
+                continue;
+            }
             ItemStack stack = switch (item.kind()) {
                 case BET, CURRENCY -> {
                     CurrencyIcon icon = new CurrencyIcon(item.material(), item.modelId());
@@ -187,13 +196,21 @@ public final class ArcadeGui {
     }
 
     static Holder compose(ArcadeService.View view, UUID viewer, double balance) {
+        return compose(view, viewer, balance, List.of());
+    }
+
+    static Holder compose(ArcadeService.View view, UUID viewer, double balance, List<String> rankLore) {
         Holder holder = new Holder(view, balance);
         holder.item(0, Material.BOOK, Lang.text("game.common.how-to"), rules(holder, viewer), null);
         holder.button(8, Material.BARRIER, text("close"), "close", 0, List.of());
-        if (view.round() == null) menu(holder, viewer);
-        else round(holder);
+        if (view.round() == null) {
+            menu(holder, viewer);
+            if (!rankLore.isEmpty()) {
+                holder.button(RankGui.ENTRY_SLOT, Material.GOLD_BLOCK, Lang.text("game.rank.entry-name"), "rank", 0, rankLore, null);
+            }
+        } else round(holder);
         for (int slot = 0; slot < holder.size(); slot++) {
-            if (!holder.items.containsKey(slot)) holder.item(slot, Material.BLACK_STAINED_GLASS_PANE, " ", List.of(), null);
+            holder.items.putIfAbsent(slot, FILLER);
         }
         return holder;
     }
@@ -229,18 +246,22 @@ public final class ArcadeGui {
     private static void menu(Holder holder, UUID viewer) {
         ArcadeService.View view = holder.view;
         String modeInfo = text(view.type().competitive() ? "computer-info" : "solo-info");
-        List<String> info = new ArrayList<>(stake(holder));
+        String balanceLine = text("balance", WheelGui.fmt(holder.balance()));
+        List<String> info = new ArrayList<>();
+        info.add(text("bet", view.bet()));
+        info.add(balanceLine);
         info.add(text(view.seats().isEmpty() ? "stake-open" : "bet-locked"));
         info.add(modeInfo);
         if (view.host() != null) view.seats().stream().filter(seat -> seat.id().equals(view.host()))
             .findFirst().ifPresent(seat -> info.add(text("host", seat.name())));
         holder.item(4, Material.SUNFLOWER, view.ref().machine().kind.displayName(), info, null);
         if (view.seats().isEmpty()) {
+            List<String> balance = List.of(balanceLine);
             int count = Math.min(8, view.tiers().size());
             int start = WheelGui.betStart(count);
             for (int i = 0; i < count; i++) {
                 int amount = view.tiers().get(i);
-                holder.currency(start + i, text("bet", amount), "bet", amount, List.of(text("balance", WheelGui.fmt(holder.balance()))), true);
+                holder.currency(start + i, text("bet", amount), "bet", amount, balance, true);
             }
         } else {
             holder.currency(13, text("locked-stake", view.bet()), "bet", view.bet(), List.of(text("bet-locked")), false);

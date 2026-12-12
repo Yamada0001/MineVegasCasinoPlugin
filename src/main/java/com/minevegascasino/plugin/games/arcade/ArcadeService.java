@@ -2,6 +2,7 @@ package com.minevegascasino.plugin.games.arcade;
 
 import com.minevegascasino.plugin.MineVegasCasinoPlugin;
 import com.minevegascasino.plugin.config.SlotConfig.CurrencyIcon;
+import com.minevegascasino.plugin.data.RankGui;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame;
 import com.minevegascasino.plugin.i18n.Lang;
 import com.minevegascasino.plugin.machine.Machine;
@@ -93,8 +94,7 @@ public final class ArcadeService implements Listener {
     }
 
     public static boolean supports(Machine.Kind kind) {
-        for (ArcadeGame.Type type : ArcadeGame.Type.values()) if (type.name().equals(kind.name())) return true;
-        return false;
+        return kind.arcade();
     }
 
     boolean dispatch(MachineRef ref, Runnable action) {
@@ -171,6 +171,15 @@ public final class ArcadeService implements Listener {
         View view = holder.view();
         if (!view.ref().isCurrent(this.plugin.machines()) || !this.allowed(player, view.ref().machine())) {
             player.closeInventory();
+            return;
+        }
+        if (button.action().equals("rank")) {
+            Sched.playerLater(this.plugin, player, () -> {
+                if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() == holder
+                    && view.ref().isCurrent(this.plugin.machines()) && this.allowed(player, view.ref().machine())) {
+                    RankGui.open(this.plugin, player, view.ref().machine());
+                }
+            }, 1L);
             return;
         }
         if (!this.dispatch(view.ref(), () -> this.action(player.getUniqueId(), view, button))) {
@@ -348,7 +357,9 @@ public final class ArcadeService implements Listener {
                 }
                 // Vault access belongs to the player's scheduler, not the table's region.
                 double balance = this.plugin.eco().balance(player);
-                ArcadeGui.open(player, view, !requested, balance);
+                List<String> rankLore = view.round() == null && this.plugin.cfg().rankEnabled
+                    ? RankGui.entryLore(this.plugin, view.ref().machine()) : List.of();
+                ArcadeGui.open(player, view, !requested, balance, rankLore);
                 if (requested) {
                     table.viewers.add(viewer);
                     this.views.rendered(ticket);
