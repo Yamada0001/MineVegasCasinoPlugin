@@ -4,8 +4,8 @@ import com.minevegascasino.plugin.MineVegasCasinoPlugin;
 import com.minevegascasino.plugin.games.arcade.ArcadeVisualSettings;
 import com.minevegascasino.plugin.games.arcade.core.ArcadeGame;
 import com.minevegascasino.plugin.util.Sched;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
@@ -22,10 +22,13 @@ import org.joml.Vector3f;
 public final class ArcadeRig {
     private static final UUID IDLE = new UUID(0, 0);
     private static final AtomicLong GENERATIONS = new AtomicLong();
+    private static final int MOTION_STEPS = 6, STEP_TICKS = 2;
     private final MineVegasCasinoPlugin plugin;
     private final MachineManager manager;
     private final MachineRef ref;
     private final ArcadeModelCatalog catalog;
+    private final String kind;
+    private final Applied[] applied;
     private long generation = GENERATIONS.incrementAndGet();
     private UUID visualRound = IDLE;
     private long version = -1;
@@ -33,12 +36,16 @@ public final class ArcadeRig {
     private boolean retained;
     private long writeSequence;
     private ArcadeVisualFrame frame;
+    private ArcadeGame.Snapshot publicState;
+    private ArcadeVisuals.Motion motion;
+    private int motionStep;
     private Sched.Handle job = Sched.NONE;
     private Sched.Handle resetJob = Sched.NONE;
 
     ArcadeRig(MineVegasCasinoPlugin plugin, MachineManager manager, Machine machine, ArcadeModelCatalog catalog) {
         this.plugin = plugin; this.manager = manager; this.ref = MachineRef.capture(machine); this.catalog = catalog;
-        this.frame = ArcadeVisuals.project(catalog, machine.kind.key(), null, false);
+        this.kind = machine.kind.key(); this.applied = new Applied[ArcadeModelCatalog.extraCount(this.kind)];
+        this.frame = ArcadeVisuals.project(catalog, this.kind, null, false);
     }
     public static ArcadeVisualSettings settings(MineVegasCasinoPlugin plugin) {
         return plugin.arcade() == null ? ArcadeVisualSettings.defaults() : plugin.arcade().visualSettings();
@@ -73,18 +80,28 @@ public final class ArcadeRig {
     synchronized void initialize() { this.write(this.token(), this.frame); }
     synchronized void sync(UUID roundId, ArcadeGame.Snapshot snapshot, boolean funding) {
         if (this.retired || !this.ref.isCurrent(this.manager)) return;
-        ArcadeVisualFrame next = ArcadeVisuals.project(this.catalog, this.ref.machine().kind.key(), snapshot, funding);
-        if (roundId.equals(this.visualRound) && next.equals(this.frame)) return;
-        ArcadeVisualFrame previous = roundId.equals(this.visualRound) ? this.frame : null;
-        this.stopJob(); this.generation = GENERATIONS.incrementAndGet(); this.retained = false;
-        this.visualRound = roundId; this.version = next.version(); this.frame = next;
-        ArcadeVisualFrame.Token token = this.token();
+        ArcadeGame.Snapshot state = funding ? null : snapshot;
+        ArcadeVisualFrame next = ArcadeVisuals.project(this.catalog, this.kind, state, false);
+        boolean sameRound = roundId.equals(this.visualRound);
+        if (sameRound && next.equals(this.frame)) return;
+        ArcadeVisualFrame previous = sameRound ? this.frame : null;
+        ArcadeVisuals.Motion nextMotion = ArcadeVisuals.motion(this.catalog.game(this.kind), this.kind,
+            sameRound ? this.publicState : null, state, previous, next);
         ArcadeVisualSettings options = settings(this.plugin);
-        boolean animate = !next.terminal() && previous != null && options.models() && options.animations();
-        // Public models update immediately; non-terminal motion starts at the old pose,
-        // not at the destination followed by a backwards jump on the next tick.
-        this.write(token, startFrame(previous, next, animate));
-        if (animate) this.animate(token, previous, next, 1);
+        boolean animate = options.models() && options.animations() && (next.terminal() ? resultSteps(options) : MOTION_STEPS) >= 2;
+        // A version-only update (e.g. a pending Voyage choice) must rebind the epoch, not cut a sailing animation short.
+        boolean active = animate && nextMotion.active();
+        boolean resume = animate && sameRound && !next.terminal() && !active
+            && this.motion != null && this.job != Sched.NONE && previous.slots().equals(next.slots());
+        ArcadeVisuals.Motion selected = resume ? this.motion : active ? nextMotion : null;
+        int step = resume ? this.motionStep : 0;
+        this.stopJob(); this.generation = GENERATIONS.incrementAndGet(); this.retained = false;
+        this.visualRound = roundId; this.version = next.version(); this.frame = next; this.publicState = state;
+        this.motion = selected; this.motionStep = step;
+        ArcadeVisualFrame.Token token = this.token();
+        this.write(token, selected == null ? next : this.motionFrame(step, next.terminal() ? resultSteps(options) : MOTION_STEPS));
+        // Terminal motion is re-bound in finish, after arming the independent result reset.
+        if (selected != null && !next.terminal()) this.animate(token, MOTION_STEPS);
     }
     public static ArcadeVisualFrame startFrame(ArcadeVisualFrame previous, ArcadeVisualFrame target, boolean animate) {
         if (!animate || target.terminal() || previous == null) return target;
@@ -103,14 +120,17 @@ public final class ArcadeRig {
         // Cosmetic failures must not turn a bounded result display into permanent state.
         this.resetLater(token, ticks);
         if (!this.current(token)) return;
-        // Rebind terminal entity-owner writes to the retention epoch, too.
-        this.write(token, this.frame);
         ArcadeVisualSettings options = settings(this.plugin);
-        int steps = Math.min(5, ticks / 2);
-        if (steps > 0 && options.models() && options.animations()
-            && (this.ref.machine().kind == Machine.Kind.SICBO || this.ref.machine().kind == Machine.Kind.PRESSDICE)) {
-            this.settle(token, this.frame, 1, steps);
-        }
+        int steps = resultSteps(options);
+        boolean animate = this.motion != null && steps >= 2 && options.models() && options.animations();
+        // Rebind terminal entity-owner writes to the retention epoch, too.
+        this.write(token, animate ? this.motionFrame(0, steps) : this.frame);
+        if (animate) this.animate(token, steps);
+        else this.motion = null;
+    }
+    private static int resultSteps(ArcadeVisualSettings options) {
+        // Leave room for the final entity-owner update and its interpolation before reset.
+        return Math.min(MOTION_STEPS, Math.max(0, (options.resultDisplayTicks() - STEP_TICKS - 1) / STEP_TICKS));
     }
     private void resetLater(ArcadeVisualFrame.Token token, int ticks) {
         if (ticks <= 0) { this.idle(); return; }
@@ -120,31 +140,13 @@ public final class ArcadeRig {
         }), ticks);
         if (this.resetJob == Sched.NONE) this.idle();
     }
-    private void settle(ArcadeVisualFrame.Token token, ArcadeVisualFrame terminal, int step, int steps) {
-        this.job = Sched.laterAt(this.plugin, this.ref.machine().at(), () -> this.guarded(token, () -> {
-            this.job = Sched.NONE;
-            // A public-face-only bounce at the parked cup; no invented rolls or payment delay.
-            List<ArcadeVisualFrame.Pose> poses = new ArrayList<>(terminal.slots());
-            if (step < steps) {
-                double lift = Math.sin(Math.PI * step / steps);
-                int dice = this.ref.machine().kind == Machine.Kind.SICBO ? 3 : 1;
-                for (int i = 0; i < Math.min(dice, poses.size()); i++) {
-                    var p = poses.get(i); poses.set(i, p.at(ArcadeVisuals.offset(p.position(), 0, lift*.6, 0)));
-                }
-                if (this.ref.machine().kind == Machine.Kind.SICBO && poses.size() > 3) {
-                    var cup = poses.get(3); poses.set(3, cup.at(ArcadeVisuals.offset(cup.position(), 0, lift*2.5, 0)));
-                }
-            }
-            this.write(token, new ArcadeVisualFrame(terminal.version(), true, poses));
-            if (step < steps) this.settle(token, terminal, step+1, steps);
-        }), 2);
-    }
     synchronized void cancel() {
         this.retired = true; this.generation = GENERATIONS.incrementAndGet(); this.stopJob(); this.visualRound = IDLE;
     }
     private void idle() {
         this.stopJob(); this.generation = GENERATIONS.incrementAndGet(); this.visualRound = IDLE; this.version = -1; this.retained = false;
-        this.frame = ArcadeVisuals.project(this.catalog, this.ref.machine().kind.key(), null, false);
+        this.publicState = null; this.motion = null; this.motionStep = 0;
+        this.frame = ArcadeVisuals.project(this.catalog, this.kind, null, false);
         this.write(this.token(), this.frame);
     }
     private void stopMotion() { Sched.cancel(this.job); this.job = Sched.NONE; }
@@ -162,43 +164,67 @@ public final class ArcadeRig {
         if (!this.current(token)) return;
         try { action.run(); } catch (RuntimeException ex) { this.log(ex); this.stopMotion(); }
     }
-    private void animate(ArcadeVisualFrame.Token token, ArcadeVisualFrame from, ArcadeVisualFrame target, int step) {
+    private ArcadeVisualFrame motionFrame(int step, int steps) {
+        if (step >= steps) return this.frame;
+        ArcadeVisualFrame sample = this.motion.at(step / (double)steps);
+        return sample.version() == this.version ? sample : new ArcadeVisualFrame(this.version, sample.terminal(), sample.slots());
+    }
+    private void animate(ArcadeVisualFrame.Token token, int steps) {
         // One outstanding, finite callback; it has no ensure/spawn or core-game access.
         this.job = Sched.laterAt(this.plugin, this.ref.machine().at(), () -> this.guarded(token, () -> {
             this.job = Sched.NONE;
-            double fraction = step / 5.0;
-            ArcadeVisualFrame tween = ArcadeVisuals.interpolate(from, target, fraction);
-            if (step < 5 && (this.ref.machine().kind == Machine.Kind.SICBO || this.ref.machine().kind == Machine.Kind.PRESSDICE)) {
-                List<ArcadeVisualFrame.Pose> poses = new ArrayList<>(tween.slots());
-                int dice = this.ref.machine().kind == Machine.Kind.SICBO ? 3 : 1;
-                for (int i = 0; i < Math.min(dice, poses.size()); i++) {
-                    var p = poses.get(i); poses.set(i, p.at(ArcadeVisuals.offset(p.position(), 0, Math.sin(Math.PI*fraction)*0.5, 0)));
-                }
-                tween = new ArcadeVisualFrame(tween.version(), tween.terminal(), poses);
-            }
-            this.write(token, tween);
-            if (step < 5) this.animate(token, from, target, step+1); else this.job = Sched.NONE;
-        }), 2);
+            ArcadeVisualSettings options = settings(this.plugin);
+            this.motionStep = options.models() && options.animations() ? this.motionStep + 1 : steps;
+            this.write(token, this.motionFrame(this.motionStep, steps));
+            if (this.motionStep < steps) this.animate(token, steps);
+            else this.motion = null;
+        }), STEP_TICKS);
+        if (this.job == Sched.NONE) {
+            this.motion = null;
+            this.write(token, this.frame);
+        }
+    }
+    private record Applied(UUID id, String model, double scale, double yaw, ArcadeModelCatalog.Point position, int duration) {
+        boolean sameTransform(Applied other) {
+            return other != null && this.duration == other.duration && this.scale == other.scale
+                && this.yaw == other.yaw && this.position.equals(other.position);
+        }
     }
     private void write(ArcadeVisualFrame.Token token, ArcadeVisualFrame target) {
         if (!this.current(token)) return;
         ArcadeVisualSettings options = settings(this.plugin);
         boolean models = options.models();
-        boolean interpolate = models && options.animations();
+        int duration = models && options.animations() ? STEP_TICKS : 0;
         long sequence = ++this.writeSequence;
         for (ArcadeVisualFrame.Pose pose : target.slots()) {
-            if (pose.index() < 0 || pose.index() >= token.slotIds().size()) continue;
-            UUID id = token.slotIds().get(pose.index()); Entity entity = Bukkit.getEntity(id);
+            int slot = pose.index();
+            if (slot < 0 || slot >= token.slotIds().size() || slot >= this.applied.length) continue;
+            UUID id = token.slotIds().get(slot);
+            Applied desired = new Applied(id, models ? pose.model() : null, models ? pose.scale() : ArcadeVisuals.HIDDEN,
+                pose.yaw(), pose.position(), duration);
+            if (desired.equals(this.applied[slot])) continue;
+            Entity entity = Bukkit.getEntity(id);
             if (!(entity instanceof ItemDisplay display)) continue;
             Sched.player(this.plugin, display, () -> this.guarded(token, () -> {
-                // Entity-owner callbacks recheck the entire epoch and their exact captured UUID.
+                // Check the entire epoch and UUID on the owner before reading or applying the cache.
                 if (sequence != this.writeSequence || !display.isValid() || !display.getUniqueId().equals(id)
                     || !display.getScoreboardTags().contains(this.ref.machine().instanceTag())) return;
+                Applied previous = this.applied[slot];
+                if (previous != null && !id.equals(previous.id())) previous = null;
                 try {
-                    display.setInterpolationDelay(0); display.setInterpolationDuration(interpolate ? 2 : 0);
-                    display.setItemStack(models && pose.model() != null ? Rig.model(pose.model()) : new ItemStack(Material.PAPER));
-                    display.setTransformation(poseTransform(this.ref.machine().yaw, pose, models));
-                } catch (RuntimeException ex) { this.log(ex); }
+                    boolean transform = !desired.sameTransform(previous);
+                    if (transform) {
+                        display.setInterpolationDelay(0); display.setInterpolationDuration(duration);
+                    }
+                    if (previous == null || !Objects.equals(previous.model(), desired.model())) {
+                        display.setItemStack(desired.model() == null ? new ItemStack(Material.PAPER) : Rig.model(desired.model()));
+                    }
+                    if (transform) display.setTransformation(poseTransform(this.ref.machine().yaw, pose, models));
+                    this.applied[slot] = desired;
+                } catch (RuntimeException ex) {
+                    this.applied[slot] = null; // A partial entity write cannot authorize a subsequent skip.
+                    this.log(ex);
+                }
             }));
         }
     }

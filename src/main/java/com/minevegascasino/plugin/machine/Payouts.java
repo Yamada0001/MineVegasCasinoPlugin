@@ -38,8 +38,7 @@ public final class Payouts {
     }
 
     public static String preview(long baseAmount, Machine machine) {
-        try { return Long.toString(scale(baseAmount, machine.payoutFactor())); }
-        catch (ArithmeticException ex) { return Lang.text("admin.factor.preview-overflow"); }
+        return preview(baseAmount, machine, null);
     }
 
     /** Player-aware preview so GUIs show the visitor's own effective factor. */
@@ -49,7 +48,7 @@ public final class Payouts {
     }
 
     public static String odds(double base, Machine machine) {
-        return BigDecimal.valueOf(base).multiply(BigDecimal.valueOf(machine.payoutFactor())).stripTrailingZeros().toPlainString();
+        return odds(base, machine, null);
     }
 
     public static String odds(double base, Machine machine, java.util.UUID player) {
@@ -57,6 +56,10 @@ public final class Payouts {
     }
 
     public static void decorate(Inventory inventory, Machine machine) {
+        decorate(inventory, machine, null);
+    }
+
+    public static void decorate(Inventory inventory, Machine machine, java.util.UUID player) {
         var item = inventory.getItem(4);
         if (item == null) return;
         var meta = item.getItemMeta();
@@ -64,7 +67,7 @@ public final class Payouts {
         var oldLore = meta.lore();
         var lore = oldLore == null ? new ArrayList<Component>() : new ArrayList<>(oldLore);
         lore.add(Component.empty());
-        lore.add(Msg.itemText(Lang.text("admin.factor.gui", format(machine.payoutFactor()))));
+        lore.add(Msg.itemText(Lang.text("admin.factor.gui", format(machine.payoutFactor(player)))));
         lore.add(Msg.itemText(Lang.text("admin.factor.gui-rule")));
         if (machine.kind == Machine.Kind.POKER) lore.add(Msg.itemText(Lang.text("admin.factor.poker-rule")));
         meta.lore(lore);

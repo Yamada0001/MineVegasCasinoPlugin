@@ -29,6 +29,7 @@ public final class ArcadePaymentChecks {
         checkReentrantCancellation();
         checkReentrantSettlement();
         checkSplitPot();
+        checkProtocols();
         System.out.println("Arcade payment checks passed: " + checks);
     }
 
@@ -387,6 +388,82 @@ public final class ArcadePaymentChecks {
                 }
             }
         }
+    }
+
+    // Replay every outgoing edge from each reachable quiescent state. Each mask specifies
+    // the outcome of every possible charge, credit and positive/zero award at that seat.
+    private static void checkProtocols() {
+        int edges = 0;
+        for (int n = 1; n <= 4; n++) {
+            var humans = seats(n);
+            for (int mask = 0; mask < (1 << (3 * n)); mask++) {
+                int charged = 0;
+                while (charged < n && (mask & (1 << charged)) != 0) charged++;
+                var returns = new ArrayList<Long>();
+                for (int seat = 0; seat < n; seat++) returns.add((mask & (1 << (2*n + seat))) != 0 ? 31L + seat : 0L);
+                String[] prefixes = charged == n ? new String[]{"", "C", "F", "FC", "FR", "FRS", "FRC"} : new String[]{"", "C", "F"};
+                for (String prefix : prefixes) for (char action : "FRSC".toCharArray()) {
+                    String trace = prefix + action;
+                    var payment = new ArcadePayments(humans, 7);
+                    var calls = new ArrayList<Call>();
+                    final int flags = mask, size = n;
+                    Gateway gateway = new Gateway() {
+                        private boolean record(UUID id, long amount, boolean take) {
+                            calls.add(new Call(id, amount, take));
+                            int bit = (int) id.getLeastSignificantBits() - 1 + (take ? 0 : size);
+                            return (flags & (1 << bit)) != 0;
+                        }
+                        public boolean take(UUID id, long amount) { return record(id, amount, true); }
+                        public boolean give(UUID id, long amount) { return record(id, amount, false); }
+                    };
+                    State expected = State.NEW;
+                    boolean started = false, fixed = false;
+                    for (char step : trace.toCharArray()) {
+                        boolean rejected = switch (step) {
+                            case 'R' -> expected == State.NEW || expected == State.CANCELLED;
+                            case 'S' -> expected == State.NEW || expected == State.FUNDED;
+                            default -> false;
+                        };
+                        try {
+                            switch (step) {
+                                case 'F' -> payment.fund(gateway);
+                                case 'R' -> payment.fix(returns);
+                                case 'S' -> payment.settle(gateway);
+                                case 'C' -> payment.cancel(gateway);
+                                default -> throw new AssertionError(step);
+                            }
+                            if (rejected) throw new AssertionError("illegal step accepted: " + trace);
+                        } catch (IllegalStateException ex) {
+                            if (!rejected) throw ex;
+                        }
+                        if (step == 'F' && expected == State.NEW) {
+                            started = true;
+                            expected = charged == n ? State.FUNDED : State.CANCELLED;
+                        } else if (step == 'R' && expected == State.FUNDED) {
+                            fixed = true; expected = State.RESULT_FIXED;
+                        } else if ((step == 'C' || step == 'S') && fixed) expected = State.CLOSED;
+                        else if (step == 'C') expected = State.CANCELLED;
+                    }
+                    var receipts = new ArrayList<Receipt>();
+                    if (started) {
+                        for (int i = 0; i < Math.min(charged + 1, n); i++) {
+                            receipts.add(new Receipt(humans.get(i).id(), 7, Operation.CHARGE, i < charged));
+                        }
+                        for (int i = 0; i < charged; i++) {
+                            long credit = expected == State.CANCELLED ? 7 : expected == State.CLOSED ? returns.get(i) : 0;
+                            if (credit > 0) receipts.add(new Receipt(humans.get(i).id(), credit,
+                                fixed ? Operation.PAYOUT : Operation.REFUND, (mask & (1 << (n + i))) != 0));
+                        }
+                    }
+                    if (payment.state() != expected || !payment.receipts().equals(receipts)
+                        || !calls.equals(receipts.stream().map(r -> new Call(r.id(), r.amount(), r.operation() == Operation.CHARGE)).toList())) {
+                        throw new AssertionError("protocol mismatch n=" + n + " mask=" + mask + " trace=" + trace);
+                    }
+                    edges++;
+                }
+            }
+        }
+        System.out.println("Payment protocol: " + edges + " state/operation cases passed");
     }
 
     private static List<Receipt> operations(ArcadePayments payments, Operation operation) {

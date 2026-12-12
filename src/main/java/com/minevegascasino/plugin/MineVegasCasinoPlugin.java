@@ -16,6 +16,7 @@ import com.minevegascasino.plugin.games.poker.PokerRound;
 import com.minevegascasino.plugin.games.poker.PokerTask;
 import com.minevegascasino.plugin.games.roulette.RouletteTask;
 import com.minevegascasino.plugin.games.shared.GameTask;
+import com.minevegascasino.plugin.games.shared.GameResults;
 import com.minevegascasino.plugin.games.slot.Odds;
 import com.minevegascasino.plugin.games.slot.SpinTask;
 import com.minevegascasino.plugin.games.wheel.WheelTable;
@@ -44,7 +45,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
-import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
@@ -73,6 +73,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
    private final Map<UUID, Integer> colors = new ConcurrentHashMap<>();
    private final Map<Machine, PokerLobby> lobbies = new ConcurrentHashMap<>();
    private final Set<GameTask> running = ConcurrentHashMap.newKeySet();
+   private final GameResults gameResults = new GameResults();
    private final Map<UUID, Machine> playerClaims = new ConcurrentHashMap<>();
    private record LaunchAccess(UUID player, Location location, boolean permitted) {}
    private record PreparedGame(GameTask task, Runnable begin) {}
@@ -240,6 +241,7 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
       this.running.clear();
       this.playerClaims.clear();
+      this.gameResults.clear();
       if (this.rankTicker != null) {
          Sched.cancel(this.rankTicker);
          this.rankTicker = null;
@@ -735,6 +737,8 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
        if (this.running.remove(task)) this.releasePlayers(task.machine(), task.participantIds());
    }
 
+   public GameResults gameResults() { return this.gameResults; }
+
    public Set<GameTask> running() {
       return this.running;
    }
@@ -774,6 +778,9 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
    private void loadBets() {
       this.bets.clear();
+      this.colors.clear();
+      this.lanes.clear();
+      this.sicboPicks.clear();
       if (this.betsFile.isFile()) {
          YamlConfiguration config = YamlConfiguration.loadConfiguration(this.betsFile);
          this.loadPlayerChoices(config.getConfigurationSection("bets"), this.bets);
@@ -798,28 +805,17 @@ public final class MineVegasCasinoPlugin extends JavaPlugin {
 
    private void saveBets() {
       if (this.betsFile != null) {
-         int var1 = this.bets.size() + this.lanes.size() + this.colors.size();
+         int var1 = this.bets.size() + this.lanes.size() + this.colors.size() + this.sicboPicks.size();
          if (var1 > 20000) {
             this.getLogger().warning(Lang.text("service.plugin.players.large-table", var1));
          }
 
          YamlConfiguration var2 = new YamlConfiguration();
 
-         for (Entry<UUID, Integer> var4 : this.bets.entrySet()) {
-            var2.set("bets." + var4.getKey(), var4.getValue());
-         }
-
-         for (Entry<UUID, Integer> var8 : this.lanes.entrySet()) {
-            var2.set("lanes." + var8.getKey(), var8.getValue());
-         }
-
-         for (Entry<UUID, Integer> var9 : this.colors.entrySet()) {
-            var2.set("colors." + var9.getKey(), var9.getValue());
-         }
-
-         for (Entry<UUID, Integer> var10 : this.sicboPicks.entrySet()) {
-            var2.set("sicbo." + var10.getKey(), var10.getValue());
-         }
+         this.bets.forEach((id, value) -> var2.set("bets." + id, value));
+         this.lanes.forEach((id, value) -> var2.set("lanes." + id, value));
+         this.colors.forEach((id, value) -> var2.set("colors." + id, value));
+         this.sicboPicks.forEach((id, value) -> var2.set("sicbo." + id, value));
 
          try {
             if (!this.getDataFolder().isDirectory() && !this.getDataFolder().mkdirs()) {

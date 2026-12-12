@@ -68,13 +68,13 @@ public final class PlinkoGui {
       for (int var14 = 0; var14 < 9; var14++) {
          double var15 = PlinkoTable.probability(var14);
          var13.add(
-            Lang.text("game.plinko.pocket-row", var14 + 1, Payouts.odds(PlinkoTable.multiplier(var14), var2), String.format("%.2f%%", var15 * 100.0), var6, Payouts.preview(PlinkoTable.payout(var6, var14), var2))
+            Lang.text("game.plinko.pocket-row", var14 + 1, Payouts.odds(PlinkoTable.multiplier(var14), var2, var1.getUniqueId()), String.format("%.2f%%", var15 * 100.0), var6, Payouts.preview(PlinkoTable.payout(var6, var14), var2, var1.getUniqueId()))
          );
       }
 
       var5.setItem(18, WheelGui.item(Material.PAPER, Lang.text("game.plinko.pockets"), var13));
       var5.setItem(22, WheelGui.currencyItem(var3.currencyIcon, Lang.text("game.plinko.drop"), List.of(Lang.text("game.common.bet-amount", var6), "", Lang.text("game.plinko.drop-info"))));
-      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2);
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var2, var1.getUniqueId());
       var1.openInventory(var5);
    }
 

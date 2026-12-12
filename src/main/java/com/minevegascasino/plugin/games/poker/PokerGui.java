@@ -51,7 +51,7 @@ public final class PokerGui {
                Lang.text("poker.solo.points", Points.fmt(var0.points() == null ? 0L : var0.points().get(var1.getUniqueId()))),
                Lang.text("poker.solo.ante", var6),
                Lang.text("game.common.bet-hint"),
-               Lang.text("poker.solo.total_after_raise", var6 * 3),
+               Lang.text("poker.solo.total_after_raise", var6 * 3L),
                "",
                Lang.text("poker.solo.machine_totals", var2.spins, WheelGui.fmt(var2.moneyIn), WheelGui.fmt(var2.moneyOut)),
                Lang.text("poker.solo.actual_rtp", String.format("%.1f%%", var2.actualRtp() * 100.0))
@@ -70,8 +70,8 @@ public final class PokerGui {
       }
 
       var5.setItem(22, WheelGui.currencyItem(var3.dealIcon, Lang.text("poker.solo.deal"), List.of(Lang.text("poker.solo.pay_ante", var6), "", Lang.text("poker.solo.decide_after_deal"))));
-      var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), payTableLore(var6, var2)));
-      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine);
+      var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("poker.gui.pay_table"), payTableLore(var6, var2, var1.getUniqueId())));
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine, var1.getUniqueId());
       var1.openInventory(var5);
    }
 
@@ -92,17 +92,17 @@ public final class PokerGui {
 
       var1.add(Lang.text("poker.pay_table.no_bonus"));
       var1.add("");
-      var1.add(Lang.text("poker.pay_table.example", var0, var0 * PokerTable.antePaysByCategory(9)));
+      var1.add(Lang.text("poker.pay_table.example", var0, (long) var0 * PokerTable.antePaysByCategory(9)));
       return var1;
    }
 
-   static List<String> payTableLore(int ante, Machine machine) {
+   static List<String> payTableLore(int ante, Machine machine, java.util.UUID player) {
       var lore = new ArrayList<>(payTableLore(ante));
       lore.add(Lang.text("admin.factor.poker-rule"));
       for (int category = 9; category >= 0; category--) {
          long base = PokerTable.payout(ante, 1, category << 20);
          lore.add(Lang.text("poker.betting.solo-payout", PokerTable.categoryNameByIndex(category),
-            com.minevegascasino.plugin.machine.Payouts.preview(base, machine)));
+            com.minevegascasino.plugin.machine.Payouts.preview(base, machine, player)));
       }
       return lore;
    }
@@ -136,7 +136,7 @@ public final class PokerGui {
       var4.setItem(15, WheelGui.item(Material.BOOK, Lang.text("poker.gui.pay_table"), payTableLore(var2.ante())));
       var4.setItem(8, WheelGui.item(Material.BARRIER, Lang.text("poker.gui.hide"), List.of(Lang.text("poker.gui.reopen"), Lang.text("poker.gui.auto_fold"))));
       var4.setItem(26, WheelGui.item(Material.CLOCK, Lang.text("poker.gui.time_limit"), List.of(Lang.text("poker.solo.action_hint"), Lang.text("poker.gui.timeout_hint"))));
-      com.minevegascasino.plugin.machine.Payouts.decorate(var4, var3.machine);
+      com.minevegascasino.plugin.machine.Payouts.decorate(var4, var3.machine, var1.getUniqueId());
       var1.openInventory(var4);
    }
 

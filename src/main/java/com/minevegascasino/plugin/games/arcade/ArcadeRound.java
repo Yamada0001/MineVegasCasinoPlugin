@@ -107,7 +107,7 @@ public final class ArcadeRound implements GameTask, Runnable {
         }
         this.funding = false;
         this.resetDeadline();
-        this.sound("BLOCK_IRON_TRAPDOOR_OPEN", 0.6F, 1.3F);
+        this.sound("block.iron_trapdoor.open", 0.6F, 1.3F);
         this.afterMove();
     }
 
@@ -161,7 +161,9 @@ public final class ArcadeRound implements GameTask, Runnable {
             || Bukkit.getPlayer(this.humans.get(seat).id()) == null);
     }
 
-    synchronized void offline(UUID player) { this.offline.add(player); }
+    synchronized void offline(UUID player) { if (this.participants.contains(player)) this.offline.add(player); }
+
+    synchronized void online(UUID player) { this.offline.remove(player); }
 
     synchronized void act(UUID actor, long expectedVersion, ArcadeGui.Button button) {
         if (this.closed || this.funding || !this.table.ref.isCurrent(this.plugin.machines()) || !this.plugin.taskActive(this)) return;
@@ -173,7 +175,7 @@ public final class ArcadeRound implements GameTask, Runnable {
         catch (IllegalArgumentException ex) { return; }
         try {
             if (this.game.act(seat, expectedVersion, action, button.argument())) this.afterMove();
-            else this.service.show(this.table, actor, 0, true);
+            else this.service.show(this.table, actor, true);
         } catch (RuntimeException ex) {
             this.plugin.getLogger().log(Level.SEVERE, "Invalid game transition: " + this.id, ex);
             this.abort();
@@ -191,24 +193,9 @@ public final class ArcadeRound implements GameTask, Runnable {
             World world = Bukkit.getWorld(this.machine().worldName);
             if (world == null) return;
             Location at = this.machine().center(world);
-            world.playSound(at, cue(sound), volume, pitch);
-        } catch (RuntimeException | LinkageError registryUnavailable) {
+            world.playSound(at, sound, volume, pitch);
+        } catch (RuntimeException | LinkageError | AssertionError registryUnavailable) {
             // Headless verification environments lack the sound registry; a missing cue stays cosmetic.
-        }
-    }
-
-    private static org.bukkit.Sound cue(String sound) {
-        return org.bukkit.Registry.SOUNDS.getOrThrow(
-            org.bukkit.NamespacedKey.minecraft(sound.toLowerCase(java.util.Locale.ROOT)));
-    }
-
-    private void playerSound(UUID id, String sound, float volume, float pitch) {
-        try {
-            Player player = Bukkit.getPlayer(id);
-            if (player == null) return;
-            player.playSound(player.getLocation(), cue(sound), volume, pitch);
-        } catch (RuntimeException | LinkageError | AssertionError unknownSoundOrPlayer) {
-            // Headless checks use proxied players without locations; a missing cue stays cosmetic.
         }
     }
 
@@ -238,12 +225,12 @@ public final class ArcadeRound implements GameTask, Runnable {
     /** Discreet per-move feedback: reveal clicks, dice rolls, and reveal of a round end. */
     private void playMoveSound() {
         switch (this.table.type) {
-            case SICBO -> this.sound("BLOCK_NOTE_BLOCK_HAT", 0.4F, 1.2F);
-            case MINES -> this.sound("UI_BUTTON_CLICK", 0.4F, 1.4F);
-            case SCRATCH -> this.sound("BLOCK_HONEY_BLOCK_PLACE", 0.5F, 1.5F);
-            case PRESSDICE -> this.sound("BLOCK_NOTE_BLOCK_XYLOPHONE", 0.6F, 1.1F);
-            case MEMORY -> this.sound("UI_BUTTON_CLICK", 0.35F, 1.8F);
-            case VOYAGE -> this.sound("ENTITY_BOAT_PADDLE_WATER", 0.5F, 1.2F);
+            case SICBO -> this.sound("block.note_block.hat", 0.4F, 1.2F);
+            case MINES -> this.sound("ui.button.click", 0.4F, 1.4F);
+            case SCRATCH -> this.sound("block.honey_block.place", 0.5F, 1.5F);
+            case PRESSDICE -> this.sound("block.note_block.xylophone", 0.6F, 1.1F);
+            case MEMORY -> this.sound("ui.button.click", 0.35F, 1.8F);
+            case VOYAGE -> this.sound("entity.boat.paddle_water", 0.5F, 1.2F);
         }
     }
 
@@ -257,10 +244,10 @@ public final class ArcadeRound implements GameTask, Runnable {
                 anyWin = outcome.prize().numerator().signum() > 0;
             }
         }
-        if (anyWin) this.sound("ENTITY_PLAYER_LEVELUP", 0.9F, 1.15F);
-        else this.sound("BLOCK_NOTE_BLOCK_BELL", 0.8F, 0.8F);
+        if (anyWin) this.sound("entity.player.levelup", 0.9F, 1.15F);
+        else this.sound("block.note_block.bell", 0.8F, 0.8F);
         // Personal cue only for participants, quiet enough not to stack in multiplayer.
-        for (ArcadePayments.Seat seat : this.humans) this.playerSound(seat.id(), "UI_TOAST_IN", 0.25F, 1.2F);
+        for (ArcadePayments.Seat seat : this.humans) this.service.cue(Bukkit.getPlayer(seat.id()), "ui.toast.in", 0.25F, 1.2F);
     }
 
     synchronized ArcadeService.RoundView view(UUID viewer) {
@@ -382,6 +369,24 @@ public final class ArcadeRound implements GameTask, Runnable {
                 this.table.type.name().toLowerCase(Locale.ROOT) + ":" + this.id);
         }
         this.plugin.requestSave();
+        var thresholds = this.plugin.cfg();
+        if (thresholds == null) return;
+        for (int seat = 0; seat < this.humans.size(); seat++) {
+            long payout = this.paid.get(seat);
+            if (shouldBroadcast(payout, this.table.bet, thresholds.broadcastMin, thresholds.broadcastMinPay)) {
+                try {
+                    Sched.broadcast(this.plugin, Lang.text("game.arcade.broadcast", this.humans.get(seat).name(),
+                        this.machine().name, Payouts.format((double) payout / this.table.bet), payout));
+                } catch (RuntimeException ex) {
+                    this.plugin.getLogger().log(Level.WARNING, "Arcade jackpot notification failed: " + this.id, ex);
+                }
+            }
+        }
+    }
+
+    static boolean shouldBroadcast(long payout, long bet, double minimumMultiplier, long minimumPayout) {
+        return bet > 0 && payout > bet && minimumMultiplier > 0.0
+            && (double) payout / bet >= minimumMultiplier && payout >= minimumPayout;
     }
 
     private void reportReceipts() {

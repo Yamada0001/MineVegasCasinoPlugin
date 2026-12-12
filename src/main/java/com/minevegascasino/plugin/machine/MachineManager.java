@@ -51,6 +51,7 @@ public final class MachineManager {
    public static final String TAG_PREFIX = "mvcasino:";
    private final MineVegasCasinoPlugin plugin;
    private final Map<String, Machine> machines = new ConcurrentHashMap<>();
+   private final MachineIndex index = new MachineIndex();
    private final Map<UUID, Machine> byEntity = new ConcurrentHashMap<>();
    private final AtomicLong spawnedTotal = new AtomicLong();
    private final AtomicLong despawnedTotal = new AtomicLong();
@@ -171,7 +172,11 @@ public final class MachineManager {
                            }
                         }
                      }
-                     this.machines.put(var4.toLowerCase(Locale.ROOT), var7);
+                     synchronized (this.index) {
+                        Machine replaced = this.machines.put(var4.toLowerCase(Locale.ROOT), var7);
+                        if (replaced != null) this.index.update(replaced, false);
+                        this.index.update(var7, true);
+                     }
                   } else {
                      this.plugin.getLogger().warning(Lang.text("service.machines.missing-world", var4));
                   }
@@ -217,7 +222,7 @@ public final class MachineManager {
    }
 
    public Collection<Machine> all() {
-      return this.machines.values();
+      return java.util.Collections.unmodifiableCollection(this.machines.values());
    }
 
    public Machine get(String var1) {
@@ -273,20 +278,18 @@ public final class MachineManager {
 
    public Machine create(Machine.Kind var1, String var2, Location var3, float var4) {
       String var5 = var2.toLowerCase(Locale.ROOT);
-      Machine var6 = this.at(var3);
-      if (var6 != null) {
-         return null;
-      }
-
       Machine var7 = new Machine(var1, var2, var3.getWorld().getName(), var3.getBlockX(), var3.getBlockY(), var3.getBlockZ(), var4);
-      if (this.machines.putIfAbsent(var5, var7) != null) return null;
+      synchronized (this.index) {
+         if (this.at(var3) != null || this.machines.putIfAbsent(var5, var7) != null) return null;
+         this.index.update(var7, true);
+      }
 
       try {
          this.spawnAt(var7);
       } catch (Throwable var9) {
          this.plugin.getLogger().log(Level.SEVERE, Lang.text("service.machines.create-failed", var2), var9);
          var7.retire();
-         this.machines.remove(var5, var7);
+         this.unpublish(var7);
          this.despawn(var7);
          this.save();
          return null;
@@ -296,17 +299,15 @@ public final class MachineManager {
       return var7;
    }
 
-   public Machine at(Location var1) {
-      if (var1 != null && var1.getWorld() != null) {
-         for (Machine var3 : this.machines.values()) {
-            if (var3.bx == var1.getBlockX() && var3.by == var1.getBlockY() && var3.bz == var1.getBlockZ() && var3.worldName.equals(var1.getWorld().getName())) {
-               return var3;
-            }
-         }
+   public Machine at(Location location) {
+      if (location == null || location.getWorld() == null) return null;
+      return this.index.at(location.getWorld().getName(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
+   }
 
-         return null;
-      } else {
-         return null;
+   private void unpublish(Machine machine) {
+      synchronized (this.index) {
+         this.machines.remove(machine.name.toLowerCase(Locale.ROOT), machine);
+         this.index.update(machine, false);
       }
    }
 
@@ -330,23 +331,27 @@ public final class MachineManager {
       Machine machine = this.get(oldName);
       if (machine == null || this.get(newName) != null) return false;
       String key = newName.toLowerCase(Locale.ROOT);
-      if (key.isBlank() || this.machines.containsKey(key)) return false;
-      if (!machine.withLifecycleLock(() -> this.isCurrent(machine) && this.machines.remove(oldName.toLowerCase(Locale.ROOT), machine))) {
-         return false;
-      }
+      if (key.isBlank() || key.equals(oldName.toLowerCase(Locale.ROOT))) return false;
       synchronized (machine) {
-         this.machines.put(key, machine);
+         synchronized (this.index) {
+            if (machine.retired() || this.get(oldName) != machine || this.machines.containsKey(key)) return false;
+            this.machines.put(key, machine);
+            machine.name = newName;
+            this.machines.remove(oldName.toLowerCase(Locale.ROOT), machine);
+         }
+         machine.renewToken();
       }
-      // The stored name drives entity tags, the yml section key and GUI titles.
-      machine.name = newName;
-      machine.renewToken();
       this.plugin.invalidateMachineViews(machine);
       World world = Bukkit.getWorld(machine.worldName);
       if (world != null) {
+         MachineRef renamed = MachineRef.capture(machine);
          Runnable refresh = () -> {
-            this.despawn(machine);
-            this.spawn(machine, world);
-            this.setLabel(machine, this.plugin.cfg().labelFor(machine.kind));
+            synchronized (machine) {
+               if (!renamed.isCurrent(this)) return;
+               this.despawn(machine);
+               this.spawn(machine, world);
+               this.setLabel(machine, this.plugin.cfg().labelFor(machine.kind));
+            }
          };
          Location at = machine.at();
          if (Sched.folia() && at != null && !Bukkit.isOwnedByCurrentRegion(at)) Sched.runAt(this.plugin, at, refresh);
@@ -360,7 +365,7 @@ public final class MachineManager {
       // Retire and unpublish before abort/GUI callbacks can attempt to ensure it.
       synchronized (machine) {
          if (!this.isCurrent(machine) || !machine.retire()) return false;
-         this.machines.remove(machine.name.toLowerCase(Locale.ROOT), machine);
+         this.unpublish(machine);
       }
       this.plugin.invalidateMachineViews(machine);
       this.plugin.abortMachine(machine);
@@ -484,44 +489,8 @@ public final class MachineManager {
       return occupiedChunks(var0).size();
    }
 
-   public static List<int[]> occupiedChunks(Machine var0) {
-      int var1 = var0.kind.columns();
-      int var2 = var0.kind.rows();
-      int var3 = 0;
-      int var4 = 0;
-      int var5 = 0;
-      int var6 = 0;
-      switch (Rig.turns(var0.yaw)) {
-         case 0:
-            var4 = var1 - 1;
-            var6 = var2 - 1;
-            break;
-         case 1:
-            var3 = -(var2 - 1);
-            var6 = var1 - 1;
-            break;
-         case 2:
-            var3 = -(var1 - 1);
-            var5 = -(var2 - 1);
-            break;
-         default:
-            var4 = var2 - 1;
-            var5 = -(var1 - 1);
-      }
-
-      int var7 = var0.bx + var3 >> 4;
-      int var8 = var0.bx + var4 >> 4;
-      int var9 = var0.bz + var5 >> 4;
-      int var10 = var0.bz + var6 >> 4;
-      ArrayList<int[]> var11 = new ArrayList<>(4);
-
-      for (int var12 = var7; var12 <= var8; var12++) {
-         for (int var13 = var9; var13 <= var10; var13++) {
-            var11.add(new int[]{var12, var13});
-         }
-      }
-
-      return var11;
+   public static List<int[]> occupiedChunks(Machine machine) {
+      return machine.bounds.chunks();
    }
 
    public void keepLoaded(Machine machine, boolean load) {
@@ -541,17 +510,10 @@ public final class MachineManager {
       }
    }
 
-   private boolean anyOtherMachineAt(Machine var1, World var2, int var3, int var4) {
-      for (Machine var6 : this.machines.values()) {
-         if (var6 != var1 && var2.getName().equals(var6.worldName)) {
-            for (int[] var8 : occupiedChunks(var6)) {
-               if (var8[0] == var3 && var8[1] == var4) {
-                  return true;
-               }
-            }
-         }
+   private boolean anyOtherMachineAt(Machine machine, World world, int x, int z) {
+      for (Machine other : this.index.near(world.getName(), x, z)) {
+         if (other != machine && !other.retired() && other.bounds.touches(x, z)) return true;
       }
-
       return false;
    }
 
@@ -1102,34 +1064,16 @@ public final class MachineManager {
       return true;
    }
 
-   public int ensureAtChunk(World var1, int var2, int var3) {
-      if (this.machines.isEmpty()) {
-         return 0;
+   public int ensureAtChunk(World world, int x, int z) {
+      int count = 0;
+      for (Machine machine : this.index.near(world.getName(), x, z)) {
+         if (this.ensure(machine)) count++;
       }
-
-      int var4 = 0;
-
-      for (Machine var6 : this.machines.values()) {
-         if (this.nearChunk(var6, var1, var2, var3) && this.ensure(var6)) {
-            var4++;
-         }
-      }
-
-      return var4;
+      return count;
    }
 
-   public boolean hasMachineAtChunk(World var1, int var2, int var3) {
-      for (Machine var5 : this.machines.values()) {
-         if (this.nearChunk(var5, var1, var2, var3)) {
-            return true;
-         }
-      }
-
-      return false;
-   }
-
-   private boolean nearChunk(Machine var1, World var2, int var3, int var4) {
-      return var2.getName().equals(var1.worldName) && Math.abs((var1.bx >> 4) - var3) <= 1 && Math.abs((var1.bz >> 4) - var4) <= 1;
+   public boolean hasMachineAtChunk(World world, int x, int z) {
+      return !this.index.near(world.getName(), x, z).isEmpty();
    }
 
    private boolean allAlive(Collection<UUID> var1) {
@@ -1635,8 +1579,8 @@ public final class MachineManager {
 
    public boolean tooFarToUse(Player var1, Machine var2) {
       Location var3 = this.hitCentre(var2);
-      return var3 != null
-         && gapToHitbox(var1.getX(), var1.getEyeLocation().getY(), var1.getZ(), var3.getX(), var3.getY(), var3.getZ(), var2.hitWidth(), var2.hitHeight()) > 1.6;
+      return var3 == null || var3.getWorld() != var1.getWorld()
+         || gapToHitbox(var1.getX(), var1.getEyeLocation().getY(), var1.getZ(), var3.getX(), var3.getY(), var3.getZ(), var2.hitWidth(), var2.hitHeight()) > 1.6;
    }
 
    private void spawnSign(Machine machine, World world) {
@@ -1666,9 +1610,8 @@ public final class MachineManager {
       };
       if (Sched.folia() && !Bukkit.isOwnedByCurrentRegion(labelAt)) Sched.runAt(this.plugin, labelAt, label);
       else label.run();
-      Location hitAt = this.hitCentre(machine);
-      if (hitAt == null) return;
-      if (machine.kind.arcade()) hitAt.subtract(0, machine.hitHeight() / 2.0, 0);
+      // Interaction positions are the bottom of the box, not the centre used by gapToHitbox.
+      Location hitAt = this.centreAt(machine, world, 0);
       Runnable hit = () -> {
          synchronized (machine) {
             if (!ref.isCurrent(this) || this.alive(machine.hitId)) return;
@@ -1770,17 +1713,7 @@ public final class MachineManager {
     * only interactions targeting these cells are cancelled so the model stays intact.
     */
    public Machine machineOwningBlock(World world, int x, int y, int z) {
-      if (world == null) return null;
-      for (Machine machine : this.machines.values()) {
-         if (machine.worldName.equals(world.getName()) && y >= machine.by && y < machine.by + 2) {
-            int localX = x - machine.bx - machine.kind.anchorColumn();
-            int localZ = z - machine.bz - machine.kind.anchorRow();
-            if (localX >= 0 && localX < machine.kind.columns() && localZ >= 0 && localZ < machine.kind.rows()) {
-               return machine;
-            }
-         }
-      }
-      return null;
+      return world == null ? null : this.index.owner(world.getName(), x, y, z);
    }
 
    public void despawnAll() {

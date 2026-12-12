@@ -254,7 +254,9 @@ public final class ArcadeGui {
             }
         }
         List<String> confirmation = new ArrayList<>(stake(holder));
-        if (view.type() == ArcadeGame.Type.SICBO) confirmation.add(text("sicbo-choice." + view.selection()));
+        if (view.type() == ArcadeGame.Type.SICBO) {
+            confirmation.add(text(view.selection() < 0 ? "sicbo-pick" : "sicbo-choice." + view.selection()));
+        }
         if (view.seats().isEmpty()) {
             confirmation.add(modeInfo);
             confirmation.add(text("confirm-stake"));

@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 BASE = "com/minevegascasino/plugin"
 CHECKS = {
+    "MachineIndexProperties.java": "com.minevegascasino.plugin.machine.MachineIndexProperties",
+    "OddsProperties.java": "OddsProperties",
+    "HistoryProperties.java": "HistoryProperties",
     "CommandChecks.java": "CommandChecks",
     "LanguageChecks.java": "LanguageChecks",
     "HardeningChecks.java": "com.minevegascasino.plugin.economy.HardeningChecks",
@@ -30,11 +33,13 @@ CHECKS = {
     "TextApiChecks.java": "TextApiChecks",
     "ManagementChecks.java": "ManagementChecks",
     "ArcadeCoreChecks.java": "com.minevegascasino.plugin.games.arcade.core.ArcadeCoreChecks",
+    "ResultPropertyChecks.java": "com.minevegascasino.plugin.games.shared.ResultPropertyChecks",
     "ArcadePaymentChecks.java": "com.minevegascasino.plugin.games.arcade.ArcadePaymentChecks",
     "MachineLifecycleChecks.java": "MachineLifecycleChecks",
     "ArcadeAdapterChecks.java": "com.minevegascasino.plugin.games.arcade.ArcadeAdapterChecks",
     "ArcadeIconChecks.java": "com.minevegascasino.plugin.games.arcade.ArcadeIconChecks",
     "ArcadeVisualChecks.java": "com.minevegascasino.plugin.verification.ArcadeVisualChecks",
+    "RoyaleMotionChecks.java": "com.minevegascasino.plugin.verification.RoyaleMotionChecks",
 }
 
 

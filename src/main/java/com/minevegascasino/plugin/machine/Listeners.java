@@ -65,9 +65,14 @@ public final class Listeners implements Listener {
       // Reconnect support: re-open the running game GUI so a dropped player can resume their turn.
       Player player = var1.getPlayer();
       Sched.playerLater(this.plugin, player, () -> {
-         if (!player.isOnline() || !player.hasPermission("minevegascasino.use")) return;
-         for (Machine machine : this.plugin.machines().all()) {
-            if (!machine.busy || !this.plugin.machines().tooFarToUse(player, machine)) continue;
+         if (!player.isOnline()) return;
+         this.plugin.gameResults().deliver(this.plugin, player);
+         if (!player.hasPermission("minevegascasino.use")) return;
+         for (var activeTask : this.plugin.running()) {
+            if (!activeTask.participantIds().contains(player.getUniqueId()) || !this.plugin.taskActive(activeTask)) continue;
+            Machine machine = activeTask.machine();
+            if (!machine.busy || !machine.worldName.equals(player.getWorld().getName())
+                || this.plugin.machines().tooFarToUse(player, machine)) continue;
             switch (machine.kind) {
                case BLACKJACK -> {
                   BlackjackTask task = this.plugin.blackjackTask(machine);
@@ -85,8 +90,13 @@ public final class Listeners implements Listener {
                }
                case SICBO, MINES, SCRATCH, PRESSDICE, MEMORY, VOYAGE ->
                   this.plugin.arcade().resume(player, machine);
-               default -> { }
+               case SLOT -> SlotGui.openPanel(this.plugin, player, machine);
+               case WHEEL -> WheelGui.openPanel(this.plugin, player, machine);
+               case DERBY -> DerbyGui.open(this.plugin, player, machine);
+               case PLINKO -> PlinkoGui.open(this.plugin, player, machine);
+               case ROULETTE -> RouletteGui.open(this.plugin, player, machine);
             }
+            break;
          }
       }, 20L);
    }
@@ -215,6 +225,16 @@ public final class Listeners implements Listener {
             if (!var4.hasPermission("minevegascasino.use")) {
                var1.setCancelled(true);
                this.plugin.msg().send(var4, Lang.text("hardening.listeners.denied"));
+               return;
+            }
+            if (var3 instanceof MachineView view && !(var3 instanceof RankGui.Holder)
+                && this.plugin.machines().tooFarToUse(var4, view.machine())) {
+               var1.setCancelled(true);
+               Sched.playerLater(this.plugin, var4, () -> {
+                  if (var4.getOpenInventory().getTopInventory() != var2) return;
+                  var4.closeInventory();
+                  this.plugin.msg().send(var4, Lang.text("hardening.listeners.distance"));
+               }, 1L);
                return;
             }
             if (var1.getClick() != ClickType.LEFT && var1.getClick() != ClickType.RIGHT) {
@@ -581,65 +601,58 @@ public final class Listeners implements Listener {
       }
    }
 
+   private Machine owner(org.bukkit.block.Block block) {
+      return this.plugin.machines().machineOwningBlock(block.getWorld(), block.getX(), block.getY(), block.getZ());
+   }
+
+   private <E extends org.bukkit.event.block.BlockEvent & org.bukkit.event.Cancellable> void protect(E event, Player player) {
+      Machine machine = owner(event.getBlock());
+      if (machine == null) return;
+      event.setCancelled(true);
+      player.sendActionBar(LegacyComponentSerializer.legacyAmpersand()
+         .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
+   }
+
    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent var1) {
-      // UI models visually cover these blocks; keep players from smashing what the model hides.
-      Machine machine = this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
-         var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
-      if (machine != null) {
-         var1.setCancelled(true);
-         var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
-            .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
+   public void onBlockBreak(org.bukkit.event.block.BlockBreakEvent event) {
+      protect(event, event.getPlayer());
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockPlace(org.bukkit.event.block.BlockPlaceEvent event) {
+      protect(event, event.getPlayer());
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockBurn(org.bukkit.event.block.BlockBurnEvent event) {
+      if (owner(event.getBlock()) != null) event.setCancelled(true);
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onBlockExplode(org.bukkit.event.block.BlockExplodeEvent event) {
+      event.blockList().removeIf(block -> owner(block) != null);
+   }
+
+   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+   public void onEntityExplode(org.bukkit.event.entity.EntityExplodeEvent event) {
+      event.blockList().removeIf(block -> owner(block) != null);
+   }
+
+   private boolean crossesShield(List<org.bukkit.block.Block> blocks, org.bukkit.block.BlockFace direction) {
+      for (var block : blocks) {
+         if (owner(block) != null || owner(block.getRelative(direction)) != null) return true;
       }
+      return false;
    }
 
    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onBlockPlace(org.bukkit.event.block.BlockPlaceEvent var1) {
-      // Virtual shield: the model occupies these cells visually; deny placement with feedback, no real blocks involved.
-      Machine machine = this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
-         var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ());
-      if (machine != null) {
-         var1.setCancelled(true);
-         var1.getPlayer().sendActionBar(LegacyComponentSerializer.legacyAmpersand()
-            .deserialize(Lang.text("hardening.listeners.block-protected", machine.name)));
-      }
+   public void onPistonExtend(org.bukkit.event.block.BlockPistonExtendEvent event) {
+      if (owner(event.getBlock()) != null || owner(event.getBlock().getRelative(event.getDirection())) != null
+          || crossesShield(event.getBlocks(), event.getDirection())) event.setCancelled(true);
    }
 
    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onBlockBurn(org.bukkit.event.block.BlockBurnEvent var1) {
-      if (this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
-         var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ()) != null) {
-         var1.setCancelled(true);
-      }
-   }
-
-   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onBlockExplode(org.bukkit.event.block.BlockExplodeEvent var1) {
-      var1.blockList().removeIf(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
-         block.getX(), block.getY(), block.getZ()) != null);
-   }
-
-   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onEntityExplode(org.bukkit.event.entity.EntityExplodeEvent var1) {
-      var1.blockList().removeIf(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
-         block.getX(), block.getY(), block.getZ()) != null);
-   }
-
-   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onPistonExtend(org.bukkit.event.block.BlockPistonExtendEvent var1) {
-      if (var1.getBlocks().stream().anyMatch(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
-         block.getX(), block.getY(), block.getZ()) != null)
-         || this.plugin.machines().machineOwningBlock(var1.getBlock().getWorld(),
-            var1.getBlock().getX(), var1.getBlock().getY(), var1.getBlock().getZ()) != null) {
-         var1.setCancelled(true);
-      }
-   }
-
-   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-   public void onPistonRetract(org.bukkit.event.block.BlockPistonRetractEvent var1) {
-      if (var1.getBlocks().stream().anyMatch(block -> this.plugin.machines().machineOwningBlock(block.getWorld(),
-         block.getX(), block.getY(), block.getZ()) != null)) {
-         var1.setCancelled(true);
-      }
+   public void onPistonRetract(org.bukkit.event.block.BlockPistonRetractEvent event) {
+      if (crossesShield(event.getBlocks(), event.getDirection())) event.setCancelled(true);
    }
 }

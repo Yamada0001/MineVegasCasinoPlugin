@@ -14,7 +14,8 @@ import org.bukkit.World;
 
 public final class Machine {
    public final Machine.Kind kind;
-   public String name;
+   public volatile String name;
+   final MachineIndex.Bounds bounds;
    public final String worldName;
    public final int bx;
    public final int by;
@@ -82,6 +83,7 @@ public final class Machine {
       this.by = var5;
       this.bz = var6;
       this.yaw = var7;
+      this.bounds = MachineIndex.Bounds.of(this);
       Arrays.fill(this.bjCard, -2);
       Arrays.fill(this.pkCard, -2);
    }
@@ -249,12 +251,12 @@ public final class Machine {
       }
 
       public int anchorColumn() {
-         return this == SLOT || this.arcade() ? 0 : 1;
+         return this == SLOT || this == ROULETTE || this.arcade() ? 0 : 1;
       }
 
       public int anchorRow() {
          return switch (this) {
-            case WHEEL, PLINKO, POKER -> 1;
+            case POKER -> 1;
             case DERBY -> 3;
             default -> 0;
          };

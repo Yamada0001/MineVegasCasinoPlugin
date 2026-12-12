@@ -9,14 +9,11 @@ import com.minevegascasino.plugin.machine.MachineRef;
 import com.minevegascasino.plugin.machine.Payouts;
 import com.minevegascasino.plugin.util.Sched;
 
-import java.time.Duration;
+import com.minevegascasino.plugin.games.shared.GameResults;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.kyori.adventure.title.Title;
-import net.kyori.adventure.title.Title.Times;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -497,24 +494,8 @@ public final class PokerTask implements Runnable, GameTask {
       return Bukkit.getPlayer(this.playerId);
    }
 
-   private void showResult(Player var1, String var2, String var3) {
-      Sched.player(
-         this.plugin,
-         var1,
-         () -> {
-            try {
-               var1.showTitle(
-                  Title.title(
-                     LegacyComponentSerializer.legacySection().deserialize(Msg.c(var2)),
-                     LegacyComponentSerializer.legacySection().deserialize(Msg.c(var3)),
-                     Times.times(Duration.ofMillis(150L), Duration.ofMillis(2200L), Duration.ofMillis(400L))
-                  )
-               );
-            } catch (Throwable var4) {
-               this.plugin.getLogger().log(java.util.logging.Level.FINE, com.minevegascasino.plugin.i18n.Lang.text("diagnostics.player-notification-failed"), var4);
-            }
-         }
-      );
+   private void showResult(Player player, String title, String subtitle) {
+      Sched.player(this.plugin, player, () -> GameResults.showTitle(this.plugin, player, title, subtitle));
    }
 
    private void play(Sound var1, float var2, float var3) {

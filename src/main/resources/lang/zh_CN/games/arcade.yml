@@ -1,5 +1,6 @@
 game:
   arcade:
+    broadcast: '&8[&6&l街机&8] &r&e{0} &f在 &6{1} &f赢得 &6{3} &f金币（&6{2} 倍&f）！'
     title: '&8{0}'
     menu: '&6{0} &7· 玩法大厅'
     open-solo: '&a开始单人模式'

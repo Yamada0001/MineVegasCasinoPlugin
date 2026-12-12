@@ -19,7 +19,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -45,9 +44,8 @@ public final class ArcadeService implements Listener {
         final ArcadeGame.Type type;
         final Map<UUID, String> members = new LinkedHashMap<>();
         final Set<UUID> ready = new LinkedHashSet<>();
+        final Set<UUID> viewers = ConcurrentHashMap.newKeySet();
         int bet;
-        int selection;
-        boolean picked;
         long version;
         volatile ArcadeRound round;
         Table(Machine machine, int bet) {
@@ -111,12 +109,14 @@ public final class ArcadeService implements Listener {
     /** Reconnect hook: reopen the live table view for a returning participant. */
     public void resume(Player player, Machine machine) {
         Table table = this.tables.get(machine);
-        if (table == null || table.round == null || !table.round.participantIds().contains(player.getUniqueId())) return;
-        MachineRef ref = MachineRef.capture(machine);
-        this.dispatch(ref, () -> {
-            if (table.round != null && table.ref.isCurrent(this.plugin.machines())
-                && table.round.participantIds().contains(player.getUniqueId())) {
-                this.show(table, player.getUniqueId(), 0, false);
+        if (table == null) return;
+        ArcadeRound round = table.round;
+        UUID id = player.getUniqueId();
+        if (round == null || !round.participantIds().contains(id)) return;
+        this.dispatch(table.ref, () -> {
+            if (table.round == round && Bukkit.getPlayer(id) == player) {
+                round.online(id);
+                this.show(table, id, false);
             }
         });
     }
@@ -125,14 +125,9 @@ public final class ArcadeService implements Listener {
         if (!this.allowed(player, machine)) return;
         MachineRef ref = MachineRef.capture(machine);
         this.dispatch(ref, () -> {
-            Table table = this.tables.computeIfAbsent(machine, key -> {
-                Table fresh = new Table(key, this.plugin.betOf(player));
-                fresh.picked = this.plugin.hasSicboPick(player);
-                fresh.selection = this.plugin.sicboPickOf(player);
-                return fresh;
-            });
+            Table table = this.tables.computeIfAbsent(machine, key -> new Table(key, this.plugin.betOf(player)));
             if (!table.ref.isCurrent(this.plugin.machines())) return;
-            this.show(table, player.getUniqueId(), 0, false);
+            this.show(table, player.getUniqueId(), false);
         });
     }
 
@@ -178,16 +173,11 @@ public final class ArcadeService implements Listener {
             player.closeInventory();
             return;
         }
-        if (this.plugin.machines().tooFarToUse(player, view.ref().machine())) {
-            player.closeInventory();
-            this.message(player, "too-far");
-            return;
-        }
         if (!this.dispatch(view.ref(), () -> this.action(player.getUniqueId(), view, button))) {
             player.closeInventory();
             this.message(player, "deleted");
         } else {
-            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.5F, 1.6F);
+            this.cue(player, "ui.button.click", 0.5F, 1.6F);
         }
     }
 
@@ -200,7 +190,8 @@ public final class ArcadeService implements Listener {
     public void quit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         this.views.forgetViewer(id);
-        for (Table table : List.copyOf(this.tables.values())) {
+        for (Table table : this.tables.values()) {
+            table.viewers.remove(id);
             this.dispatch(table.ref, () -> {
                 if (table.round != null) table.round.offline(id);
                 else if (table.members.remove(id) != null) {
@@ -216,18 +207,19 @@ public final class ArcadeService implements Listener {
         Player player = Bukkit.getPlayer(actor);
         if (player == null) return;
         if (table.round != null) {
-            if (view.round() == null || !table.round.id().equals(view.round().id())) { this.show(table, actor, view.selection(), true); return; }
+            if (view.round() == null || !table.round.id().equals(view.round().id())) { this.show(table, actor, true); return; }
             table.round.act(actor, view.round().snapshot().version(), button);
             return;
         }
-        if (button.action().equals("back")) { this.show(table, actor, view.selection(), true); return; }
-        if (view.version() != table.version) { this.message(player, "stale"); this.show(table, actor, view.selection(), true); return; }
+        if (button.action().equals("back")) { this.show(table, actor, true); return; }
+        if (view.version() != table.version) { this.message(player, "stale"); this.show(table, actor, true); return; }
         switch (button.action()) {
-            case "select" -> { player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.5F, 1.3F);
-                table.picked = true;
-                table.selection = Math.clamp(button.argument(), 0, 2);
-                this.plugin.setSicboPick(player, table.selection);
-                this.show(table, actor, table.selection, true); }
+            case "select" -> {
+                if (table.type != ArcadeGame.Type.SICBO || button.argument() < 0 || button.argument() > 2) return;
+                this.plugin.setSicboPick(player, button.argument());
+                this.show(table, actor, true);
+                this.cue(player, "ui.button.click", 0.5F, 1.3F);
+            }
             case "bet" -> {
                 if (!table.members.isEmpty()) { this.message(player, "bet-locked"); return; }
                 if (!this.plugin.cfg().tiers.contains(button.argument())) return;
@@ -238,8 +230,10 @@ public final class ArcadeService implements Listener {
             }
             case "solo" -> {
                 if (!table.members.isEmpty()) { this.message(player, "busy"); return; }
-                if (table.type == ArcadeGame.Type.SICBO && !table.picked) { this.message(player, "sicbo-pick"); return; }
-                this.start(table, List.of(new ArcadePayments.Seat(actor, player.getName())), false, view.selection());
+                int selection = this.selection(table, player);
+                if (selection < 0) { this.message(player, "sicbo-pick"); return; }
+                if (selection != view.selection()) { this.show(table, actor, true); return; }
+                this.start(table, List.of(new ArcadePayments.Seat(actor, player.getName())), false, selection);
             }
             case "join" -> {
                 if (!table.type.competitive() || table.members.size() >= 4 || this.plugin.isSpinning(player)) { this.message(player, "busy"); return; }
@@ -250,8 +244,7 @@ public final class ArcadeService implements Listener {
             case "ready" -> {
                 if (!table.members.containsKey(actor)) return;
                 if (!table.ready.add(actor)) table.ready.remove(actor);
-                player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 0.6F,
-                    table.ready.contains(actor) ? 1.4F : 0.9F);
+                this.cue(player, "block.note_block.bell", 0.6F, table.ready.contains(actor) ? 1.4F : 0.9F);
                 table.version++; this.refresh(table);
             }
             case "leave" -> {
@@ -261,7 +254,7 @@ public final class ArcadeService implements Listener {
             }
             case "multi" -> {
                 if (table.members.isEmpty() || !table.members.keySet().iterator().next().equals(actor)) return;
-                if (table.type == ArcadeGame.Type.SICBO && !table.picked) { this.message(player, "sicbo-pick"); return; }
+                if (!table.type.competitive()) return;
                 if (table.members.size() < 2 || !table.ready.containsAll(table.members.keySet())) { this.message(player, "all-ready"); return; }
                 List<ArcadePayments.Seat> seats = new ArrayList<>();
                 table.members.forEach((id, name) -> seats.add(new ArcadePayments.Seat(id, name)));
@@ -298,32 +291,48 @@ public final class ArcadeService implements Listener {
     }
 
     void refresh(Table table) {
-        for (Player player : Bukkit.getOnlinePlayers()) this.show(table, player.getUniqueId(), 0, true);
+        for (UUID viewer : table.viewers) this.show(table, viewer, true);
     }
 
-    /** Round-start fanfare played on the table's region; failures are cosmetic only. */
+    private int selection(Table table, Player player) {
+        if (table.type != ArcadeGame.Type.SICBO) return 0;
+        return this.plugin.hasSicboPick(player) ? this.plugin.sicboPickOf(player) : -1;
+    }
+
+    void cue(Player player, String sound, float volume, float pitch) {
+        try {
+            Sched.player(this.plugin, player, () -> {
+                try { player.playSound(player.getLocation(), sound, volume, pitch); }
+                catch (RuntimeException | LinkageError | AssertionError ignored) { /* Cosmetic only. */ }
+            });
+        } catch (RuntimeException | LinkageError | AssertionError ignored) { /* No scheduler during shutdown. */ }
+    }
+
     private void announceStart(Table table) {
-        java.util.UUID host = table.members.isEmpty() ? null : table.members.keySet().iterator().next();
-        Player player = host == null ? null : Bukkit.getPlayer(host);
-        org.bukkit.Location at = table.ref.machine().at();
-        if (at == null) return;
-        World world = at.getWorld();
-        if (world != null) world.playSound(at, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7F, 1.2F);
-        if (player != null) player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5F, 1.6F);
+        try {
+            var at = table.ref.machine().at();
+            if (at == null || at.getWorld() == null) return;
+            at.getWorld().playSound(at, "entity.experience_orb.pickup", 0.7F, 1.2F);
+            if (!table.members.isEmpty()) {
+                this.cue(Bukkit.getPlayer(table.members.keySet().iterator().next()), "entity.experience_orb.pickup", 0.5F, 1.6F);
+            }
+        } catch (RuntimeException | LinkageError | AssertionError ignored) { /* Never strand a reserved table. */ }
     }
 
-    void show(Table table, UUID viewer, int selection, boolean onlyIfViewing) {
-        ArcadeRound round = table.round;
-        this.render(table, viewer, selection, onlyIfViewing, round);
+    void show(Table table, UUID viewer, boolean onlyIfViewing) {
+        this.render(table, viewer, onlyIfViewing, table.round);
     }
 
-    private void render(Table table, UUID viewer, int selection, boolean onlyIfViewing, ArcadeRound round) {
+    private void render(Table table, UUID viewer, boolean onlyIfViewing, ArcadeRound round) {
         Player player = Bukkit.getPlayer(viewer);
-        if (player == null || !table.ref.isCurrent(this.plugin.machines())) return;
+        if (player == null) { table.viewers.remove(viewer); return; }
+        if (!table.ref.isCurrent(this.plugin.machines())) return;
+        // Include pending explicit opens: a newer snapshot may supersede the requested one.
+        if (!onlyIfViewing) table.viewers.add(viewer);
         List<ArcadePayments.Seat> seats = new ArrayList<>();
         table.members.forEach((id, name) -> seats.add(new ArcadePayments.Seat(id, name)));
         UUID host = table.members.isEmpty() ? null : table.members.keySet().iterator().next();
-        View view = new View(table.ref, table.id, table.version, table.type, table.bet, selection,
+        View view = new View(table.ref, table.id, table.version, table.type, table.bet, this.selection(table, player),
             List.copyOf(this.plugin.cfg().tiers), List.copyOf(seats), Set.copyOf(table.ready), host,
             round == null ? this.config : round.settings(), round == null ? null : round.view(viewer),
             this.plugin.cfg().currencyIcon, round != null && round.participantIds().contains(viewer),
@@ -333,11 +342,17 @@ public final class ArcadeService implements Listener {
             if (table.ref.isCurrent(this.plugin.machines()) && this.views.current(ticket)) {
                 boolean requested = this.views.requested(ticket);
                 if (!onlyIfViewing && !requested) return;
-                if (!requested && !ArcadeGui.viewing(player, view.tableId())) return;
+                if (!requested && !ArcadeGui.viewing(player, view.tableId())) {
+                    table.viewers.remove(viewer);
+                    return;
+                }
                 // Vault access belongs to the player's scheduler, not the table's region.
                 double balance = this.plugin.eco().balance(player);
                 ArcadeGui.open(player, view, !requested, balance);
-                if (requested) this.views.rendered(ticket);
+                if (requested) {
+                    table.viewers.add(viewer);
+                    this.views.rendered(ticket);
+                }
             }
         });
     }
@@ -345,9 +360,7 @@ public final class ArcadeService implements Listener {
     void finished(Table table, ArcadeRound round) {
         if (table.round != round) return;
         table.round = null; table.members.clear(); table.ready.clear(); table.version++;
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            this.render(table, player.getUniqueId(), 0, true, round.completed() ? round : null);
-        }
+        for (UUID viewer : table.viewers) this.render(table, viewer, true, round.completed() ? round : null);
         if (!table.ref.isCurrent(this.plugin.machines())) this.tables.remove(table.ref.machine(), table);
     }
 
@@ -356,7 +369,7 @@ public final class ArcadeService implements Listener {
         if (table == null) return;
         this.views.forgetTable(table.id);
         if (table.round != null) table.round.abort();
-        table.members.clear(); table.ready.clear();
+        table.members.clear(); table.ready.clear(); table.viewers.clear();
     }
 
     public void clear() {

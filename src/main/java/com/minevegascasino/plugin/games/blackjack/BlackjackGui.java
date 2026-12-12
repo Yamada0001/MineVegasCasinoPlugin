@@ -43,8 +43,8 @@ public final class BlackjackGui {
                Lang.text("game.blackjack.how-win"),
                Lang.text("game.blackjack.how-dealer"),
                "",
-               Lang.text("game.blackjack.how-pay", Payouts.odds(1.45, var2)),
-               Lang.text("game.blackjack.how-blackjack", Payouts.odds(2.0, var2)),
+               Lang.text("game.blackjack.how-pay", Payouts.odds(1.45, var2, var1.getUniqueId())),
+               Lang.text("game.blackjack.how-blackjack", Payouts.odds(2.0, var2, var1.getUniqueId())),
                Lang.text("game.blackjack.how-push")
             )
          )
@@ -77,7 +77,7 @@ public final class BlackjackGui {
 
       var5.setItem(22, WheelGui.currencyItem(var3.dealIcon, Lang.text("game.blackjack.deal"), List.of(Lang.text("game.blackjack.deal-bet", var6), "", Lang.text("game.blackjack.deal-rule"))));
       var5.setItem(26, WheelGui.item(Material.PAPER, Lang.text("game.blackjack.table-cards"), List.of(Lang.text("game.blackjack.table-info"))));
-      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine);
+      com.minevegascasino.plugin.machine.Payouts.decorate(var5, var4.machine, var1.getUniqueId());
       var1.openInventory(var5);
    }
 
@@ -111,7 +111,7 @@ public final class BlackjackGui {
       var4.setItem(15, WheelGui.item(var6 ? Material.GOLD_BLOCK : Material.GRAY_CONCRETE, var6 ? Lang.text("game.blackjack.double") : Lang.text("game.blackjack.double-disabled"), var7));
       var4.setItem(8, WheelGui.item(Material.BARRIER, Lang.text("game.blackjack.hide-hand"), List.of(Lang.text("game.blackjack.hide-reopen"), Lang.text("game.blackjack.hide-timeout"))));
       var4.setItem(26, WheelGui.item(Material.CLOCK, Lang.text("game.blackjack.time-left", var2.secondsLeft()), List.of(Lang.text("game.blackjack.time-click"))));
-      com.minevegascasino.plugin.machine.Payouts.decorate(var4, var3.machine);
+      com.minevegascasino.plugin.machine.Payouts.decorate(var4, var3.machine, var1.getUniqueId());
       var1.openInventory(var4);
    }
 

@@ -5,11 +5,15 @@ import com.minevegascasino.plugin.i18n.Lang;
 import java.util.Random;
 
 public final class Odds {
+   private static final int LINEAR_PICK_LIMIT = 64;
    private final int[] weights;
    private final double[] pair;
    private final double[] triple;
    private final int totalWeight;
    private final int[] cum;
+   private volatile Enumeration enumeration;
+
+   private record Enumeration(double rtp, double hitRate) {}
 
    public Odds(int[] var1, double[] var2, double[] var3) {
       if (var1.length == 0) {
@@ -20,23 +24,27 @@ public final class Odds {
          this.weights = var1.clone();
          this.pair = var2.clone();
          this.triple = var3.clone();
-         int var4 = 0;
-         this.cum = new int[var1.length];
+         int total = 0;
+         this.cum = new int[this.weights.length];
 
-         for (int var5 = 0; var5 < var1.length; var5++) {
-            if (var1[var5] < 0) {
+         for (int i = 0; i < this.weights.length; i++) {
+            int weight = this.weights[i];
+            if (weight < 0) {
                throw new IllegalArgumentException(Lang.text("odds.error.negative_weight"));
             }
+            if (weight > Integer.MAX_VALUE - total) {
+               throw new IllegalArgumentException(Lang.text("config.warning.symbol-total-weight", Integer.MAX_VALUE));
+            }
 
-            var4 += var1[var5];
-            this.cum[var5] = var4;
+            total += weight;
+            this.cum[i] = total;
          }
 
-         if (var4 <= 0) {
+         if (total == 0) {
             throw new IllegalArgumentException(Lang.text("odds.error.zero_total_weight"));
          }
 
-         this.totalWeight = var4;
+         this.totalWeight = total;
       } else {
          throw new IllegalArgumentException(Lang.text("odds.error.length_mismatch"));
       }
@@ -66,16 +74,23 @@ public final class Odds {
       return (double)this.weights[var1] / this.totalWeight;
    }
 
-   public int pick(Random var1) {
-      int var2 = var1.nextInt(this.totalWeight);
-
-      for (int var3 = 0; var3 < this.cum.length; var3++) {
-         if (var2 < this.cum[var3]) {
-            return var3;
+   public int pick(Random random) {
+      int draw = random.nextInt(this.totalWeight);
+      if (this.cum.length <= LINEAR_PICK_LIMIT) {
+         for (int i = 0; i < this.cum.length; i++) {
+            if (draw < this.cum[i]) return i;
          }
+         return this.cum.length - 1;
       }
 
-      return this.cum.length - 1;
+      // The first prefix strictly greater than draw stays in [low, high], even across zero weights.
+      int low = 0, high = this.cum.length - 1;
+      while (low < high) {
+         int mid = (low + high) >>> 1;
+         if (draw < this.cum[mid]) high = mid;
+         else low = mid + 1;
+      }
+      return low;
    }
 
    public int[] spin(Random var1) {
@@ -129,45 +144,29 @@ public final class Odds {
       return var1;
    }
 
-   public double rtpByEnumeration() {
-      double var1 = 0.0;
+   public double rtpByEnumeration() { return enumerate().rtp(); }
 
-      for (int var3 = 0; var3 < this.weights.length; var3++) {
-         double var4 = this.probability(var3);
+   public double hitRateByEnumeration() { return enumerate().hitRate(); }
 
-         for (int var6 = 0; var6 < this.weights.length; var6++) {
-            double var7 = this.probability(var6);
-
-            for (int var9 = 0; var9 < this.weights.length; var9++) {
-               double var10 = this.probability(var9);
-               double var12 = this.multiplier(var3, var6, var9);
-               if (var12 != 0.0) {
-                  var1 += var4 * var7 * var10 * var12;
-               }
+   private Enumeration enumerate() {
+      Enumeration cached = this.enumeration;
+      if (cached != null) return cached;
+      double rtp = 0.0, hitRate = 0.0;
+      // Unequal first reels always pay zero. Keep the original order of all nonzero terms.
+      for (int first = 0; first < this.weights.length; first++) {
+         double probability = this.probability(first);
+         double firstTwo = probability * probability;
+         for (int last = 0; last < this.weights.length; last++) {
+            double payout = multiplier(first, first, last);
+            if (payout != 0.0) {
+               double outcome = firstTwo * this.probability(last);
+               rtp += outcome * payout;
+               hitRate += outcome;
             }
          }
       }
-
-      return var1;
-   }
-
-   public double hitRateByEnumeration() {
-      double var1 = 0.0;
-
-      for (int var3 = 0; var3 < this.weights.length; var3++) {
-         double var4 = this.probability(var3);
-
-         for (int var6 = 0; var6 < this.weights.length; var6++) {
-            double var7 = this.probability(var6);
-
-            for (int var9 = 0; var9 < this.weights.length; var9++) {
-               if (this.multiplier(var3, var6, var9) != 0.0) {
-                  var1 += var4 * var7 * this.probability(var9);
-               }
-            }
-         }
-      }
-
-      return var1;
+      cached = new Enumeration(rtp, hitRate);
+      this.enumeration = cached;
+      return cached;
    }
 }
